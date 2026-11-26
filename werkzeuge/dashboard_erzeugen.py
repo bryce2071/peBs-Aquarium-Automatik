@@ -361,7 +361,7 @@ def ansicht_filter() -> dict[str, Any]:
         kopf("Filterpumpe", "mdi:pump", [alarm_badge(e("binary_sensor", "filterpumpe_stoerung"), "Störung")]),
         kachel(PUMPE, "Pumpe", 6),
         kachel(e("binary_sensor", "filterpumpe_stoerung"), "Störung", 6),
-        kachel(f"number.{JEBAO}_motor_speed", "Drehzahl", "full", features=[{"type": "numeric-input", "style": "slider"}]),
+        kachel(f"number.{JEBAO}_motor_speed", "Drehzahl", "full", features=[{"type": "numeric-input", "style": "buttons"}]),
         kachel(FUTTER, "Futterpause", 6, icon="mdi:food-drumstick"),
         zahl(e("number", "futterpause_dauer"), "Dauer", 6),
         {

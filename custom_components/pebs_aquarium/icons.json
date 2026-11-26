@@ -61,6 +61,12 @@
       "licht_plan": {
         "default": "mdi:calendar-clock"
       },
+      "licht_dauer": {
+        "default": "mdi:sun-clock-outline"
+      },
+      "licht_an_heute": {
+        "default": "mdi:lightbulb-on-outline"
+      },
       "licht_helligkeit_soll": {
         "default": "mdi:brightness-6"
       },
@@ -497,6 +503,15 @@
       "licht_sonnenuntergang": {
         "default": "mdi:weather-sunset-down"
       },
+      "licht_dimmzeit": {
+        "default": "mdi:transition"
+      },
+      "licht_hand_helligkeit": {
+        "default": "mdi:brightness-percent"
+      },
+      "licht_hand_dauer": {
+        "default": "mdi:timer-sand"
+      },
       "co2_vorlauf": {
         "default": "mdi:clock-start"
       },
@@ -600,42 +615,18 @@
         "default": "mdi:calendar-edit"
       }
     },
-    "time": {
-      "licht_an_werktag": {
-        "default": "mdi:lightbulb-on-outline"
+    "text": {
+      "lichtplan_werktag": {
+        "default": "mdi:calendar-clock"
       },
-      "licht_aus_werktag": {
-        "default": "mdi:lightbulb-off-outline"
+      "lichtplan_wochenende": {
+        "default": "mdi:calendar-weekend"
       },
-      "licht_an_wochenende": {
-        "default": "mdi:lightbulb-on-outline"
+      "co2_plan_werktag": {
+        "default": "mdi:calendar-clock"
       },
-      "licht_aus_wochenende": {
-        "default": "mdi:lightbulb-off-outline"
-      },
-      "co2_an_werktag": {
-        "default": "mdi:molecule-co2"
-      },
-      "co2_aus_werktag": {
-        "default": "mdi:molecule-co2"
-      },
-      "co2_an_wochenende": {
-        "default": "mdi:molecule-co2"
-      },
-      "co2_aus_wochenende": {
-        "default": "mdi:molecule-co2"
-      },
-      "licht_pause_von": {
-        "default": "mdi:weather-sunny-off"
-      },
-      "licht_pause_bis": {
-        "default": "mdi:weather-sunny"
-      },
-      "co2_pause_von": {
-        "default": "mdi:pause-circle-outline"
-      },
-      "co2_pause_bis": {
-        "default": "mdi:play-circle-outline"
+      "co2_plan_wochenende": {
+        "default": "mdi:calendar-weekend"
       }
     }
   }

@@ -25,10 +25,17 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BENACHRICHTIGEN,
+    CONF_LICHT_ZEITQUELLE,
     DOMAIN,
     EINSTELLUNGEN_STANDARD,
     HERSTELLER,
     MODELL,
+    P_CO2_WERKTAG,
+    P_CO2_WOCHENENDE,
+    P_LICHT_WERKTAG,
+    P_LICHT_WOCHENENDE,
+    PLAENE_STANDARD,
+    PLAN_SONNE,
     SCHALT_WIEDERHOLUNG,
     SCHALTER_STANDARD,
     SPEICHER_VERSION,
@@ -37,9 +44,11 @@ from .const import (
     TAKT_S,
     VERSION,
     ZEITEN_STANDARD,
+    ZEITQUELLE_SONNE,
 )
 from .hilfen import als_zahl, kurzname, zeit_aus_text
 from .texte import sprache_von, text
+from .zeitplan import PlanFehler, plan_aus_zeiten, plan_lesen, plan_text
 
 if TYPE_CHECKING:
     from homeassistant.core import Event, EventStateChangedData
@@ -123,6 +132,9 @@ class AquariumSteuerung:
         )
         self.einstellungen: dict[str, float] = dict(EINSTELLUNGEN_STANDARD)
         self.zeiten: dict[str, str] = dict(ZEITEN_STANDARD)
+        self.plaene: dict[str, str] = dict(PLAENE_STANDARD)
+        if self.optionen.get(CONF_LICHT_ZEITQUELLE) == ZEITQUELLE_SONNE:
+            self.plaene[P_LICHT_WERKTAG] = self.plaene[P_LICHT_WOCHENENDE] = PLAN_SONNE
         self.schalter: dict[str, bool] = dict(SCHALTER_STANDARD)
         self.unique_ids: set[str] = set()
         self.bereit = False
@@ -233,6 +245,12 @@ class AquariumSteuerung:
         for schluessel, wert in (daten.get("schalter") or {}).items():
             if schluessel in self.schalter:
                 self.schalter[schluessel] = bool(wert)
+        if "plaene" in daten:
+            for schluessel, wert in (daten.get("plaene") or {}).items():
+                if schluessel in self.plaene and isinstance(wert, str):
+                    self.plaene[schluessel] = wert
+        elif "zeiten" in daten:
+            self._plaene_uebernehmen()
         if "einstellungen" not in daten:
             await self._erstbelegung()
         for baustein in self.bausteine:
@@ -250,9 +268,21 @@ class AquariumSteuerung:
         if preis is not None:
             self.einstellungen["strompreis"] = round(preis, 4)
 
+    def _plaene_uebernehmen(self) -> None:
+        """Frühere Uhrzeiten (an, aus, eine Mittagspause) in die Pläne übernehmen."""
+        z = self.zeiten
+        if self.optionen.get(CONF_LICHT_ZEITQUELLE) != ZEITQUELLE_SONNE:
+            pause = (z["licht_pause_von"], z["licht_pause_bis"])
+            self.plaene[P_LICHT_WERKTAG] = plan_aus_zeiten(z["licht_an_werktag"], z["licht_aus_werktag"], *pause)
+            self.plaene[P_LICHT_WOCHENENDE] = plan_aus_zeiten(z["licht_an_wochenende"], z["licht_aus_wochenende"], *pause)
+        pause = (z["co2_pause_von"], z["co2_pause_bis"])
+        self.plaene[P_CO2_WERKTAG] = plan_aus_zeiten(z["co2_an_werktag"], z["co2_aus_werktag"], *pause)
+        self.plaene[P_CO2_WOCHENENDE] = plan_aus_zeiten(z["co2_an_wochenende"], z["co2_aus_wochenende"], *pause)
+
     def _daten(self) -> dict[str, Any]:
         daten: dict[str, Any] = {
             "einstellungen": dict(self.einstellungen),
+            "plaene": dict(self.plaene),
             "zeiten": dict(self.zeiten),
             "schalter": dict(self.schalter),
         }
@@ -374,10 +404,15 @@ class AquariumSteuerung:
         self.speichern_spaeter()
         self.neu_bewerten()
 
-    async def async_zeit_setzen(self, schluessel: str, wert: time) -> None:
-        """Uhrzeit einer Zeitplan-Einstellung ändern."""
-        self.zeiten[schluessel] = wert.strftime("%H:%M:%S")
+    async def async_plan_setzen(self, schluessel: str, wert: str) -> None:
+        """Licht- oder CO2-Plan ändern (Text wird geprüft und einheitlich geschrieben)."""
+        try:
+            abschnitte = plan_lesen(wert)
+        except PlanFehler as err:
+            raise self.fehler("plan_ungueltig", teil=err.args[0] if err.args else wert) from err
+        self.plaene[schluessel] = plan_text(abschnitte)
         self.speichern_spaeter()
+        self.aktualisieren("plaene")
         self.neu_bewerten()
 
     async def async_schalter_setzen(self, schluessel: str, an: bool) -> None:

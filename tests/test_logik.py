@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -51,11 +51,16 @@ from custom_components.pebs_aquarium.temperatur import (
     theoretische_rate,
 )
 from custom_components.pebs_aquarium.zeitplan import (
-    Zeitfenster,
+    PlanFehler,
+    Tagesplan,
     co2_nach_ph,
-    fenster_aus_uhrzeiten,
     helligkeit,
     ist_werktag,
+    plan_aus_zeiten,
+    plan_lesen,
+    plan_text,
+    tagesplan,
+    ueberblenden,
 )
 from ha_attrappe import ZEITZONE
 
@@ -387,9 +392,28 @@ def test_nachfuellen_von_hand_und_speichern() -> None:
 # ---------------------------------------------------------------- Zeitplan
 
 
+def _plan(text: str, tag: date = date(2026, 11, 26), werktag: bool = True) -> Tagesplan:
+    return tagesplan(tag, ZEITZONE, werktag, plan_lesen(text))
+
+
+def test_plan_lesen_beliebig_viele_zeiten() -> None:
+    assert plan_lesen("6:00-13:00, 15.00 bis 23:30") == [("06:00", "13:00"), ("15:00", "23:30")]
+    assert plan_lesen("08:00–10:00; 11:00–12:00\n14:00–24:00") == [("08:00", "10:00"), ("11:00", "12:00"), ("14:00", "24:00")]
+    assert plan_lesen("sa-13:00, 15:00-SU") == [("SA", "13:00"), ("15:00", "SU")]
+    assert plan_lesen("") == [] and plan_lesen("aus") == []
+    for falsch in ("13:00-06:00", "25:00-26:00", "morgens", "10:00"):
+        try:
+            plan_lesen(falsch)
+        except PlanFehler:
+            continue
+        raise AssertionError(falsch)
+    assert plan_text(plan_lesen("6:00-13:00,15:00-23:30")) == "06:00–13:00, 15:00–23:30"
+    assert plan_aus_zeiten("06:00:00", "22:00:00", "12:00:00", "15:00:00") == "06:00–12:00, 15:00–22:00"
+    assert plan_aus_zeiten("11:00:00", "20:00:00", "13:00:00", "13:00:00") == "11:00–20:00"
+
+
 def test_lichtplan_mit_rampen() -> None:
-    tag = date(2026, 11, 26)
-    f = fenster_aus_uhrzeiten(tag, ZEITZONE, True, time(11), time(20), time(10), time(21))
+    f = _plan("11:00–20:00")
     rampe = timedelta(minutes=30)
     zu = lambda h, m=0: datetime(2026, 11, 26, h, m, tzinfo=ZEITZONE)  # noqa: E731
     assert helligkeit(zu(10, 59), f, 80, rampe, rampe) == 0
@@ -398,26 +422,30 @@ def test_lichtplan_mit_rampen() -> None:
     assert helligkeit(zu(14), f, 80, rampe, rampe) == 80.0
     assert helligkeit(zu(19, 45), f, 80, rampe, rampe) == 40.0
     assert helligkeit(zu(20), f, 80, rampe, rampe) == 0
-    we = fenster_aus_uhrzeiten(date(2026, 11, 28), ZEITZONE, ist_werktag(date(2026, 11, 28)), time(11), time(20), time(10), time(21))
-    assert we.an.hour == 10 and not we.werktag
-    assert ist_werktag(date(2026, 11, 28), True)
-    assert not Zeitfenster(None, None, True).enthaelt(zu(12))
+    assert f.dauer == timedelta(hours=9)
+    assert ist_werktag(date(2026, 11, 28), True) and not ist_werktag(date(2026, 11, 28))
+    assert not Tagesplan().enthaelt(zu(12))
 
 
-def test_mittagspause() -> None:
-    tag = date(2026, 11, 26)
-    pause = (time(12), time(15))
-    f = fenster_aus_uhrzeiten(tag, ZEITZONE, True, time(6), time(22), time(6), time(22), pause)
+def test_mehrere_zyklen_immer_gedimmt() -> None:
+    f = _plan("06:00–13:00, 15:00–17:00, 18:00–23:30")
     zu = lambda h, m=0: datetime(2026, 11, 26, h, m, tzinfo=ZEITZONE)  # noqa: E731
-    assert f.mit_pause and f.enthaelt(zu(11, 59)) and not f.enthaelt(zu(12)) and f.enthaelt(zu(15))
-    rampe = timedelta(minutes=30)
-    assert helligkeit(zu(11, 45), f, 100, rampe, rampe) == 50.0
-    assert helligkeit(zu(13), f, 100, rampe, rampe) == 0
-    assert helligkeit(zu(15, 15), f, 100, rampe, rampe) == 50.0
-    co2 = f.verschoben(-timedelta(hours=1), -timedelta(minutes=30))
-    assert [(v.hour, v.minute, b.hour, b.minute) for v, b in co2.abschnitte()] == [(5, 0, 11, 30), (14, 0, 21, 30)]
-    ohne = fenster_aus_uhrzeiten(tag, ZEITZONE, True, time(6), time(22), time(6), time(22), (time(13), time(13)))
-    assert not ohne.mit_pause and len(ohne.abschnitte()) == 1
+    auf, ab, zwischen = timedelta(minutes=60), timedelta(minutes=30), timedelta(minutes=10)
+    assert helligkeit(zu(6, 30), f, 100, auf, ab, zwischen) == 50.0  # Sonnenaufgang 60 min
+    assert helligkeit(zu(12, 55), f, 100, auf, ab, zwischen) == 50.0  # Pause: 10 min herunter
+    assert helligkeit(zu(14), f, 100, auf, ab, zwischen) == 0
+    assert helligkeit(zu(15, 5), f, 100, auf, ab, zwischen) == 50.0  # 10 min hoch
+    assert helligkeit(zu(16, 55), f, 100, auf, ab, zwischen) == 50.0
+    assert helligkeit(zu(23, 15), f, 100, auf, ab, zwischen) == 50.0  # Sonnenuntergang 30 min
+    assert f.dauer == timedelta(hours=14, minutes=30)
+    # CO2 45 min vor jedem Licht an, 60 min vor jedem Licht aus
+    co2 = f.verschoben(-timedelta(minutes=45), -timedelta(minutes=60))
+    assert [(f"{v:%H:%M}", f"{b:%H:%M}") for v, b in co2.abschnitte()] == [
+        ("05:15", "12:00"), ("14:15", "16:00"), ("17:15", "22:30"),
+    ]
+    # Sanftes Überblenden (Handbetrieb)
+    assert ueberblenden(0, 80, zu(12), zu(12, 5), timedelta(minutes=10)) == 40.0
+    assert ueberblenden(0, 80, zu(12), zu(12, 30), timedelta(minutes=10)) == 80
 
 
 def test_co2_nach_ph() -> None:

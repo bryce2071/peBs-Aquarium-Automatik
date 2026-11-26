@@ -11,14 +11,14 @@ from typing import Any
 from conftest import aquarium
 
 from custom_components.pebs_aquarium import binary_sensor, button, number, sensor, switch, texte
-from custom_components.pebs_aquarium import time as zeit
+from custom_components.pebs_aquarium import text as plantext
 from custom_components.pebs_aquarium.config_flow import MENU_SEITEN, SCHEMAS
 from custom_components.pebs_aquarium.const import (
     DUENGER_FELDER,
     SEITEN,
     STANDARDWERTE,
     VERSION,
-    ZEITEN_STANDARD,
+    PLAENE_STANDARD,
 )
 from custom_components.pebs_aquarium.nachfuellen import NfEnde, NfSperre, NfZustand
 from custom_components.pebs_aquarium.temperatur import Grund, Modus, Status
@@ -89,9 +89,9 @@ def test_entitaeten_uebersetzt_und_mit_symbol() -> None:
         "number": {b.key for b in number.BESCHREIBUNGEN},
         "select": {"heizstab_modus", "kuehlung_modus", "wasserwechsel_eintrag"},
         "date": {"filter_zuletzt_gereinigt", "filtermatte_gereinigt", "wasserwechsel_datum"},
-        "time": set(ZEITEN_STANDARD),
+        "text": set(PLAENE_STANDARD),
     }
-    assert set(zeit.LICHT_ZEITEN + zeit.CO2_ZEITEN + zeit.LICHT_PAUSE + zeit.CO2_PAUSE) == set(ZEITEN_STANDARD)
+    assert set(plantext.LICHT_PLAENE + plantext.CO2_PLAENE) == set(PLAENE_STANDARD)
     for plattform, keys in erwartet.items():
         for sprache in (DE, EN):
             assert set(sprache["entity"][plattform]) == keys, plattform

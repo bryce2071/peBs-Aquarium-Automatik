@@ -41,15 +41,15 @@
       },
       "beleuchtung": {
         "title": "Lighting and light schedule",
-        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Enter the light schedule in the dashboard, separately for workdays and weekends, with as many times as you like: “06:00–13:00, 15:00–23:30”. The light always dims – with sunrise and sunset in the morning and evening, with the dimming time in between.",
         "data": {
           "beleuchtung": "Lighting plug",
           "beleuchtung_zaehler": "Lighting energy meter",
           "beleuchtung_watt": "Lighting power",
           "licht_dimmbar": "Dimmable lamps",
           "licht_zeitquelle": "Light times",
-          "licht_versatz_an": "Offset switching on",
-          "licht_versatz_aus": "Offset switching off",
+          "licht_versatz_an": "Sunrise offset",
+          "licht_versatz_aus": "Sunset offset",
           "werktag_sensor": "Workday sensor"
         },
         "data_description": {
@@ -57,9 +57,9 @@
           "beleuchtung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "beleuchtung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
           "licht_dimmbar": "Optional. Lamps with brightness – the light automation dims them with sunrise and sunset. The plug is then left alone.",
-          "licht_zeitquelle": "Fixed times (in the dashboard, separate for workdays and weekends) or the real sun.",
-          "licht_versatz_an": "Only with sun: minutes after (+) or before (−) sunrise.",
-          "licht_versatz_aus": "Only with sun: minutes after (+) or before (−) sunset.",
+          "licht_zeitquelle": "Default for the light schedule: fixed times or the real sun (“SA–SU”). The schedule itself accepts both, e.g. “SA–13:00, 15:00–SU”.",
+          "licht_versatz_an": "Minutes after (+) or before (−) sunrise – applies to “SA” in the schedule.",
+          "licht_versatz_aus": "Minutes after (+) or before (−) sunset – applies to “SU” in the schedule.",
           "werktag_sensor": "Optional, e.g. from the Workday integration (with holidays). Without a sensor Mon–Fri are workdays."
         }
       },
@@ -77,7 +77,7 @@
           "co2": "Switchable plug of the CO2 solenoid valve.",
           "co2_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "co2_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
-          "co2_modus": "Coupled to the light times (e.g. 1 h before light on until 1 h before light off) or own times.",
+          "co2_modus": "Coupled to the light times (on before each light on, off before each light off) or an own schedule with as many times as you like.",
           "ph_sensor": "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."
         }
       },
@@ -340,15 +340,15 @@
       },
       "beleuchtung": {
         "title": "Lighting and light schedule",
-        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Enter the light schedule in the dashboard, separately for workdays and weekends, with as many times as you like: “06:00–13:00, 15:00–23:30”. The light always dims – with sunrise and sunset in the morning and evening, with the dimming time in between.",
         "data": {
           "beleuchtung": "Lighting plug",
           "beleuchtung_zaehler": "Lighting energy meter",
           "beleuchtung_watt": "Lighting power",
           "licht_dimmbar": "Dimmable lamps",
           "licht_zeitquelle": "Light times",
-          "licht_versatz_an": "Offset switching on",
-          "licht_versatz_aus": "Offset switching off",
+          "licht_versatz_an": "Sunrise offset",
+          "licht_versatz_aus": "Sunset offset",
           "werktag_sensor": "Workday sensor"
         },
         "data_description": {
@@ -356,9 +356,9 @@
           "beleuchtung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "beleuchtung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
           "licht_dimmbar": "Optional. Lamps with brightness – the light automation dims them with sunrise and sunset. The plug is then left alone.",
-          "licht_zeitquelle": "Fixed times (in the dashboard, separate for workdays and weekends) or the real sun.",
-          "licht_versatz_an": "Only with sun: minutes after (+) or before (−) sunrise.",
-          "licht_versatz_aus": "Only with sun: minutes after (+) or before (−) sunset.",
+          "licht_zeitquelle": "Default for the light schedule: fixed times or the real sun (“SA–SU”). The schedule itself accepts both, e.g. “SA–13:00, 15:00–SU”.",
+          "licht_versatz_an": "Minutes after (+) or before (−) sunrise – applies to “SA” in the schedule.",
+          "licht_versatz_aus": "Minutes after (+) or before (−) sunset – applies to “SU” in the schedule.",
           "werktag_sensor": "Optional, e.g. from the Workday integration (with holidays). Without a sensor Mon–Fri are workdays."
         }
       },
@@ -376,7 +376,7 @@
           "co2": "Switchable plug of the CO2 solenoid valve.",
           "co2_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "co2_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
-          "co2_modus": "Coupled to the light times (e.g. 1 h before light on until 1 h before light off) or own times.",
+          "co2_modus": "Coupled to the light times (on before each light on, off before each light off) or an own schedule with as many times as you like.",
           "ph_sensor": "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."
         }
       },
@@ -760,6 +760,12 @@
       },
       "licht_plan": {
         "name": "Light schedule today"
+      },
+      "licht_dauer": {
+        "name": "Light duration today"
+      },
+      "licht_an_heute": {
+        "name": "Light on today"
       },
       "licht_helligkeit_soll": {
         "name": "Target brightness"
@@ -1152,6 +1158,15 @@
       "licht_sonnenuntergang": {
         "name": "Sunset duration"
       },
+      "licht_dimmzeit": {
+        "name": "Dimming time for breaks"
+      },
+      "licht_hand_helligkeit": {
+        "name": "Manual brightness"
+      },
+      "licht_hand_dauer": {
+        "name": "Manual: back to schedule after"
+      },
       "co2_vorlauf": {
         "name": "CO2 before light on"
       },
@@ -1231,42 +1246,18 @@
         "name": "Water change date"
       }
     },
-    "time": {
-      "licht_an_werktag": {
-        "name": "Light on (workday)"
+    "text": {
+      "lichtplan_werktag": {
+        "name": "Light schedule workday"
       },
-      "licht_aus_werktag": {
-        "name": "Light off (workday)"
+      "lichtplan_wochenende": {
+        "name": "Light schedule weekend"
       },
-      "licht_an_wochenende": {
-        "name": "Light on (weekend)"
+      "co2_plan_werktag": {
+        "name": "CO2 schedule workday"
       },
-      "licht_aus_wochenende": {
-        "name": "Light off (weekend)"
-      },
-      "co2_an_werktag": {
-        "name": "CO2 on (workday)"
-      },
-      "co2_aus_werktag": {
-        "name": "CO2 off (workday)"
-      },
-      "co2_an_wochenende": {
-        "name": "CO2 on (weekend)"
-      },
-      "co2_aus_wochenende": {
-        "name": "CO2 off (weekend)"
-      },
-      "licht_pause_von": {
-        "name": "Light midday pause from"
-      },
-      "licht_pause_bis": {
-        "name": "Light midday pause until"
-      },
-      "co2_pause_von": {
-        "name": "CO2 midday pause from"
-      },
-      "co2_pause_bis": {
-        "name": "CO2 midday pause until"
+      "co2_plan_wochenende": {
+        "name": "CO2 schedule weekend"
       }
     }
   },
@@ -1285,6 +1276,9 @@
     },
     "nf_gesperrt": {
       "message": "The top-off is locked – check and unlock it first."
+    },
+    "plan_ungueltig": {
+      "message": "Cannot read “{teil}”. Write the times like this: 06:00–13:00, 15:00–23:30 (SA/SU = sunrise/sunset, empty = off)."
     },
     "ww_nichts_gewaehlt": {
       "message": "Please select a water change from the list first."

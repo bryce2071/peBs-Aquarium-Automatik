@@ -91,6 +91,8 @@ SENSOREN: dict[str, tuple[str, str, str, dict[str, tuple[str, str, str]] | None]
     "wasserwechsel_30_tage": ("Wasserwechsel letzte 30 Tage", "Water change last 30 days", "mdi:water-percent", None),
     "wasserwechsel_naechster": ("Nächster Wasserwechsel", "Next water change", "mdi:calendar-clock", None),
     "licht_plan": ("Lichtplan heute", "Light schedule today", "mdi:calendar-clock", None),
+    "licht_dauer": ("Lichtdauer heute", "Light duration today", "mdi:sun-clock-outline", None),
+    "licht_an_heute": ("Licht an heute", "Light on today", "mdi:lightbulb-on-outline", None),
     "licht_helligkeit_soll": ("Helligkeit Soll", "Target brightness", "mdi:brightness-6", None),
     "co2_plan": ("CO2-Plan heute", "CO2 schedule today", "mdi:calendar-clock", None),
     "nachfuellen_status": ("Nachfüllautomatik Status", "Top-off status", "mdi:water-pump", NF_STATUS),
@@ -163,6 +165,9 @@ ZAHLEN = {
     "licht_helligkeit": ("Helligkeit", "Brightness", "mdi:brightness-6"),
     "licht_sonnenaufgang": ("Sonnenaufgang Dauer", "Sunrise duration", "mdi:weather-sunset-up"),
     "licht_sonnenuntergang": ("Sonnenuntergang Dauer", "Sunset duration", "mdi:weather-sunset-down"),
+    "licht_dimmzeit": ("Dimmzeit bei Pausen", "Dimming time for breaks", "mdi:transition"),
+    "licht_hand_helligkeit": ("Helligkeit von Hand", "Manual brightness", "mdi:brightness-percent"),
+    "licht_hand_dauer": ("Von Hand: zurück zum Plan nach", "Manual: back to schedule after", "mdi:timer-sand"),
     "co2_vorlauf": ("CO2 vor Licht an", "CO2 before light on", "mdi:clock-start"),
     "co2_frueher_aus": ("CO2 aus vor Licht aus", "CO2 off before light off", "mdi:clock-end"),
     "ph_ziel": ("pH Ziel", "pH target", "mdi:ph"),
@@ -198,19 +203,12 @@ DATEN = {
     "wasserwechsel_datum": ("Wasserwechsel Datum", "Water change date", "mdi:calendar-edit"),
 }
 
-ZEITEN = {
-    "licht_an_werktag": ("Licht an (Werktag)", "Light on (workday)", "mdi:lightbulb-on-outline"),
-    "licht_aus_werktag": ("Licht aus (Werktag)", "Light off (workday)", "mdi:lightbulb-off-outline"),
-    "licht_an_wochenende": ("Licht an (Wochenende)", "Light on (weekend)", "mdi:lightbulb-on-outline"),
-    "licht_aus_wochenende": ("Licht aus (Wochenende)", "Light off (weekend)", "mdi:lightbulb-off-outline"),
-    "co2_an_werktag": ("CO2 an (Werktag)", "CO2 on (workday)", "mdi:molecule-co2"),
-    "co2_aus_werktag": ("CO2 aus (Werktag)", "CO2 off (workday)", "mdi:molecule-co2"),
-    "co2_an_wochenende": ("CO2 an (Wochenende)", "CO2 on (weekend)", "mdi:molecule-co2"),
-    "co2_aus_wochenende": ("CO2 aus (Wochenende)", "CO2 off (weekend)", "mdi:molecule-co2"),
-    "licht_pause_von": ("Licht Mittagspause ab", "Light midday pause from", "mdi:weather-sunny-off"),
-    "licht_pause_bis": ("Licht Mittagspause bis", "Light midday pause until", "mdi:weather-sunny"),
-    "co2_pause_von": ("CO2 Mittagspause ab", "CO2 midday pause from", "mdi:pause-circle-outline"),
-    "co2_pause_bis": ("CO2 Mittagspause bis", "CO2 midday pause until", "mdi:play-circle-outline"),
+#: Pläne als Text (Plattform „text“)
+PLAENE = {
+    "lichtplan_werktag": ("Lichtplan Werktag", "Light schedule workday", "mdi:calendar-clock"),
+    "lichtplan_wochenende": ("Lichtplan Wochenende", "Light schedule weekend", "mdi:calendar-weekend"),
+    "co2_plan_werktag": ("CO2-Plan Werktag", "CO2 schedule workday", "mdi:calendar-clock"),
+    "co2_plan_wochenende": ("CO2-Plan Wochenende", "CO2 schedule weekend", "mdi:calendar-weekend"),
 }
 
 # ----------------------------------------------------------------------
@@ -244,14 +242,14 @@ FELDER: dict[str, dict[str, tuple[str, str, str, str]]] = {
     "beleuchtung": {
         **_geraet_felder("beleuchtung", "Beleuchtung", "Lighting", "Schaltbare Steckdose der Beleuchtung.", "Switchable plug of the lighting."),
         "licht_dimmbar": ("Dimmbare Lampen", "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet.", "Dimmable lamps", "Optional. Lamps with brightness – the light automation dims them with sunrise and sunset. The plug is then left alone."),
-        "licht_zeitquelle": ("Lichtzeiten", "Feste Uhrzeiten (im Dashboard, getrennt für Werktag und Wochenende) oder echter Sonnenstand.", "Light times", "Fixed times (in the dashboard, separate for workdays and weekends) or the real sun."),
-        "licht_versatz_an": ("Versatz Einschalten", "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenaufgang.", "Offset switching on", "Only with sun: minutes after (+) or before (−) sunrise."),
-        "licht_versatz_aus": ("Versatz Ausschalten", "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenuntergang.", "Offset switching off", "Only with sun: minutes after (+) or before (−) sunset."),
+        "licht_zeitquelle": ("Lichtzeiten", "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.", "Light times", "Default for the light schedule: fixed times or the real sun (“SA–SU”). The schedule itself accepts both, e.g. “SA–13:00, 15:00–SU”."),
+        "licht_versatz_an": ("Versatz Sonnenaufgang", "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.", "Sunrise offset", "Minutes after (+) or before (−) sunrise – applies to “SA” in the schedule."),
+        "licht_versatz_aus": ("Versatz Sonnenuntergang", "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.", "Sunset offset", "Minutes after (+) or before (−) sunset – applies to “SU” in the schedule."),
         "werktag_sensor": ("Werktag-Sensor", "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag.", "Workday sensor", "Optional, e.g. from the Workday integration (with holidays). Without a sensor Mon–Fri are workdays."),
     },
     "co2": {
         **_geraet_felder("co2", "CO2", "CO2", "Schaltbare Steckdose des CO2-Magnetventils.", "Switchable plug of the CO2 solenoid valve."),
-        "co2_modus": ("Zeitplan", "An die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus) oder eigene Zeiten.", "Schedule", "Coupled to the light times (e.g. 1 h before light on until 1 h before light off) or own times."),
+        "co2_modus": ("Zeitplan", "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten.", "Schedule", "Coupled to the light times (on before each light on, off before each light off) or an own schedule with as many times as you like."),
         "ph_sensor": ("pH-Sensor", "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet.", "pH sensor", "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."),
     },
     "filterpumpe": {
@@ -322,8 +320,8 @@ SEITEN = {
     ),
     "beleuchtung": (
         "Beleuchtung und Lichtplanung", "Lighting and light schedule",
-        "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
-        "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
+        "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Den Lichtplan trägst du im Dashboard ein, getrennt für Werktag und Wochenende, mit beliebig vielen Zeiten: „06:00–13:00, 15:00–23:30“. Gedimmt wird immer – morgens und abends mit Sonnenauf- und -untergang, dazwischen mit der Dimmzeit.",
+        "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Enter the light schedule in the dashboard, separately for workdays and weekends, with as many times as you like: “06:00–13:00, 15:00–23:30”. The light always dims – with sunrise and sunset in the morning and evening, with the dimming time in between.",
     ),
     "co2": (
         "CO2", "CO2",
@@ -385,6 +383,7 @@ AUSNAHMEN = {
     "leck_noch_nass": ("Leckmelder melden noch Wasser: {sensoren}.", "Leak sensors still report water: {sensoren}."),
     "leck_aktiv": ("Bitte zuerst den Leckalarm quittieren.", "Please acknowledge the leak alarm first."),
     "nf_gesperrt": ("Die Nachfüllautomatik ist gesperrt – erst prüfen und entsperren.", "The top-off is locked – check and unlock it first."),
+    "plan_ungueltig": ("„{teil}“ verstehe ich nicht. Schreibe die Zeiten so: 06:00–13:00, 15:00–23:30 (SA/SU = Sonnenauf-/-untergang, leer = aus).", "Cannot read “{teil}”. Write the times like this: 06:00–13:00, 15:00–23:30 (SA/SU = sunrise/sunset, empty = off)."),
     "ww_nichts_gewaehlt": ("Bitte zuerst oben einen Wasserwechsel aus der Liste wählen.", "Please select a water change from the list first."),
 }
 
@@ -470,7 +469,7 @@ def _menue(sprache: int, optionen: list[str], titel: tuple[str, str], text: tupl
 
 
 def _entitaeten(sprache: int) -> dict[str, Any]:
-    entitaet: dict[str, Any] = {"sensor": {}, "binary_sensor": {}, "select": {}, "number": {}, "switch": {}, "button": {}, "date": {}, "time": {}}
+    entitaet: dict[str, Any] = {"sensor": {}, "binary_sensor": {}, "select": {}, "number": {}, "switch": {}, "button": {}, "date": {}, "text": {}}
     for key, (de, en, _sym, zustaende) in SENSOREN.items():
         eintrag: dict[str, Any] = {"name": de if sprache == 0 else en}
         if zustaende:
@@ -503,8 +502,8 @@ def _entitaeten(sprache: int) -> dict[str, Any]:
         entitaet["button"][key] = {"name": de if sprache == 0 else en}
     for key, (de, en, _sym) in DATEN.items():
         entitaet["date"][key] = {"name": de if sprache == 0 else en}
-    for key, (de, en, _sym) in ZEITEN.items():
-        entitaet["time"][key] = {"name": de if sprache == 0 else en}
+    for key, (de, en, _sym) in PLAENE.items():
+        entitaet["text"][key] = {"name": de if sprache == 0 else en}
     return entitaet
 
 
@@ -546,7 +545,7 @@ def uebersetzung(sprache: int) -> dict[str, Any]:
 
 def symbole() -> dict[str, Any]:
     """icons.json."""
-    entitaet: dict[str, Any] = {"sensor": {}, "binary_sensor": {}, "select": {}, "number": {}, "switch": {}, "button": {}, "date": {}, "time": {}}
+    entitaet: dict[str, Any] = {"sensor": {}, "binary_sensor": {}, "select": {}, "number": {}, "switch": {}, "button": {}, "date": {}, "text": {}}
     for key, (_de, _en, sym, zustaende) in SENSOREN.items():
         eintrag: dict[str, Any] = {"default": sym}
         if zustaende:
@@ -569,8 +568,8 @@ def symbole() -> dict[str, Any]:
         entitaet["button"][key] = {"default": sym}
     for key, (_de, _en, sym) in DATEN.items():
         entitaet["date"][key] = {"default": sym}
-    for key, (_de, _en, sym) in ZEITEN.items():
-        entitaet["time"][key] = {"default": sym}
+    for key, (_de, _en, sym) in PLAENE.items():
+        entitaet["text"][key] = {"default": sym}
     return {"entity": entitaet}
 
 

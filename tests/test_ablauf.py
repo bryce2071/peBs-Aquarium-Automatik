@@ -410,7 +410,7 @@ async def test_lichtplan_mit_dimmrampe() -> None:
     await warten(hass, minutes=25)  # 11:15
     assert hass.states.get(LAMPE).state == "on"
     assert hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] == 50
-    assert hass.services.gefiltert("light", "turn_on")[-1]["transition"] == 55
+    assert hass.services.gefiltert("light", "turn_on")[-1]["transition"] == 19
     await warten(hass, minutes=60)
     assert hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] == 100
     ha_attrappe.UHR.stellen(ortszeit(26, 20, 0, 10))
@@ -441,37 +441,42 @@ async def test_co2_mit_licht_und_ph() -> None:
     assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "09:00–20:00"
 
 
-async def test_co2_eigener_plan_mit_mittagspause() -> None:
-    """Wie „Aquarium CO2 Plan 1“: 06–12 und 15–22 Uhr."""
+async def test_co2_eigener_plan_mit_mehreren_zeiten() -> None:
+    """Eigener CO2-Plan unabhängig vom Licht: beliebig viele Zeiten, Werktag und Wochenende getrennt."""
     ha_attrappe.UHR.stellen(ortszeit(26, 5, 58))
     hass = aquarium(25.0)
     await einrichten(hass, {**GRUND_OPTIONEN, "co2": CO2, "co2_modus": "zeitplan"})
-    from datetime import time as uhrzeit
-
-    for schluessel, wert in (
-        ("co2_an_werktag", uhrzeit(6)), ("co2_aus_werktag", uhrzeit(22)),
-        ("co2_an_wochenende", uhrzeit(6)), ("co2_aus_wochenende", uhrzeit(22)),
-        ("co2_pause_von", uhrzeit(12)), ("co2_pause_bis", uhrzeit(15)),
-    ):
-        await entitaet(hass, f"time.aquarium_{schluessel}").async_set_value(wert)
+    await entitaet(hass, "text.aquarium_co2_plan_werktag").async_set_value("6:00-9:00, 10:00 - 12:00; 15:00–22:00")
+    await entitaet(hass, "text.aquarium_co2_plan_wochenende").async_set_value("08:00–22:00")
+    assert zustand(hass, "text.aquarium_co2_plan_werktag") == "06:00–09:00, 10:00–12:00, 15:00–22:00"
+    with pytest.raises(ha_attrappe.ServiceValidationError):
+        await entitaet(hass, "text.aquarium_co2_plan_werktag").async_set_value("22:00–06:00")
     await entitaet(hass, "switch.aquarium_co2_automatik").async_turn_on()
     await laufen_lassen()
     assert hass.states.get(CO2).state == "off"
-    assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "06:00–12:00, 15:00–22:00"
-    await warten(hass, minutes=3)  # 06:01
-    assert hass.states.get(CO2).state == "on"
-    ha_attrappe.UHR.stellen(ortszeit(26, 12, 0, 30))
-    hass.minute()
-    await laufen_lassen()
-    assert hass.states.get(CO2).state == "off"
-    ha_attrappe.UHR.stellen(ortszeit(26, 15, 0, 30))
-    hass.minute()
-    await laufen_lassen()
-    assert hass.states.get(CO2).state == "on"
-    ha_attrappe.UHR.stellen(ortszeit(26, 22, 0, 30))
-    hass.minute()
-    await laufen_lassen()
-    assert hass.states.get(CO2).state == "off"
+    assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "06:00–09:00, 10:00–12:00, 15:00–22:00"
+    for stunde, minute, erwartet in ((6, 1, "on"), (9, 0, "off"), (10, 0, "on"), (12, 0, "off"), (15, 0, "on"), (22, 0, "off")):
+        ha_attrappe.UHR.stellen(ortszeit(26, stunde, minute, 30))
+        hass.minute()
+        await laufen_lassen()
+        assert hass.states.get(CO2).state == erwartet, (stunde, minute)
+    assert entitaet(hass, "sensor.aquarium_co2_plan").extra_state_attributes["morgen"] == "06:00–09:00, 10:00–12:00, 15:00–22:00"
+
+
+async def test_co2_45_min_vor_licht_an_60_min_vor_licht_aus() -> None:
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "co2": CO2, "licht_dimmbar": [LAMPE]})
+    await entitaet(hass, "text.aquarium_lichtplan_werktag").async_set_value("06:00–13:00, 15:00–23:30")
+    await entitaet(hass, "text.aquarium_lichtplan_wochenende").async_set_value("08:45–23:30")
+    await entitaet(hass, "number.aquarium_co2_vorlauf").async_set_native_value(45)
+    await entitaet(hass, "number.aquarium_co2_frueher_aus").async_set_native_value(60)
+    attribute = entitaet(hass, "sensor.aquarium_co2_plan").extra_state_attributes
+    assert attribute["heute"] == "05:15–12:00, 14:15–22:30"  # Donnerstag
+    assert zustand(hass, "sensor.aquarium_licht_dauer") == 15.5
+    dauer = entitaet(hass, "sensor.aquarium_licht_dauer").extra_state_attributes
+    assert dauer["werktag"] == 15.5 and dauer["wochenende"] == 14.75
+    ha_attrappe.UHR.stellen(ortszeit(28, 12))  # Samstag
+    assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "08:00–22:30"
 
 
 # ---------------------------------------------------------------- Nachfüllen und Leckage
@@ -701,7 +706,7 @@ async def test_entitaeten_ids_deutsch_und_vollstaendig() -> None:
     for eid in (
         "sensor.aquarium_status",
         "switch.aquarium_lichtautomatik",
-        "time.aquarium_licht_an_werktag",
+        "text.aquarium_lichtplan_werktag",
         "number.aquarium_ph_ziel",
         "sensor.aquarium_duenger_1_fuellstand",
         "button.aquarium_duenger_1_aufgefuellt",
@@ -794,3 +799,59 @@ async def test_abkuehlrate_lernen_und_prognose() -> None:
     assert attribute["messungen"] >= 1 and attribute["k_pro_stunde"] > 0
     # Prognose, wann die Mindesttemperatur (24,0 °C) erreicht ist
     assert zustand(hass, "sensor.aquarium_minimum_erreicht") is not None
+
+
+async def test_licht_von_hand_gedimmt_mit_helligkeit_und_rueckkehr_zum_plan() -> None:
+    ha_attrappe.UHR.stellen(ortszeit(26, 21, 0))  # nach dem Plan 11–20 Uhr
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [LAMPE]})
+    await entitaet(hass, "switch.aquarium_lichtautomatik").async_turn_on()
+    await entitaet(hass, "number.aquarium_licht_hand_helligkeit").async_set_native_value(60)
+    await laufen_lassen()
+    assert hass.states.get(LAMPE).state == "off"
+    # Von Hand an: in 10 min (Dimmzeit) auf 60 %, nach 60 min zurück zum Plan (aus)
+    await entitaet(hass, "switch.aquarium_beleuchtung").async_turn_on()
+    await laufen_lassen()
+    await warten(hass, minutes=5)
+    assert 20 <= hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] <= 40
+    await warten(hass, minutes=6)
+    assert hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] == 60
+    attribute = entitaet(hass, "sensor.aquarium_licht_plan").extra_state_attributes
+    assert attribute["handbetrieb"] == "an" and attribute["handbetrieb_bis"].startswith("2026-11-26T22:00")
+    # Helligkeit während des Handbetriebs ändern → sanft dorthin
+    await entitaet(hass, "number.aquarium_licht_hand_helligkeit").async_set_native_value(80)
+    await warten(hass, minutes=11)
+    assert hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] == 80
+    await warten(hass, minutes=40)  # 22:00 Handbetrieb vorbei → in 10 min herunter
+    await warten(hass, minutes=12)
+    assert hass.states.get(LAMPE).state == "off"
+    assert zustand(hass, "sensor.aquarium_licht_an_heute") > 1.0
+
+
+async def test_licht_von_hand_ohne_automatik() -> None:
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [LAMPE]})
+    await entitaet(hass, "switch.aquarium_beleuchtung").async_turn_on()
+    await warten(hass, minutes=11)
+    assert hass.services.gefiltert("light", "turn_on")[-1]["brightness_pct"] == 100
+    anzahl = len(hass.services.gefiltert("light", "turn_on"))
+    await warten(hass, minutes=30)  # danach keine weiteren Befehle – bleibt, bis du wieder schaltest
+    assert len(hass.services.gefiltert("light", "turn_on")) == anzahl
+    await entitaet(hass, "switch.aquarium_beleuchtung").async_turn_off()
+    await warten(hass, minutes=11)
+    assert hass.states.get(LAMPE).state == "off"
+
+
+async def test_alte_zeiten_werden_zu_plaenen() -> None:
+    gespeichert = {
+        "einstellungen": {},
+        "zeiten": {
+            "co2_an_werktag": "06:00:00", "co2_aus_werktag": "22:00:00",
+            "co2_an_wochenende": "06:00:00", "co2_aus_wochenende": "22:00:00",
+            "co2_pause_von": "12:00:00", "co2_pause_bis": "15:00:00",
+        },
+    }
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "co2": CO2, "co2_modus": "zeitplan"}, gespeichert)
+    assert zustand(hass, "text.aquarium_co2_plan_werktag") == "06:00–12:00, 15:00–22:00"
+    assert zustand(hass, "text.aquarium_co2_plan_wochenende") == "06:00–12:00, 15:00–22:00"

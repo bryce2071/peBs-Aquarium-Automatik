@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.1.3"
+VERSION: Final = "1.2.0"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -223,6 +223,9 @@ E_FILTER_INTERVALL_MONATE: Final = "filter_intervall_monate"
 E_LICHT_HELLIGKEIT: Final = "licht_helligkeit"
 E_LICHT_AUFGANG: Final = "licht_sonnenaufgang"
 E_LICHT_UNTERGANG: Final = "licht_sonnenuntergang"
+E_LICHT_DIMMZEIT: Final = "licht_dimmzeit"
+E_LICHT_HAND_DAUER: Final = "licht_hand_dauer"
+E_LICHT_HAND_HELLIGKEIT: Final = "licht_hand_helligkeit"
 E_CO2_VORLAUF: Final = "co2_vorlauf"
 E_CO2_FRUEHER_AUS: Final = "co2_frueher_aus"
 E_PH_ZIEL: Final = "ph_ziel"
@@ -244,6 +247,9 @@ EINSTELLUNGEN_STANDARD: Final[dict[str, float]] = {
     E_LICHT_HELLIGKEIT: 100.0,
     E_LICHT_AUFGANG: 30.0,
     E_LICHT_UNTERGANG: 30.0,
+    E_LICHT_DIMMZEIT: 10.0,
+    E_LICHT_HAND_DAUER: 60.0,
+    E_LICHT_HAND_HELLIGKEIT: 100.0,
     E_CO2_VORLAUF: 60.0,
     E_CO2_FRUEHER_AUS: 60.0,
     E_PH_ZIEL: 6.8,
@@ -275,12 +281,27 @@ ZEITEN_STANDARD: Final[dict[str, str]] = {
     Z_CO2_AUS_WERKTAG: "19:00:00",
     Z_CO2_AN_WOCHENENDE: "09:00:00",
     Z_CO2_AUS_WOCHENENDE: "20:00:00",
+    # Frühere Einstellung (Uhrzeiten mit einer Mittagspause) – nur noch zum Übernehmen in die Pläne.
     # Gleiche Uhrzeit für Beginn und Ende = keine Mittagspause
     Z_LICHT_PAUSE_VON: "13:00:00",
     Z_LICHT_PAUSE_BIS: "13:00:00",
     Z_CO2_PAUSE_VON: "13:00:00",
     Z_CO2_PAUSE_BIS: "13:00:00",
 }
+
+# Licht- und CO2-Pläne als Text: beliebig viele Zeiten je Tag („06:00–13:00, 15:00–23:30“)
+P_LICHT_WERKTAG: Final = "lichtplan_werktag"
+P_LICHT_WOCHENENDE: Final = "lichtplan_wochenende"
+P_CO2_WERKTAG: Final = "co2_plan_werktag"
+P_CO2_WOCHENENDE: Final = "co2_plan_wochenende"
+PLAENE_STANDARD: Final[dict[str, str]] = {
+    P_LICHT_WERKTAG: "11:00–20:00",
+    P_LICHT_WOCHENENDE: "10:00–21:00",
+    P_CO2_WERKTAG: "10:00–19:00",
+    P_CO2_WOCHENENDE: "09:00–20:00",
+}
+#: Standard bei Licht nach dem echten Sonnenstand
+PLAN_SONNE: Final = "SA–SU"
 
 S_LICHTAUTOMATIK: Final = "lichtautomatik"
 S_CO2_AUTOMATIK: Final = "co2_automatik"

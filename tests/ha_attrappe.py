@@ -541,6 +541,15 @@ class TimeEntity(Entity):
     pass
 
 
+class TextEntity(Entity):
+    pass
+
+
+class TextMode(StrEnum):
+    TEXT = "text"
+    PASSWORD = "password"
+
+
 class Platform(StrEnum):
     BINARY_SENSOR = "binary_sensor"
     BUTTON = "button"
@@ -549,6 +558,7 @@ class Platform(StrEnum):
     SELECT = "select"
     SENSOR = "sensor"
     SWITCH = "switch"
+    TEXT = "text"
     TIME = "time"
 
 
@@ -736,3 +746,4 @@ def installieren() -> None:
     )
     _modul("homeassistant.components.date", DateEntity=DateEntity)
     _modul("homeassistant.components.time", TimeEntity=TimeEntity)
+    _modul("homeassistant.components.text", TextEntity=TextEntity, TextMode=TextMode)

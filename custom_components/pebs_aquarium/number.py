@@ -18,6 +18,9 @@ from .const import (
     E_HYST_HEIZEN,
     E_HYST_KUEHLEN,
     E_LICHT_AUFGANG,
+    E_LICHT_DIMMZEIT,
+    E_LICHT_HAND_DAUER,
+    E_LICHT_HAND_HELLIGKEIT,
     E_LICHT_HELLIGKEIT,
     E_LICHT_UNTERGANG,
     E_MAX,
@@ -116,6 +119,23 @@ BESCHREIBUNGEN: tuple[AquariumZahlBeschreibung, ...] = (
         key=E_LICHT_UNTERGANG, native_min_value=0, native_max_value=240, native_step=5,
         native_unit_of_measurement="min", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
         gruppe="licht", vorhanden=lambda st: bool(st.licht.dimmbar),
+    ),
+    AquariumZahlBeschreibung(
+        # Dimmzeit für alle Schaltpunkte zwischen dem ersten Ein- und dem letzten Ausschalten
+        key=E_LICHT_DIMMZEIT, native_min_value=1, native_max_value=60, native_step=1,
+        native_unit_of_measurement="min", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
+        gruppe="licht", vorhanden=lambda st: bool(st.licht.dimmbar),
+    ),
+    AquariumZahlBeschreibung(
+        key=E_LICHT_HAND_HELLIGKEIT, native_min_value=1, native_max_value=100, native_step=1,
+        native_unit_of_measurement="%", mode=NumberMode.BOX, gruppe="licht",
+        vorhanden=lambda st: bool(st.licht.dimmbar),
+    ),
+    AquariumZahlBeschreibung(
+        # Von Hand eingeschaltet außerhalb der Lichtzeiten: nach so vielen Minuten zurück zum Plan (0 = erst beim nächsten Schaltpunkt)
+        key=E_LICHT_HAND_DAUER, native_min_value=0, native_max_value=720, native_step=5,
+        native_unit_of_measurement="min", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
+        gruppe="licht", vorhanden=lambda st: st.licht.licht_vorhanden,
     ),
     AquariumZahlBeschreibung(
         key=E_CO2_VORLAUF, native_min_value=0, native_max_value=240, native_step=5,

@@ -1,12 +1,15 @@
-"""Baustein Licht und CO2: Lichtplanung mit Dimm-Rampen, CO2 nach Licht oder Zeitplan, pH."""
+"""Baustein Licht und CO2: Pläne mit beliebig vielen Zeiten, immer gedimmt, Handbetrieb, CO2 nach Licht oder eigenem Plan, pH."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import State
+from homeassistant.helpers.event import async_call_later
 
 from .const import (
     CO2,
@@ -21,39 +24,35 @@ from .const import (
     E_CO2_FRUEHER_AUS,
     E_CO2_VORLAUF,
     E_LICHT_AUFGANG,
+    E_LICHT_DIMMZEIT,
+    E_LICHT_HAND_DAUER,
+    E_LICHT_HAND_HELLIGKEIT,
     E_LICHT_HELLIGKEIT,
     E_LICHT_UNTERGANG,
     E_PH_ALARM,
     E_PH_HYSTERESE,
     E_PH_ZIEL,
     LICHT,
+    P_CO2_WERKTAG,
+    P_CO2_WOCHENENDE,
+    P_LICHT_WERKTAG,
+    P_LICHT_WOCHENENDE,
     S_CO2_AUTOMATIK,
     S_LICHTAUTOMATIK,
-    Z_CO2_AN_WERKTAG,
-    Z_CO2_AN_WOCHENENDE,
-    Z_CO2_AUS_WERKTAG,
-    Z_CO2_AUS_WOCHENENDE,
-    Z_CO2_PAUSE_BIS,
-    Z_CO2_PAUSE_VON,
-    Z_LICHT_AN_WERKTAG,
-    Z_LICHT_AN_WOCHENENDE,
-    Z_LICHT_AUS_WERKTAG,
-    Z_LICHT_AUS_WOCHENENDE,
-    Z_LICHT_PAUSE_BIS,
-    Z_LICHT_PAUSE_VON,
     ZEITQUELLE_SONNE,
 )
 from .hilfen import zahl_text
 from .steuerung import Baustein
 from .zeitplan import (
-    Zeitfenster,
+    Tagesplan,
+    braucht_sonne,
     co2_nach_ph,
-    fenster_aus_sonne,
-    fenster_aus_uhrzeiten,
     helligkeit,
     ist_werktag,
-    mit_pause,
     naechste_grenze,
+    plan_lesen_sicher,
+    tagesplan,
+    ueberblenden,
 )
 
 if TYPE_CHECKING:
@@ -61,10 +60,30 @@ if TYPE_CHECKING:
 
 #: Helligkeit erst nachstellen, wenn sie sich um so viele Prozentpunkte geändert hat.
 HELLIGKEIT_SCHRITT = 1.0
+#: Während Dimmrampen wird öfter nachgestellt als im Minutentakt (sanfter ohne Übergangsfunktion).
+FEINTAKT_S = 20.0
+
+
+@dataclass(slots=True)
+class Handbetrieb:
+    """Licht von Hand an oder aus – bis zum nächsten Schaltpunkt (oder unbegrenzt ohne Automatik)."""
+
+    an: bool
+    start: datetime
+    von: float
+    bis: datetime | None
+    ziel: float = 0.0
+
+
+def _zeitpunkt(wert: Any) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(wert)) if wert else None
+    except ValueError:
+        return None
 
 
 class LichtBaustein(Baustein):
-    """Beleuchtung (Steckdose, dimmbare Lampen, Zeitplan) und CO2."""
+    """Beleuchtung (Steckdose, dimmbare Lampen, Pläne) und CO2."""
 
     def __init__(self, st: AquariumSteuerung) -> None:
         """Einstellungen übernehmen."""
@@ -85,6 +104,14 @@ class LichtBaustein(Baustein):
         self.licht_vor_leck: bool | None = None
         self.co2_soll: bool | None = None
         self.ph_alarm = False
+        self.hand: Handbetrieb | None = None
+        #: Sanfter Übergang zum Plan (nach Handbetrieb, beim Einschalten der Automatik, nach dem Start)
+        self.uebergang: tuple[datetime, float] | None = None
+        self._feintakt: Callable[[], None] | None = None
+        self._automatik_vorher: bool | None = None
+        self.an_heute_tag: str | None = None
+        self.an_heute_s = 0.0
+        self._an_seit: datetime | None = None
 
     # ------------------------------------------------------------------ Baustein
 
@@ -109,68 +136,91 @@ class LichtBaustein(Baustein):
         return ergebnis
 
     def laden(self, daten: dict[str, Any]) -> None:
-        """Lichtzustand vor einem Leckalarm."""
+        """Lichtzustand vor einem Leckalarm, Handbetrieb, Licht-an-Zeit von heute."""
         wert = daten.get("licht_vor_leck")
         self.licht_vor_leck = wert if isinstance(wert, bool) else None
+        hand = daten.get("hand")
+        if isinstance(hand, dict) and (start := _zeitpunkt(hand.get("start"))):
+            self.hand = Handbetrieb(
+                bool(hand.get("an")), start, float(hand.get("von") or 0), _zeitpunkt(hand.get("bis")),
+                float(hand.get("ziel") or 0),
+            )
+        self.an_heute_tag = daten.get("an_heute_tag")
+        self.an_heute_s = float(daten.get("an_heute_s") or 0)
 
     def speichern(self) -> dict[str, Any]:
-        """Lichtzustand vor einem Leckalarm."""
-        return {"licht_vor_leck": self.licht_vor_leck}
+        """Lichtzustand vor einem Leckalarm, Handbetrieb, Licht-an-Zeit von heute."""
+        hand = None
+        if self.hand is not None:
+            hand = {
+                "an": self.hand.an,
+                "start": self.hand.start.isoformat(),
+                "von": self.hand.von,
+                "bis": self.hand.bis.isoformat() if self.hand.bis else None,
+                "ziel": self.hand.ziel,
+            }
+        return {
+            "licht_vor_leck": self.licht_vor_leck,
+            "hand": hand,
+            "an_heute_tag": self.an_heute_tag,
+            "an_heute_s": round(self.an_heute_s),
+        }
 
     def starten(self, jetzt: datetime) -> None:
-        """Nach dem Start einmal den Plan anwenden."""
+        """Nach dem Start sanft auf den Plan gehen."""
         self._licht_befohlen = None
+        if self.dimmbar and self.st.schalter[S_LICHTAUTOMATIK] and self.hand is None:
+            self.uebergang = (jetzt, self._ist_helligkeit())
+        self._an_seit = jetzt if self.licht_an else None
         self.pruefen(jetzt)
 
+    def stoppen(self) -> None:
+        """Feintakt beenden."""
+        if self._feintakt is not None:
+            self._feintakt()
+            self._feintakt = None
+
     def geaendert(self, entity_id: str, neu: State | None, alt: State | None, jetzt: datetime) -> None:
-        """pH, Werktag oder Steckdosen geändert."""
+        """pH, Werktag, Lampen oder Steckdosen geändert."""
+        if entity_id in (self.steckdose, *self.dimmbar):
+            self._an_zaehlen(jetzt)
         if entity_id in (self.ph_sensor, self.werktag_sensor, self.co2, self.steckdose) or entity_id in self.dimmbar:
             self.pruefen(jetzt)
 
     def takt(self, jetzt: datetime) -> None:
-        """Rampen und Zeitplan."""
+        """Rampen, Pläne, Licht-an-Zeit."""
+        self._an_zaehlen(jetzt)
         self.pruefen(jetzt)
 
-    # ------------------------------------------------------------------ Zeitfenster
+    # ------------------------------------------------------------------ Pläne
 
     def _werktag(self, tag: date) -> bool:
         sensor = None
         if self.werktag_sensor and tag == self.st.heute():
-            an = self.st.ist_an(self.werktag_sensor)
-            sensor = an
+            sensor = self.st.ist_an(self.werktag_sensor)
         return ist_werktag(tag, sensor)
 
-    def licht_fenster(self, tag: date) -> Zeitfenster:
-        """Lichtzeiten eines Tages."""
+    def _tagesplan(self, schluessel_werktag: str, schluessel_wochenende: str, tag: date) -> Tagesplan:
         werktag = self._werktag(tag)
-        st = self.st
-        zone = st.lokal().tzinfo
-        pause = (st.zeit(Z_LICHT_PAUSE_VON), st.zeit(Z_LICHT_PAUSE_BIS))
-        if self.sonne:
-            aufgang, untergang = self._sonnenzeiten(tag)
-            fenster = fenster_aus_sonne(aufgang, untergang, werktag, self.versatz_an, self.versatz_aus)
-            return mit_pause(fenster, tag, zone, pause)  # type: ignore[arg-type]
-        return fenster_aus_uhrzeiten(
-            tag, zone, werktag,  # type: ignore[arg-type]
-            st.zeit(Z_LICHT_AN_WERKTAG), st.zeit(Z_LICHT_AUS_WERKTAG),
-            st.zeit(Z_LICHT_AN_WOCHENENDE), st.zeit(Z_LICHT_AUS_WOCHENENDE),
-            pause,
+        abschnitte = plan_lesen_sicher(self.st.plaene[schluessel_werktag if werktag else schluessel_wochenende])
+        sonne = self._sonnenzeiten(tag) if braucht_sonne(abschnitte) else (None, None)
+        return tagesplan(
+            tag, self.st.lokal().tzinfo, werktag, abschnitte, sonne, self.versatz_an, self.versatz_aus  # type: ignore[arg-type]
         )
 
-    def co2_fenster(self, tag: date) -> Zeitfenster:
-        """CO2-Zeiten eines Tages (vor dem Licht an, vor dem Licht aus – oder eigener Plan)."""
+    def licht_fenster(self, tag: date) -> Tagesplan:
+        """Lichtzeiten eines Tages (beliebig viele Abschnitte)."""
+        return self._tagesplan(P_LICHT_WERKTAG, P_LICHT_WOCHENENDE, tag)
+
+    def co2_fenster(self, tag: date) -> Tagesplan:
+        """CO2-Zeiten eines Tages: vor jedem Licht an / vor jedem Licht aus – oder eigener Plan."""
         st = self.st
         if self.co2_nach_licht:
             return self.licht_fenster(tag).verschoben(
                 -timedelta(minutes=st.einstellungen[E_CO2_VORLAUF]),
                 -timedelta(minutes=st.einstellungen[E_CO2_FRUEHER_AUS]),
             )
-        return fenster_aus_uhrzeiten(
-            tag, st.lokal().tzinfo, self._werktag(tag),  # type: ignore[arg-type]
-            st.zeit(Z_CO2_AN_WERKTAG), st.zeit(Z_CO2_AUS_WERKTAG),
-            st.zeit(Z_CO2_AN_WOCHENENDE), st.zeit(Z_CO2_AUS_WOCHENENDE),
-            (st.zeit(Z_CO2_PAUSE_VON), st.zeit(Z_CO2_PAUSE_BIS)),
-        )
+        return self._tagesplan(P_CO2_WERKTAG, P_CO2_WOCHENENDE, tag)
 
     def _sonnenzeiten(self, tag: date) -> tuple[datetime | None, datetime | None]:
         try:
@@ -185,6 +235,10 @@ class LichtBaustein(Baustein):
             self.st.lokal(untergang) if untergang else None,
         )
 
+    def _naechste_licht_grenze(self, lokal: datetime) -> datetime | None:
+        heute = lokal.date()
+        return naechste_grenze(lokal, [self.licht_fenster(heute), self.licht_fenster(heute + timedelta(days=1))])
+
     # ------------------------------------------------------------------ Steuerung
 
     def pruefen(self, jetzt: datetime) -> None:
@@ -196,6 +250,31 @@ class LichtBaustein(Baustein):
             self._co2(lokal)
         self.st.aktualisieren("licht")
 
+    @property
+    def _maximum(self) -> float:
+        return float(self.st.einstellungen[E_LICHT_HELLIGKEIT]) if self.dimmbar else 100.0
+
+    def _hand_ziel(self) -> float:
+        """Helligkeit beim Einschalten von Hand (ohne dimmbare Lampen: an = 100 %)."""
+        return float(self.st.einstellungen[E_LICHT_HAND_HELLIGKEIT]) if self.dimmbar else 100.0
+
+    @property
+    def _dimmzeit(self) -> timedelta:
+        return timedelta(minutes=self.st.einstellungen[E_LICHT_DIMMZEIT]) if self.dimmbar else timedelta(0)
+
+    def _ist_helligkeit(self) -> float:
+        """Aktuelle Helligkeit in % (höchste Lampe; Steckdose an = 100)."""
+        werte = []
+        for eid in self.dimmbar:
+            zustand = self.st.zustand(eid)
+            if zustand is not None and zustand.state == "on":
+                werte.append(float(zustand.attributes.get("brightness") or 255) / 255 * 100)
+            elif zustand is not None:
+                werte.append(0.0)
+        if not werte and self.steckdose:
+            werte.append(100.0 if self.st.ist_an(self.steckdose) else 0.0)
+        return round(max(werte), 1) if werte else 0.0
+
     def _licht(self, jetzt: datetime) -> None:
         st = self.st
         if st.leck_schaltet_aus(LICHT):
@@ -206,29 +285,75 @@ class LichtBaustein(Baustein):
                 if eid:
                     st.schalten(eid, False)
             self._licht_befohlen = None
+            self.hand = None
             return
         if self.licht_vor_leck is not None:
             if not st.schalter[S_LICHTAUTOMATIK] and self.steckdose and self.licht_vor_leck:
                 st.schalten(self.steckdose, True)
             self.licht_vor_leck = None
             st.speichern_spaeter()
-        if not st.schalter[S_LICHTAUTOMATIK]:
+
+        e = st.einstellungen
+        automatik = st.schalter[S_LICHTAUTOMATIK]
+        dimmzeit = self._dimmzeit
+        maximum = self._maximum
+        if automatik and self._automatik_vorher is False and self.hand is None and self.dimmbar:
+            # Automatik eben eingeschaltet: sanft vom jetzigen Licht auf den Plan
+            self.uebergang = (jetzt, self._ist_helligkeit())
+        self._automatik_vorher = automatik
+        soll: float | None = None
+        fertig_von_hand = False
+        if self.hand is not None and self.hand.bis is not None and jetzt >= self.hand.bis:
+            von = self.licht_soll if self.licht_soll is not None else self.hand.ziel
+            self.hand = None
+            self.uebergang = (jetzt, von) if automatik else None
+            st.ereignis(st.t("licht_hand_ende"), logbuch=False)
+            st.speichern_spaeter()
+        if self.hand is not None:
+            ziel = self._hand_ziel() if self.hand.an else 0.0
+            if ziel != self.hand.ziel:
+                # Helligkeit von Hand geändert: vom jetzigen Wert sanft zum neuen
+                self.hand.von = self.licht_soll if self.licht_soll is not None else self.hand.von
+                self.hand.start, self.hand.ziel = jetzt, ziel
+            soll = ueberblenden(self.hand.von, ziel, self.hand.start, jetzt, dimmzeit)
+            fertig_von_hand = not automatik and soll == ziel
+        elif automatik:
+            soll = helligkeit(
+                jetzt, self.licht_fenster(jetzt.date()), maximum,
+                timedelta(minutes=e[E_LICHT_AUFGANG]), timedelta(minutes=e[E_LICHT_UNTERGANG]), dimmzeit,
+            )
+            if self.uebergang is not None:
+                start, von = self.uebergang
+                if jetzt >= start + dimmzeit:
+                    self.uebergang = None
+                else:
+                    soll = ueberblenden(von, soll, start, jetzt, dimmzeit)
+        else:
             self.licht_soll = None
             self._licht_befohlen = None
+            self.uebergang = None
             return
-        fenster = self.licht_fenster(jetzt.date())
-        e = st.einstellungen
-        soll = helligkeit(
-            jetzt, fenster, e[E_LICHT_HELLIGKEIT],
-            timedelta(minutes=e[E_LICHT_AUFGANG]), timedelta(minutes=e[E_LICHT_UNTERGANG]),
-        )
+
+        if 0 < soll < 1:
+            soll = 1.0
         self.licht_soll = soll
+        self._befehlen(soll)
+        if fertig_von_hand:
+            # Ohne Automatik bleibt das Licht danach einfach so, bis du es wieder schaltest.
+            self.hand = None
+            self.licht_soll = None
+            self._licht_befohlen = None
+            st.speichern_spaeter()
+        self._feintakt_planen(soll, maximum)
+
+    def _befehlen(self, soll: float) -> None:
+        st = self.st
         befohlen = self._licht_befohlen
         if befohlen is not None and abs(soll - befohlen) < HELLIGKEIT_SCHRITT and (soll > 0) == (befohlen > 0):
             return
         if self.dimmbar:
             for eid in self.dimmbar:
-                st.licht_setzen(eid, soll, uebergang=55)
+                st.licht_setzen(eid, soll, uebergang=FEINTAKT_S - 1)
         elif self.steckdose:
             st.schalten(self.steckdose, soll > 0, erzwingen=befohlen is None or (soll > 0) != (befohlen > 0))
         if befohlen is None or (soll > 0) != (befohlen > 0):
@@ -237,6 +362,37 @@ class LichtBaustein(Baustein):
                 logbuch=False,
             )
         self._licht_befohlen = soll
+
+    def _feintakt_planen(self, soll: float, maximum: float) -> None:
+        """Während einer Rampe alle 20 s nachstellen."""
+        if not self.dimmbar or self._feintakt is not None:
+            return
+        in_rampe = (
+            (self.hand is None and 0 < soll < maximum)
+            or self.uebergang is not None
+            or (self.hand is not None and soll != self.hand.ziel)
+        )
+        if not in_rampe:
+            return
+
+        def weiter(_jetzt: datetime) -> None:
+            self._feintakt = None
+            if self.st.bereit:
+                self.pruefen(self.st.utc())
+
+        self._feintakt = async_call_later(self.st.hass, FEINTAKT_S, weiter)
+
+    def _an_zaehlen(self, jetzt: datetime) -> None:
+        """Wie lange das Licht heute schon an ist."""
+        heute = self.st.lokal(jetzt).date().isoformat()
+        if self.an_heute_tag != heute:
+            self.an_heute_tag = heute
+            self.an_heute_s = 0.0
+            if self._an_seit is not None:
+                self._an_seit = max(self._an_seit, datetime.fromisoformat(heute).replace(tzinfo=self.st.lokal(jetzt).tzinfo))
+        if self._an_seit is not None:
+            self.an_heute_s += max(0.0, (jetzt - self._an_seit).total_seconds())
+        self._an_seit = jetzt if self.licht_an else None
 
     def _co2(self, jetzt: datetime) -> None:
         st = self.st
@@ -272,17 +428,44 @@ class LichtBaustein(Baustein):
 
     # ------------------------------------------------------------------ Werte für Entitäten
 
-    def plan_text(self, fenster: Zeitfenster) -> str | None:
-        """„11:00–20:00“ bzw. mit Pause „11:00–13:00, 15:00–20:00“."""
+    def plan_text(self, fenster: Tagesplan) -> str | None:
+        """„06:00–13:00, 15:00–23:30“ – so viele Abschnitte wie geplant."""
         abschnitte = fenster.abschnitte()
         if not abschnitte:
             return None
-        return ", ".join(
-            f"{self.st.lokal(von):%H:%M}–{self.st.lokal(bis):%H:%M}" for von, bis in abschnitte
-        )
+        return ", ".join(f"{self.st.lokal(von):%H:%M}–{self.st.lokal(bis):%H:%M}" for von, bis in abschnitte)
+
+    def _stunden(self, plan: Tagesplan) -> float:
+        return round(plan.dauer.total_seconds() / 3600, 2)
+
+    def lichtdauer_heute(self) -> float:
+        """Geplante Beleuchtungsdauer heute in Stunden."""
+        return self._stunden(self.licht_fenster(self.st.heute()))
+
+    def lichtdauer_attribute(self) -> dict[str, Any]:
+        """Geplante Dauer für Werktag, Wochenende und morgen."""
+        heute = self.st.heute()
+        zone = self.st.lokal().tzinfo
+
+        def dauer(schluessel: str) -> float:
+            abschnitte = plan_lesen_sicher(self.st.plaene[schluessel])
+            sonne = self._sonnenzeiten(heute) if braucht_sonne(abschnitte) else (None, None)
+            plan = tagesplan(heute, zone, True, abschnitte, sonne, self.versatz_an, self.versatz_aus)  # type: ignore[arg-type]
+            return self._stunden(plan)
+
+        return {
+            "werktag": dauer(P_LICHT_WERKTAG),
+            "wochenende": dauer(P_LICHT_WOCHENENDE),
+            "morgen": self._stunden(self.licht_fenster(heute + timedelta(days=1))),
+        }
+
+    def licht_an_heute(self) -> float:
+        """Tatsächliche Licht-an-Zeit heute in Stunden."""
+        laufend = (self.st.utc() - self._an_seit).total_seconds() if self._an_seit is not None else 0.0
+        return round((self.an_heute_s + max(0.0, laufend)) / 3600, 2)
 
     def licht_attribute(self) -> dict[str, Any]:
-        """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit."""
+        """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit, Handbetrieb."""
         heute = self.st.heute()
         f_heute = self.licht_fenster(heute)
         f_morgen = self.licht_fenster(heute + timedelta(days=1))
@@ -294,7 +477,8 @@ class LichtBaustein(Baustein):
             "naechste_schaltung": naechste.isoformat() if naechste else None,
             "helligkeit_soll": self.licht_soll,
             "automatik": self.st.schalter[S_LICHTAUTOMATIK],
-            "zeitquelle": "sonne" if self.sonne else "uhrzeit",
+            "handbetrieb": None if self.hand is None else ("an" if self.hand.an else "aus"),
+            "handbetrieb_bis": self.hand.bis.isoformat() if self.hand and self.hand.bis else None,
         }
 
     def co2_attribute(self) -> dict[str, Any]:
@@ -306,6 +490,7 @@ class LichtBaustein(Baustein):
         return {
             "heute": self.plan_text(f_heute),
             "morgen": self.plan_text(f_morgen),
+            "dauer_heute": self._stunden(f_heute),
             "naechste_schaltung": naechste.isoformat() if naechste else None,
             "nach_licht": self.co2_nach_licht,
             "ph": self.st.zahl(self.ph_sensor),
@@ -313,13 +498,28 @@ class LichtBaustein(Baustein):
         }
 
     async def async_licht_schalten(self, an: bool) -> None:
-        """Licht von Hand (Steckdose und dimmbare Lampen)."""
+        """Licht von Hand an oder aus – gedimmt; mit Automatik bis zum nächsten Schaltpunkt."""
         st = self.st
         if not self.licht_vorhanden:
             raise st.fehler("nicht_eingerichtet", geraet=st.t("rolle_beleuchtung"))
-        for eid in [self.steckdose, *self.dimmbar]:
-            if eid:
-                st.schalten(eid, an, erzwingen=True)
+        jetzt = st.utc()
+        lokal = st.lokal(jetzt)
+        von = self.licht_soll if self.licht_soll is not None else self._ist_helligkeit()
+        bis: datetime | None = None
+        if st.schalter[S_LICHTAUTOMATIK]:
+            bis = self._naechste_licht_grenze(lokal)
+            dauer = float(st.einstellungen[E_LICHT_HAND_DAUER])
+            if an and dauer > 0 and not self.licht_fenster(lokal.date()).enthaelt(lokal):
+                ende = lokal + timedelta(minutes=dauer)
+                bis = min(bis, ende) if bis else ende
+        self.hand = Handbetrieb(an, lokal, von, bis, self._hand_ziel() if an else 0.0)
+        self.uebergang = None
+        if bis is not None:
+            st.ereignis(st.t("licht_hand_an_bis" if an else "licht_hand_aus_bis", uhrzeit=f"{st.lokal(bis):%H:%M}"))
+        else:
+            st.ereignis(st.t("licht_hand_an" if an else "licht_hand_aus"))
+        st.speichern_spaeter()
+        self.pruefen(jetzt)
 
     async def async_co2_schalten(self, an: bool) -> None:
         """CO2 von Hand."""

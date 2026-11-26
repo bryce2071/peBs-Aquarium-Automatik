@@ -41,15 +41,15 @@
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
-        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
+        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Den Lichtplan trägst du im Dashboard ein, getrennt für Werktag und Wochenende, mit beliebig vielen Zeiten: „06:00–13:00, 15:00–23:30“. Gedimmt wird immer – morgens und abends mit Sonnenauf- und -untergang, dazwischen mit der Dimmzeit.",
         "data": {
           "beleuchtung": "Steckdose Beleuchtung",
           "beleuchtung_zaehler": "Stromzähler Beleuchtung",
           "beleuchtung_watt": "Leistung Beleuchtung",
           "licht_dimmbar": "Dimmbare Lampen",
           "licht_zeitquelle": "Lichtzeiten",
-          "licht_versatz_an": "Versatz Einschalten",
-          "licht_versatz_aus": "Versatz Ausschalten",
+          "licht_versatz_an": "Versatz Sonnenaufgang",
+          "licht_versatz_aus": "Versatz Sonnenuntergang",
           "werktag_sensor": "Werktag-Sensor"
         },
         "data_description": {
@@ -57,9 +57,9 @@
           "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
           "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet.",
-          "licht_zeitquelle": "Feste Uhrzeiten (im Dashboard, getrennt für Werktag und Wochenende) oder echter Sonnenstand.",
-          "licht_versatz_an": "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenaufgang.",
-          "licht_versatz_aus": "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenuntergang.",
+          "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
+          "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
+          "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
           "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
         }
       },
@@ -77,7 +77,7 @@
           "co2": "Schaltbare Steckdose des CO2-Magnetventils.",
           "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "co2_modus": "An die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus) oder eigene Zeiten.",
+          "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten.",
           "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
         }
       },
@@ -340,15 +340,15 @@
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
-        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
+        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Den Lichtplan trägst du im Dashboard ein, getrennt für Werktag und Wochenende, mit beliebig vielen Zeiten: „06:00–13:00, 15:00–23:30“. Gedimmt wird immer – morgens und abends mit Sonnenauf- und -untergang, dazwischen mit der Dimmzeit.",
         "data": {
           "beleuchtung": "Steckdose Beleuchtung",
           "beleuchtung_zaehler": "Stromzähler Beleuchtung",
           "beleuchtung_watt": "Leistung Beleuchtung",
           "licht_dimmbar": "Dimmbare Lampen",
           "licht_zeitquelle": "Lichtzeiten",
-          "licht_versatz_an": "Versatz Einschalten",
-          "licht_versatz_aus": "Versatz Ausschalten",
+          "licht_versatz_an": "Versatz Sonnenaufgang",
+          "licht_versatz_aus": "Versatz Sonnenuntergang",
           "werktag_sensor": "Werktag-Sensor"
         },
         "data_description": {
@@ -356,9 +356,9 @@
           "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
           "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet.",
-          "licht_zeitquelle": "Feste Uhrzeiten (im Dashboard, getrennt für Werktag und Wochenende) oder echter Sonnenstand.",
-          "licht_versatz_an": "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenaufgang.",
-          "licht_versatz_aus": "Nur bei Sonnenstand: Minuten nach (+) bzw. vor (−) Sonnenuntergang.",
+          "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
+          "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
+          "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
           "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
         }
       },
@@ -376,7 +376,7 @@
           "co2": "Schaltbare Steckdose des CO2-Magnetventils.",
           "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "co2_modus": "An die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus) oder eigene Zeiten.",
+          "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten.",
           "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
         }
       },
@@ -760,6 +760,12 @@
       },
       "licht_plan": {
         "name": "Lichtplan heute"
+      },
+      "licht_dauer": {
+        "name": "Lichtdauer heute"
+      },
+      "licht_an_heute": {
+        "name": "Licht an heute"
       },
       "licht_helligkeit_soll": {
         "name": "Helligkeit Soll"
@@ -1152,6 +1158,15 @@
       "licht_sonnenuntergang": {
         "name": "Sonnenuntergang Dauer"
       },
+      "licht_dimmzeit": {
+        "name": "Dimmzeit bei Pausen"
+      },
+      "licht_hand_helligkeit": {
+        "name": "Helligkeit von Hand"
+      },
+      "licht_hand_dauer": {
+        "name": "Von Hand: zurück zum Plan nach"
+      },
       "co2_vorlauf": {
         "name": "CO2 vor Licht an"
       },
@@ -1231,42 +1246,18 @@
         "name": "Wasserwechsel Datum"
       }
     },
-    "time": {
-      "licht_an_werktag": {
-        "name": "Licht an (Werktag)"
+    "text": {
+      "lichtplan_werktag": {
+        "name": "Lichtplan Werktag"
       },
-      "licht_aus_werktag": {
-        "name": "Licht aus (Werktag)"
+      "lichtplan_wochenende": {
+        "name": "Lichtplan Wochenende"
       },
-      "licht_an_wochenende": {
-        "name": "Licht an (Wochenende)"
+      "co2_plan_werktag": {
+        "name": "CO2-Plan Werktag"
       },
-      "licht_aus_wochenende": {
-        "name": "Licht aus (Wochenende)"
-      },
-      "co2_an_werktag": {
-        "name": "CO2 an (Werktag)"
-      },
-      "co2_aus_werktag": {
-        "name": "CO2 aus (Werktag)"
-      },
-      "co2_an_wochenende": {
-        "name": "CO2 an (Wochenende)"
-      },
-      "co2_aus_wochenende": {
-        "name": "CO2 aus (Wochenende)"
-      },
-      "licht_pause_von": {
-        "name": "Licht Mittagspause ab"
-      },
-      "licht_pause_bis": {
-        "name": "Licht Mittagspause bis"
-      },
-      "co2_pause_von": {
-        "name": "CO2 Mittagspause ab"
-      },
-      "co2_pause_bis": {
-        "name": "CO2 Mittagspause bis"
+      "co2_plan_wochenende": {
+        "name": "CO2-Plan Wochenende"
       }
     }
   },
@@ -1285,6 +1276,9 @@
     },
     "nf_gesperrt": {
       "message": "Die Nachfüllautomatik ist gesperrt – erst prüfen und entsperren."
+    },
+    "plan_ungueltig": {
+      "message": "„{teil}“ verstehe ich nicht. Schreibe die Zeiten so: 06:00–13:00, 15:00–23:30 (SA/SU = Sonnenauf-/-untergang, leer = aus)."
     },
     "ww_nichts_gewaehlt": {
       "message": "Bitte zuerst oben einen Wasserwechsel aus der Liste wählen."

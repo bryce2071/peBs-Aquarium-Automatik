@@ -1,66 +1,120 @@
-"""Licht- und CO2-Zeitplan ohne Home Assistant."""
+"""Licht- und CO2-Zeitplan ohne Home Assistant: beliebig viele Zeiten je Tag, Dimmrampen."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, tzinfo
+import re
+
+#: Platzhalter im Plantext für den echten Sonnenauf- und -untergang
+SA = "SA"
+SU = "SU"
+
+_ZEIT = r"(?:\d{1,2}[:.]\d{2}|SA|SU)"
+_ABSCHNITT = re.compile(rf"^\s*({_ZEIT})\s*(?:-|–|—|bis)\s*({_ZEIT})\s*$", re.IGNORECASE)
+_LEER = ("", "-", "–", "aus", "off", "keine", "none")
+
+
+class PlanFehler(ValueError):
+    """Ein Teil des Plantexts ist nicht lesbar (der Teil steht in ``args[0]``)."""
+
+
+def _normal(wert: str) -> str:
+    wert = wert.strip().upper().replace(".", ":")
+    if wert in (SA, SU):
+        return wert
+    stunde, minute = (int(x) for x in wert.split(":"))
+    if stunde > 24 or minute > 59 or (stunde == 24 and minute):
+        raise PlanFehler(wert)
+    return f"{stunde:02d}:{minute:02d}"
+
+
+def _minuten(wert: str) -> int:
+    stunde, minute = (int(x) for x in wert.split(":"))
+    return stunde * 60 + minute
+
+
+def plan_lesen(text: str | None) -> list[tuple[str, str]]:
+    """„06:00–13:00, 15:00–23:30“ → ``[("06:00", "13:00"), ("15:00", "23:30")]``.
+
+    Beliebig viele Abschnitte, getrennt durch Komma, Semikolon oder Zeilenumbruch;
+    „SA“/„SU“ stehen für Sonnenauf- und -untergang, „24:00“ für Mitternacht am Ende.
+    Leer oder „aus“ = den ganzen Tag aus.
+    """
+    if text is None or text.strip().lower() in _LEER:
+        return []
+    abschnitte: list[tuple[str, str]] = []
+    for teil in re.split(r"[,;\n]+", text):
+        if not teil.strip():
+            continue
+        treffer = _ABSCHNITT.match(teil)
+        if not treffer:
+            raise PlanFehler(teil.strip())
+        try:
+            von, bis = (_normal(x) for x in treffer.groups())
+        except PlanFehler as err:
+            raise PlanFehler(teil.strip()) from err
+        if von == "24:00" or (SA not in (von, bis) and SU not in (von, bis) and _minuten(von) >= _minuten(bis)):
+            raise PlanFehler(teil.strip())
+        abschnitte.append((von, bis))
+    return abschnitte
+
+
+def plan_lesen_sicher(text: str | None) -> list[tuple[str, str]]:
+    """Wie :func:`plan_lesen`, aber ein unlesbarer Plan ergibt „aus“ statt eines Fehlers."""
+    try:
+        return plan_lesen(text)
+    except PlanFehler:
+        return []
+
+
+def plan_text(abschnitte: list[tuple[str, str]]) -> str:
+    """Einheitliche Schreibweise: „06:00–13:00, 15:00–23:30“ (leer = aus)."""
+    return ", ".join(f"{von}–{bis}" for von, bis in abschnitte)
+
+
+def plan_aus_zeiten(an: str, aus: str, pause_von: str | None = None, pause_bis: str | None = None) -> str:
+    """Alte Einstellung (an, aus, Mittagspause) als Plantext."""
+    a, b = an[:5], aus[:5]
+    if pause_von and pause_bis and a < pause_von[:5] < pause_bis[:5] < b:
+        return f"{a}–{pause_von[:5]}, {pause_bis[:5]}–{b}"
+    return f"{a}–{b}" if a < b else ""
+
+
+def _zusammenfassen(perioden: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """Sortieren, leere Abschnitte weglassen, überlappende zusammenlegen."""
+    ergebnis: list[tuple[datetime, datetime]] = []
+    for von, bis in sorted(p for p in perioden if p[0] < p[1]):
+        if ergebnis and von <= ergebnis[-1][1]:
+            ergebnis[-1] = (ergebnis[-1][0], max(ergebnis[-1][1], bis))
+        else:
+            ergebnis.append((von, bis))
+    return ergebnis
 
 
 @dataclass(slots=True)
-class Zeitfenster:
-    """Ein Ein-/Aus-Fenster an einem Tag (Ortszeit), optional mit Mittagspause."""
+class Tagesplan:
+    """Ein- und Ausschaltzeiten eines Tages (Ortszeit) – beliebig viele Abschnitte."""
 
-    an: datetime | None
-    aus: datetime | None
-    werktag: bool
-    pause_von: datetime | None = None
-    pause_bis: datetime | None = None
-
-    @property
-    def gueltig(self) -> bool:
-        """Ein- vor Ausschalten?"""
-        return self.an is not None and self.aus is not None and self.an < self.aus
-
-    @property
-    def mit_pause(self) -> bool:
-        """Liegt eine Mittagspause sinnvoll innerhalb des Fensters?"""
-        return (
-            self.gueltig
-            and self.pause_von is not None
-            and self.pause_bis is not None
-            and self.an < self.pause_von < self.pause_bis < self.aus  # type: ignore[operator]
-        )
+    perioden: list[tuple[datetime, datetime]] = field(default_factory=list)
+    werktag: bool = True
 
     def abschnitte(self) -> list[tuple[datetime, datetime]]:
-        """Zeiten, in denen eingeschaltet ist (ein oder zwei Abschnitte)."""
-        if not self.gueltig:
-            return []
-        assert self.an is not None and self.aus is not None
-        if self.mit_pause:
-            assert self.pause_von is not None and self.pause_bis is not None
-            return [(self.an, self.pause_von), (self.pause_bis, self.aus)]
-        return [(self.an, self.aus)]
+        """Zeiten, in denen eingeschaltet ist."""
+        return list(self.perioden)
 
     def enthaelt(self, jetzt: datetime) -> bool:
-        """Liegt ``jetzt`` im Fenster (und nicht in der Pause)?"""
-        return any(von <= jetzt < bis for von, bis in self.abschnitte())
+        """Ist ``jetzt`` eingeschaltet?"""
+        return any(von <= jetzt < bis for von, bis in self.perioden)
 
-    def verschoben(self, an: timedelta, aus: timedelta) -> Zeitfenster:
-        """Fenster mit verschobenen Grenzen (z. B. CO2 vor dem Licht).
+    def verschoben(self, an: timedelta, aus: timedelta) -> Tagesplan:
+        """Jedes Einschalten um ``an``, jedes Ausschalten um ``aus`` verschoben (z. B. CO2 vor dem Licht)."""
+        return Tagesplan(_zusammenfassen([(von + an, bis + aus) for von, bis in self.perioden]), self.werktag)
 
-        Einschaltzeiten (auch das Ende der Pause) wandern um ``an``,
-        Ausschaltzeiten (auch der Beginn der Pause) um ``aus``.
-        """
-        def plus(wert: datetime | None, versatz: timedelta) -> datetime | None:
-            return None if wert is None else wert + versatz
-
-        return Zeitfenster(
-            plus(self.an, an),
-            plus(self.aus, aus),
-            self.werktag,
-            plus(self.pause_von, aus),
-            plus(self.pause_bis, an),
-        )
+    @property
+    def dauer(self) -> timedelta:
+        """Gesamte Einschaltdauer des Tages."""
+        return sum((bis - von for von, bis in self.perioden), timedelta(0))
 
 
 def ist_werktag(tag: date, werktag_sensor: bool | None = None) -> bool:
@@ -70,68 +124,68 @@ def ist_werktag(tag: date, werktag_sensor: bool | None = None) -> bool:
     return tag.weekday() < 5
 
 
-def fenster_aus_uhrzeiten(
+def braucht_sonne(abschnitte: list[tuple[str, str]]) -> bool:
+    """Kommen Sonnenauf- oder -untergang im Plan vor?"""
+    return any(SA in abschnitt or SU in abschnitt for abschnitt in abschnitte)
+
+
+def tagesplan(
     tag: date,
     zone: tzinfo,
     werktag: bool,
-    an_werktag: time,
-    aus_werktag: time,
-    an_wochenende: time,
-    aus_wochenende: time,
-    pause: tuple[time, time] | None = None,
-) -> Zeitfenster:
-    """Fenster eines Tages aus festen Uhrzeiten (Pause: gleiche Zeiten = keine Pause)."""
-    an = an_werktag if werktag else an_wochenende
-    aus = aus_werktag if werktag else aus_wochenende
-    return mit_pause(
-        Zeitfenster(datetime.combine(tag, an, tzinfo=zone), datetime.combine(tag, aus, tzinfo=zone), werktag),
-        tag, zone, pause,
-    )
+    abschnitte: list[tuple[str, str]],
+    sonne: tuple[datetime | None, datetime | None] = (None, None),
+    versatz_an: timedelta = timedelta(0),
+    versatz_aus: timedelta = timedelta(0),
+) -> Tagesplan:
+    """Plan eines Tages; „SA“/„SU“ werden durch Sonnenauf-/-untergang plus Versatz ersetzt."""
+    aufgang, untergang = sonne
 
+    def zeitpunkt(wert: str) -> datetime | None:
+        if wert == SA:
+            return aufgang + versatz_an if aufgang else None
+        if wert == SU:
+            return untergang + versatz_aus if untergang else None
+        stunde, minute = (int(x) for x in wert.split(":"))
+        if stunde == 24:
+            return datetime.combine(tag + timedelta(days=1), time(0, 0), tzinfo=zone)
+        return datetime.combine(tag, time(stunde, minute), tzinfo=zone)
 
-def mit_pause(
-    fenster: Zeitfenster, tag: date, zone: tzinfo, pause: tuple[time, time] | None
-) -> Zeitfenster:
-    """Mittagspause eintragen, wenn sie gesetzt ist (Beginn vor Ende)."""
-    if pause is None or pause[0] >= pause[1]:
-        return fenster
-    fenster.pause_von = datetime.combine(tag, pause[0], tzinfo=zone)
-    fenster.pause_bis = datetime.combine(tag, pause[1], tzinfo=zone)
-    return fenster
-
-
-def fenster_aus_sonne(
-    sonnenaufgang: datetime | None,
-    sonnenuntergang: datetime | None,
-    werktag: bool,
-    versatz_an: timedelta,
-    versatz_aus: timedelta,
-) -> Zeitfenster:
-    """Fenster am echten Sonnenstand: Aufgang + Versatz bis Untergang + Versatz."""
-    return Zeitfenster(
-        None if sonnenaufgang is None else sonnenaufgang + versatz_an,
-        None if sonnenuntergang is None else sonnenuntergang + versatz_aus,
-        werktag,
-    )
+    perioden: list[tuple[datetime, datetime]] = []
+    for von, bis in abschnitte:
+        start, ende = zeitpunkt(von), zeitpunkt(bis)
+        if start is not None and ende is not None:
+            perioden.append((start, ende))
+    return Tagesplan(_zusammenfassen(perioden), werktag)
 
 
 def helligkeit(
     jetzt: datetime,
-    fenster: Zeitfenster,
+    plan: Tagesplan,
     maximum: float,
     rampe_auf: timedelta,
     rampe_ab: timedelta,
+    rampe_zwischen: timedelta | None = None,
 ) -> float:
-    """Soll-Helligkeit in % mit Sonnenaufgang (hochdimmen) und Sonnenuntergang (runterdimmen).
+    """Soll-Helligkeit in %: immer gedimmt statt hart geschaltet.
 
-    Mit Mittagspause gilt das für beide Abschnitte: runter in die Pause, hoch danach.
+    Das erste Einschalten des Tages dimmt mit dem Sonnenaufgang hoch, das letzte Ausschalten
+    mit dem Sonnenuntergang herunter, alle Schaltpunkte dazwischen (Mittagspause, weitere
+    Zyklen) mit ``rampe_zwischen``. Ist ein Abschnitt kürzer als seine Rampen, werden sie
+    anteilig gekürzt.
     """
-    for von, bis in fenster.abschnitte():
+    zwischen = rampe_auf if rampe_zwischen is None else rampe_zwischen
+    abschnitte = plan.abschnitte()
+    for i, (von, bis) in enumerate(abschnitte):
         if not von <= jetzt < bis:
             continue
         dauer = bis - von
-        auf = min(rampe_auf, dauer / 2)
-        ab = min(rampe_ab, dauer / 2)
+        auf = rampe_auf if i == 0 else zwischen
+        ab = rampe_ab if i == len(abschnitte) - 1 else zwischen
+        summe = auf + ab
+        if summe > dauer and summe > timedelta(0):
+            faktor = dauer / summe
+            auf, ab = auf * faktor, ab * faktor
         anteil = 1.0
         if auf > timedelta(0) and jetzt < von + auf:
             anteil = (jetzt - von) / auf
@@ -142,15 +196,17 @@ def helligkeit(
     return 0.0
 
 
-def naechste_grenze(jetzt: datetime, fenster: list[Zeitfenster]) -> datetime | None:
-    """Nächster Schaltzeitpunkt nach ``jetzt`` aus mehreren Fenstern."""
-    kandidaten = [
-        grenze
-        for f in fenster
-        for abschnitt in f.abschnitte()
-        for grenze in abschnitt
-        if grenze > jetzt
-    ]
+def ueberblenden(von: float, nach: float, start: datetime, jetzt: datetime, dauer: timedelta) -> float:
+    """Sanft von ``von`` nach ``nach`` über ``dauer`` (z. B. Licht von Hand an/aus)."""
+    if dauer <= timedelta(0) or jetzt >= start + dauer:
+        return nach
+    anteil = max(0.0, (jetzt - start) / dauer)
+    return round(von + (nach - von) * anteil, 1)
+
+
+def naechste_grenze(jetzt: datetime, plaene: list[Tagesplan]) -> datetime | None:
+    """Nächster Schaltzeitpunkt nach ``jetzt`` aus mehreren Tagesplänen."""
+    kandidaten = [grenze for plan in plaene for abschnitt in plan.abschnitte() for grenze in abschnitt if grenze > jetzt]
     return min(kandidaten) if kandidaten else None
 
 

@@ -16,6 +16,7 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 - **Fallback bei Sensorausfall**: Liefert kein Sensor einen gültigen Wert (Standard 3 Minuten), werden Heizstab und Kühlung ausgeschaltet – mit Eintrag im Protokoll und im Logbuch und einer Benachrichtigung.
 - **Temperaturalarm** unter Minimum bzw. über Maximum (Abstand einstellbar).
 - Mit **Litern und Heizstab-Watt**: Aufheizprognose („Ziel erreicht ca. 20:45“), gelernte Aufheizrate und Warnung, wenn der Heizstab läuft, die Temperatur aber nicht steigt.
+- **Abkühlrate**: in Ruhephasen gelernt (mit Raumtemperatur nach dem Newtonschen Abkühlungsgesetz) und Prognose, wann die Mindesttemperatur erreicht ist; mit Lüfter auch die Kühlrate.
 - **Wartung (Wasserwechsel)**: Heizstab und Kühlung (optional auch die Filterpumpe) für eine einstellbare Zeit aus, danach automatisch zurück.
 
 **Strom und Kosten**
@@ -25,14 +26,20 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 - Strompreis fest (im Dashboard) oder aus einer Entität (€/kWh oder ct/kWh) – bei der Einrichtung wird der Preis aus dem Energie-Dashboard vorgeschlagen.
 
 **Licht und CO2**
-- Lichtplanung mit getrennten Zeiten für **Werktag und Wochenende** (optional Werktag-Sensor mit Feiertagen) oder am **echten Sonnenstand**, optional mit **Mittagspause** (Siesta).
-- Dimmbare Lampen: **Sonnenauf- und -untergang** als Dimm-Rampe, Helligkeit einstellbar.
-- **CO2-Automatik** an die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus, die Mittagspause wandert mit) oder mit eigenem Zeitplan samt Pause (z. B. 06–12 und 15–22 Uhr); optional **pH-Regelung** mit Zielwert und **pH-Alarm** (CO2 aus).
+- **Lichtplan als Text** mit beliebig vielen Ein-/Aus-Zeiten, getrennt für **Werktag und Wochenende** (optional Werktag-Sensor mit Feiertagen): „06:00–13:00, 15:00–23:30“. „SA“/„SU“ stehen für den echten Sonnenauf- und -untergang, z. B. „SA–13:00, 15:00–SU“.
+- **Immer gedimmt**: das erste Einschalten mit dem Sonnenaufgang, das letzte Ausschalten mit dem Sonnenuntergang, alle Schaltpunkte dazwischen mit der **Dimmzeit** (Standard 10 min). Ohne Übergangsfunktion der Lampe wird alle 20 s nachgestellt.
+- **Licht von Hand** jederzeit an und aus – gedimmt, mit eigener **Helligkeit von Hand**; mit Automatik gilt das bis zum nächsten Schaltpunkt, außerhalb der Lichtzeiten höchstens bis „zurück zum Plan nach“ (Standard 60 min).
+- **Lichtdauer heute** laut Plan (mit Werktag und Wochenende) und tatsächliche **Licht-an-Zeit** heute.
+- **CO2-Automatik** an die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus, z. B. 45 und 60 min) oder mit **eigenem Plan** – ebenfalls mit beliebig vielen Zeiten, getrennt von den Lichtzeiten; optional **pH-Regelung** mit Zielwert und **pH-Alarm** (CO2 aus).
 - Beide Automatiken starten **ausgeschaltet** – damit nichts mit einer vorhandenen Zeitschaltung kollidiert.
 
 **Filter und Pumpe**
+- **Filterung mit**: Außen-, Innen-, Rucksack-, Hamburger Mattenfilter oder **Filterbecken** – beim Filterbecken gibt es keine Fütterungspause (steht die Pumpe, zöge der Überlaufschacht das Futter ab), bei Filterbecken und Mattenfilter läuft der Reinigungszyklus in **Monaten**.
 - Filterpumpe (z. B. Jebao) mit **Fütterungspause**, **Warnung, wenn die Pumpe aus ist**, optional automatischem Wiedereinschalten und Meldung von **Pumpenstörungen**.
-- **Filterreinigung**: zuletzt gereinigt (Taste oder Datum), Intervall, nächste Reinigung mit „in 2 Wochen und 3 Tagen“, Vorwarnung und Erinnerung per Benachrichtigung.
+- **Filterreinigung**: zuletzt gereinigt (Taste oder Datum), Intervall, nächste Reinigung mit „in 2 Wochen und 3 Tagen“, Vorwarnung und Erinnerung per Benachrichtigung. Mehrere **Filtermatten** werden reihum gereinigt: je Matte das letzte Datum, angezeigt wird, welche dran ist.
+
+**Wasserwechsel**
+- **Liste** aller Wasserwechsel mit Datum, Prozent und Litern; **Formular** zum Eintragen, Ändern und Löschen (Auswahl, Datum, Menge, Speichern/Löschen); letzter Wasserwechsel, Tage seit, Summe der letzten 30 Tage, optional Erinnerung alle x Tage.
 
 **Dünger, Nachfüllen, Leckage**
 - Bis zu vier **Dünger**: Füllstand (vom Sensor der Dosierpumpe oder berechnet), heute dosiert, letzte Dosierung, Reichweite in Tagen, **Nachfüllmeldung**, Logbuch-Eintrag je Dosierung, Daten für Tagesdiagramme.
@@ -101,7 +108,8 @@ Die Entitäts-IDs beginnen mit dem Namen des Aquariums, z. B. `sensor.aquarium_w
 | `binary_sensor.…_sensorstoerung`, `…_temperaturalarm`, `…_heizung_unwirksam` | Probleme |
 | `sensor.…_<gerät>_energie_tag`, `…_kosten_monat` … | Energie/Kosten je Stunde, Tag, Monat, Jahr |
 | `sensor.…_filterreinigung`, `button.…_filter_gereinigt` | Filterpflege |
-| `switch.…_lichtautomatik`, `switch.…_co2_automatik`, `time.…_licht_an_werktag` … | Licht und CO2 |
+| `switch.…_lichtautomatik`, `switch.…_co2_automatik`, `text.…_lichtplan_werktag`, `text.…_co2_plan_werktag` … | Licht und CO2 |
+| `select.…_wasserwechsel_eintrag`, `date.…_wasserwechsel_datum`, `number.…_wasserwechsel_prozent`, `button.…_wasserwechsel_speichern` | Wasserwechsel-Formular |
 | `sensor.…_duenger_1_fuellstand` … | Dünger |
 | `switch.…_nachfuellautomatik`, `binary_sensor.…_leckage` | Nachfüllen, Leckage |
 | `sensor.…_ausfaelle_heute`, `sensor.…_letzter_ausfall` | Erreichbarkeit |
