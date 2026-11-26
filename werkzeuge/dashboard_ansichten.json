@@ -118,6 +118,14 @@
         "state": "on"
        }
       ]
+     },
+     {
+      "type": "button",
+      "icon": "mdi:cog",
+      "tap_action": {
+       "action": "navigate",
+       "navigation_path": "/config/integrations/integration/pebs_aquarium"
+      }
      }
     ]
    },
@@ -198,7 +206,14 @@
     "type": "tile",
     "entity": "switch.aquarium_futterpause",
     "name": "Futterpause",
-    "icon": "mdi:food-drumstick"
+    "icon": "mdi:food-drumstick",
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "switch.aquarium_futterpause",
+      "state_not": "unavailable"
+     }
+    ]
    },
    {
     "type": "tile",
@@ -214,6 +229,23 @@
    },
    {
     "type": "tile",
+    "entity": "sensor.aquarium_wasserwechsel_tage_seit",
+    "name": "Wasserwechsel vor",
+    "icon": "mdi:water-sync",
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "sensor.aquarium_wasserwechsel_tage_seit",
+      "state_not": "unavailable"
+     }
+    ],
+    "tap_action": {
+     "action": "navigate",
+     "navigation_path": "/dashboard-aquarium/pflege"
+    }
+   },
+   {
+    "type": "tile",
     "entity": "sensor.aquarium_gesamt_kosten_monat",
     "name": "Strom Monat",
     "visibility": [
@@ -223,6 +255,43 @@
       "state_not": "unavailable"
      }
     ]
+   },
+   {
+    "type": "markdown",
+    "content": "{%- macro balken(plan) -%}{%- set teile = [] if plan in ['unknown', 'unavailable', 'none', ''] else plan.split(', ') -%}{%- set ns = namespace(z='') -%}{%- for h in range(24) -%}{%- set m = namespace(a=false, b=false) -%}{%- for t in teile -%}{%- set vb = t.split('–') -%}{%- if vb | count == 2 -%}{%- set von = (vb[0][:2] | int) * 60 + (vb[0][3:5] | int) -%}{%- set bis = (vb[1][:2] | int) * 60 + (vb[1][3:5] | int) -%}{%- set bis = 1440 if bis <= von else bis -%}{%- if von <= h * 60 + 15 < bis %}{% set m.a = true %}{% endif -%}{%- if von <= h * 60 + 45 < bis %}{% set m.b = true %}{% endif -%}{%- endif -%}{%- endfor -%}{%- set ns.z = ns.z ~ ('█' if m.a and m.b else '▌' if m.a else '▐' if m.b else '·') -%}{%- endfor -%}{{- ns.z -}}{%- endmacro -%}{%- set lp = states('sensor.aquarium_licht_plan') -%}{%- set cp = states('sensor.aquarium_co2_plan') -%}{%- set wt = state_attr('sensor.aquarium_licht_plan', 'werktag') -%}{%- set jetzt = now() -%}**Heute**{{ '' if wt is none else (' · Werktag' if wt else ' · Wochenende') }}\n```text\n{{ ' ' * (7 + jetzt.hour) }}▼ {{ jetzt.strftime('%H:%M') }}\n{% if lp != 'unavailable' %}Licht  {{ balken(lp) }}\n{% endif %}{% if cp != 'unavailable' %}CO2    {{ balken(cp) }}\n{% endif %}       0     6     12    18    24\n```\n{% set p = states('sensor.aquarium_licht_plan') %}{% if p != 'unavailable' %}💡 **Licht** {{ p if p not in ['unknown', 'none', ''] else 'aus' }} · {{ (states('sensor.aquarium_licht_dauer') | float(0)) | round(1) | string | replace('.', ',') }} h{% set n = state_attr('sensor.aquarium_licht_plan', 'naechste_schaltung') %}{% if n %} · nächste Schaltung {{ 'morgen ' if as_timestamp(n) | timestamp_custom('%d') != now().strftime('%d') else '' }}{{ as_timestamp(n) | timestamp_custom('%H:%M') }}{% endif %}  \n{% endif %}{% set p = states('sensor.aquarium_co2_plan') %}{% if p != 'unavailable' %}🫧 **CO2** {{ p if p not in ['unknown', 'none', ''] else 'aus' }} · {{ (state_attr('sensor.aquarium_co2_plan', 'dauer_heute') or 0) | round(1) | string | replace('.', ',') }} h{% set n = state_attr('sensor.aquarium_co2_plan', 'naechste_schaltung') %}{% if n %} · nächste Schaltung {{ 'morgen ' if as_timestamp(n) | timestamp_custom('%d') != now().strftime('%d') else '' }}{{ as_timestamp(n) | timestamp_custom('%H:%M') }}{% endif %}  \n{% endif %}{% set ml = state_attr('sensor.aquarium_licht_plan', 'morgen') %}{% set mc = state_attr('sensor.aquarium_co2_plan', 'morgen') %}{% if (ml is not none and ml != state_attr('sensor.aquarium_licht_plan', 'heute')) or (mc is not none and mc != state_attr('sensor.aquarium_co2_plan', 'heute')) %}Morgen anders: {% if ml is not none %}Licht {{ ml or 'aus' }}{% endif %}{% if mc is not none %}{{ ' · ' if ml is not none else '' }}CO2 {{ mc or 'aus' }}{% endif %}{% endif %}",
+    "grid_options": {
+     "columns": "full"
+    },
+    "visibility": [
+     {
+      "condition": "or",
+      "conditions": [
+       {
+        "condition": "state",
+        "entity": "sensor.aquarium_licht_plan",
+        "state_not": "unavailable"
+       },
+       {
+        "condition": "state",
+        "entity": "sensor.aquarium_co2_plan",
+        "state_not": "unavailable"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "shortcut",
+    "label": "Einstellungen",
+    "icon": "mdi:cog",
+    "tap_action": {
+     "action": "navigate",
+     "navigation_path": "/config/integrations/integration/pebs_aquarium"
+    },
+    "grid_options": {
+     "columns": "full"
+    },
+    "description": "Aquarium-Automatik konfigurieren"
    }
   ]
  },
@@ -492,6 +561,82 @@
      "cards": [
       {
        "type": "heading",
+       "heading": "Abkühlung & Prognose",
+       "icon": "mdi:snowflake-thermometer"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_abkuehlrate",
+       "name": "Abkühlrate",
+       "icon": "mdi:thermometer-chevron-down",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_abkuehlrate",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_minimum_erreicht",
+       "name": "Ohne Heizung bei Minimum",
+       "icon": "mdi:clock-alert-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_minimum_erreicht",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_kuehlrate",
+       "name": "Kühlrate (Lüfter)",
+       "icon": "mdi:fan",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlrate",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_heizstab_laufzeit_tag",
+       "name": "Heizstab heute",
+       "icon": "mdi:timer-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- set w = states('sensor.aquarium_wassertemperatur') | float(none) -%}{%- set a = 'sensor.aquarium_abkuehlrate' -%}{%- set r = state_attr(a, 'raumtemperatur') -%}{%- set ns = namespace(z=[]) -%}{%- if w is not none and r is not none -%}{%- set ns.z = ns.z + ['🌡️ Wasser **' ~ (w) | round(1) | string | replace('.', ',') ~ ' °C** · Raum ' ~ (r) | round(1) | string | replace('.', ',') ~ ' °C → ' ~ (w - r) | round(1) | string | replace('.', ',') ~ ' K Unterschied'] -%}{%- endif -%}{%- if states(a) not in leer -%}{%- set ns.z = ns.z + ['❄️ Ohne Heizung kühlt das Wasser um **' ~ (states(a) | float) | round(2) | string | replace('.', ',') ~ ' K/h** ab (gelernt aus ' ~ state_attr(a, 'messungen') ~ ' Messungen).'] -%}{%- set m = states('sensor.aquarium_minimum_erreicht') -%}{%- if m not in leer -%}{%- set ns.z = ns.z + ['⏱️ Fiele der Heizstab jetzt aus, wäre die Mindesttemperatur etwa **' ~ as_timestamp(m) | timestamp_custom('%d.%m. um %H:%M') ~ '** erreicht.'] -%}{%- endif -%}{%- else -%}{%- set ns.z = ns.z + ['❄️ Die **Abkühlrate** wird noch gelernt: Dazu müssen Heizstab und Kühlung mindestens eine Stunde aus sein und das Wasser dabei um mindestens 0,2 K fallen' ~ (' – eine Messung läuft gerade.' if state_attr(a, 'messung_laeuft') else '.')] -%}{%- endif -%}{%- set h = 'sensor.aquarium_heizstab_laufzeit_tag' -%}{%- if states(h) not in leer -%}{%- set seit = (now().hour * 60 + now().minute) / 60 -%}{%- set ns.z = ns.z + ['🔥 Heizstab heute **' ~ (states(h) | float) | round(1) | string | replace('.', ',') ~ ' h** an' ~ ((' (' ~ ((states(h) | float / seit) * 100) | round | int ~ ' % der Zeit seit Mitternacht)') if seit > 0 else '')] -%}{%- endif -%}{{ ns.z | join('\\n\\n') }}",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_abkuehlrate",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
        "heading": "Sicherheit",
        "icon": "mdi:shield-check"
       },
@@ -685,6 +830,25 @@
         {
          "condition": "state",
          "entity": "number.aquarium_strompreis",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "{% set g = states('sensor.aquarium_gesamt_energie_tag') | float(0) %}{% set h = states('sensor.aquarium_heizstab_energie_tag') | float(0) %}{% if g > 0 %}🔥 Davon Heizstab heute: **{{ (h / g * 100) | round | int }} %** ({{ (h) | round(2) | string | replace('.', ',') }} von {{ (g) | round(2) | string | replace('.', ',') }} kWh){% endif %}",
+       "grid_options": {
+        "columns": "full"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_energie_tag",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_energie_tag",
          "state_not": "unavailable"
         }
        ]
@@ -1093,8 +1257,26 @@
       },
       {
        "type": "tile",
+       "entity": "sensor.aquarium_strom_aus_pv",
+       "name": "aus PV",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:solar-power"
+      },
+      {
+       "type": "tile",
        "entity": "sensor.aquarium_anteil_akku",
        "name": "Akku",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:home-battery"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_strom_aus_akku",
+       "name": "aus Akku",
        "grid_options": {
         "columns": 4
        },
@@ -1108,24 +1290,6 @@
         "columns": 4
        },
        "icon": "mdi:transmission-tower"
-      },
-      {
-       "type": "tile",
-       "entity": "sensor.aquarium_strom_aus_pv",
-       "name": "aus PV",
-       "grid_options": {
-        "columns": 4
-       },
-       "icon": "mdi:solar-power"
-      },
-      {
-       "type": "tile",
-       "entity": "sensor.aquarium_strom_aus_akku",
-       "name": "aus Akku",
-       "grid_options": {
-        "columns": 4
-       },
-       "icon": "mdi:home-battery"
       },
       {
        "type": "tile",
@@ -1193,7 +1357,7 @@
        "features": [
         {
          "type": "numeric-input",
-         "style": "slider"
+         "style": "buttons"
         }
        ]
       },
@@ -1201,7 +1365,14 @@
        "type": "tile",
        "entity": "switch.aquarium_futterpause",
        "name": "Futterpause",
-       "icon": "mdi:food-drumstick"
+       "icon": "mdi:food-drumstick",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_futterpause",
+         "state_not": "unavailable"
+        }
+       ]
       },
       {
        "type": "tile",
@@ -1211,6 +1382,13 @@
         {
          "type": "numeric-input",
          "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_futterpause_dauer",
+         "state_not": "unavailable"
         }
        ]
       },
@@ -1291,12 +1469,223 @@
         {
          "type": "date-set"
         }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filter_zuletzt_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_1_gereinigt",
+       "name": "Matte 1 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_1_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_2_gereinigt",
+       "name": "Matte 2 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_2_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_3_gereinigt",
+       "name": "Matte 3 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_3_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_4_gereinigt",
+       "name": "Matte 4 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_4_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_5_gereinigt",
+       "name": "Matte 5 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_5_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_6_gereinigt",
+       "name": "Matte 6 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_6_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_7_gereinigt",
+       "name": "Matte 7 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_7_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_8_gereinigt",
+       "name": "Matte 8 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_8_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_9_gereinigt",
+       "name": "Matte 9 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_9_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_10_gereinigt",
+       "name": "Matte 10 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_10_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_11_gereinigt",
+       "name": "Matte 11 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_11_gereinigt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filtermatte_12_gereinigt",
+       "name": "Matte 12 gereinigt",
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "date.aquarium_filtermatte_12_gereinigt",
+         "state_not": "unavailable"
+        }
        ]
       },
       {
        "type": "tile",
        "entity": "number.aquarium_filter_intervall",
-       "name": "Reinigungszyklus",
+       "name": "Reinigungszyklus (Tage)",
        "grid_options": {
         "columns": 12
        },
@@ -1305,12 +1694,40 @@
          "type": "numeric-input",
          "style": "buttons"
         }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_filter_intervall",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_filter_intervall_monate",
+       "name": "Reinigungszyklus (Monate)",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_filter_intervall_monate",
+         "state_not": "unavailable"
+        }
        ]
       },
       {
        "type": "tile",
        "entity": "button.aquarium_filter_gereinigt",
-       "name": "Filter heute gereinigt",
+       "name": "Heute gereinigt",
        "grid_options": {
         "columns": "full"
        },
@@ -1322,7 +1739,7 @@
          "entity_id": "button.aquarium_filter_gereinigt"
         },
         "confirmation": {
-         "text": "Filter als heute gereinigt eintragen?"
+         "text": "Reinigung als heute erledigt eintragen? Bei mehreren Matten gilt das für die nächste Matte."
         }
        },
        "state_content": [
@@ -1335,7 +1752,7 @@
          "entity_id": "button.aquarium_filter_gereinigt"
         },
         "confirmation": {
-         "text": "Filter als heute gereinigt eintragen?"
+         "text": "Reinigung als heute erledigt eintragen? Bei mehreren Matten gilt das für die nächste Matte."
         }
        }
       }
@@ -1401,6 +1818,329 @@
      "cards": [
       {
        "type": "heading",
+       "heading": "Tagesablauf",
+       "icon": "mdi:timeline-clock-outline"
+      },
+      {
+       "type": "markdown",
+       "content": "{%- macro balken(plan) -%}{%- set teile = [] if plan in ['unknown', 'unavailable', 'none', ''] else plan.split(', ') -%}{%- set ns = namespace(z='') -%}{%- for h in range(24) -%}{%- set m = namespace(a=false, b=false) -%}{%- for t in teile -%}{%- set vb = t.split('–') -%}{%- if vb | count == 2 -%}{%- set von = (vb[0][:2] | int) * 60 + (vb[0][3:5] | int) -%}{%- set bis = (vb[1][:2] | int) * 60 + (vb[1][3:5] | int) -%}{%- set bis = 1440 if bis <= von else bis -%}{%- if von <= h * 60 + 15 < bis %}{% set m.a = true %}{% endif -%}{%- if von <= h * 60 + 45 < bis %}{% set m.b = true %}{% endif -%}{%- endif -%}{%- endfor -%}{%- set ns.z = ns.z ~ ('█' if m.a and m.b else '▌' if m.a else '▐' if m.b else '·') -%}{%- endfor -%}{{- ns.z -}}{%- endmacro -%}{%- set lp = states('sensor.aquarium_licht_plan') -%}{%- set cp = states('sensor.aquarium_co2_plan') -%}{%- set wt = state_attr('sensor.aquarium_licht_plan', 'werktag') -%}{%- set jetzt = now() -%}**Heute**{{ '' if wt is none else (' · Werktag' if wt else ' · Wochenende') }}\n```text\n{{ ' ' * (7 + jetzt.hour) }}▼ {{ jetzt.strftime('%H:%M') }}\n{% if lp != 'unavailable' %}Licht  {{ balken(lp) }}\n{% endif %}{% if cp != 'unavailable' %}CO2    {{ balken(cp) }}\n{% endif %}       0     6     12    18    24\n```\n{% set p = states('sensor.aquarium_licht_plan') %}{% if p != 'unavailable' %}💡 **Licht** {{ p if p not in ['unknown', 'none', ''] else 'aus' }} · {{ (states('sensor.aquarium_licht_dauer') | float(0)) | round(1) | string | replace('.', ',') }} h{% set n = state_attr('sensor.aquarium_licht_plan', 'naechste_schaltung') %}{% if n %} · nächste Schaltung {{ 'morgen ' if as_timestamp(n) | timestamp_custom('%d') != now().strftime('%d') else '' }}{{ as_timestamp(n) | timestamp_custom('%H:%M') }}{% endif %}  \n{% endif %}{% set p = states('sensor.aquarium_co2_plan') %}{% if p != 'unavailable' %}🫧 **CO2** {{ p if p not in ['unknown', 'none', ''] else 'aus' }} · {{ (state_attr('sensor.aquarium_co2_plan', 'dauer_heute') or 0) | round(1) | string | replace('.', ',') }} h{% set n = state_attr('sensor.aquarium_co2_plan', 'naechste_schaltung') %}{% if n %} · nächste Schaltung {{ 'morgen ' if as_timestamp(n) | timestamp_custom('%d') != now().strftime('%d') else '' }}{{ as_timestamp(n) | timestamp_custom('%H:%M') }}{% endif %}  \n{% endif %}{% set ml = state_attr('sensor.aquarium_licht_plan', 'morgen') %}{% set mc = state_attr('sensor.aquarium_co2_plan', 'morgen') %}{% if (ml is not none and ml != state_attr('sensor.aquarium_licht_plan', 'heute')) or (mc is not none and mc != state_attr('sensor.aquarium_co2_plan', 'heute')) %}Morgen anders: {% if ml is not none %}Licht {{ ml or 'aus' }}{% endif %}{% if mc is not none %}{{ ' · ' if ml is not none else '' }}CO2 {{ mc or 'aus' }}{% endif %}{% endif %}",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "or",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_plan",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_plan",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Beleuchtung",
+       "icon": "mdi:lightbulb-on-outline"
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_beleuchtung",
+       "name": "Licht (von Hand)",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_beleuchtung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_lichtautomatik",
+       "name": "Automatik",
+       "icon": "mdi:robot",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_lichtautomatik",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_plan",
+       "name": "Plan heute",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:calendar-clock",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_plan",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "entities",
+       "title": "Lichtplan",
+       "entities": [
+        {
+         "entity": "text.aquarium_lichtplan_werktag",
+         "name": "Werktag",
+         "icon": "mdi:calendar-clock"
+        },
+        {
+         "entity": "text.aquarium_lichtplan_wochenende",
+         "name": "Wochenende",
+         "icon": "mdi:calendar-clock"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "text.aquarium_lichtplan_werktag",
+         "state_not": "unavailable"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      },
+      {
+       "type": "markdown",
+       "content": "<small>Mehrere Zeiten mit Komma trennen, z. B. `06:00–13:00, 15:00–23:30` (auch `6.00 bis 13.00`). `SA` und `SU` stehen für den echten Sonnenauf- und -untergang, `24:00` für Mitternacht; leer oder `aus` = den ganzen Tag aus. Das Licht wird immer gedimmt: morgens und abends mit Sonnenauf- und -untergang, bei Pausen dazwischen mit der Dimmzeit.</small>",
+       "grid_options": {
+        "columns": "full"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "text.aquarium_lichtplan_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_dauer",
+       "name": "Lichtdauer laut Plan",
+       "icon": "mdi:sun-clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_dauer",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_an_heute",
+       "name": "Heute an",
+       "icon": "mdi:timer-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_an_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_helligkeit_soll",
+       "name": "Helligkeit soll",
+       "grid_options": {
+        "columns": "full"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_lichtautomatik",
+         "state": "on"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_helligkeit",
+       "name": "Helligkeit laut Plan",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "slider"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_helligkeit",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_hand_helligkeit",
+       "name": "Helligkeit von Hand",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "slider"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_hand_helligkeit",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_hand_dauer",
+       "name": "Von Hand: zurück zum Plan nach",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_hand_dauer",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_sonnenaufgang",
+       "name": "Sonnenaufgang (Dauer)",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_sonnenaufgang",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_sonnenuntergang",
+       "name": "Sonnenuntergang (Dauer)",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_sonnenuntergang",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_dimmzeit",
+       "name": "Dimmzeit bei Pausen",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_dimmzeit",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "{% if is_state('switch.aquarium_lichtautomatik', 'on') %}⚠️ **Lichtautomatik an:** Schalte das eigene Programm der Lampe (z. B. im Sunriser) aus – sonst überschreibt es die Helligkeit, die die Automatik vorgibt.{% else %}ℹ️ **Lichtautomatik aus:** Die Lampe schaltet mit ihrem eigenen Programm. Trag den Lichtplan trotzdem so ein, wie sie schaltet{% if states('number.aquarium_co2_vorlauf') not in ['unknown', 'unavailable'] %} – CO2 richtet sich danach (an {{ states('number.aquarium_co2_vorlauf') | int }} min vor Licht an, aus {{ states('number.aquarium_co2_frueher_aus') | int }} min vor Licht aus){% endif %}.{% endif %}",
+       "grid_options": {
+        "columns": "full"
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_lichtautomatik",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "or",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_lichtautomatik",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "text.aquarium_lichtplan_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
        "heading": "CO2",
        "icon": "mdi:molecule-co2",
        "badges": [
@@ -1443,87 +2183,35 @@
        "icon": "mdi:calendar-clock"
       },
       {
-       "type": "tile",
-       "entity": "time.aquarium_co2_an_werktag",
-       "name": "An (Werktag)",
-       "icon": "mdi:clock-outline",
+       "type": "entities",
+       "title": "Eigener CO2-Plan",
+       "entities": [
+        {
+         "entity": "text.aquarium_co2_plan_werktag",
+         "name": "Werktag",
+         "icon": "mdi:calendar-clock"
+        },
+        {
+         "entity": "text.aquarium_co2_plan_wochenende",
+         "name": "Wochenende",
+         "icon": "mdi:calendar-clock"
+        }
+       ],
        "visibility": [
         {
          "condition": "state",
-         "entity": "time.aquarium_co2_an_werktag",
+         "entity": "text.aquarium_co2_plan_werktag",
          "state_not": "unavailable"
         }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_co2_aus_werktag",
-       "name": "Aus (Werktag)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_co2_aus_werktag",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_co2_an_wochenende",
-       "name": "An (Wochenende)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_co2_an_wochenende",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_co2_aus_wochenende",
-       "name": "Aus (Wochenende)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_co2_aus_wochenende",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_co2_pause_von",
-       "name": "Pause ab",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_co2_pause_von",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_co2_pause_bis",
-       "name": "Pause bis",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_co2_pause_bis",
-         "state_not": "unavailable"
-        }
-       ]
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
       },
       {
        "type": "tile",
        "entity": "number.aquarium_co2_vorlauf",
-       "name": "Vorlauf vor Licht",
+       "name": "An vor Licht an",
        "grid_options": {
         "columns": 12
        },
@@ -1544,7 +2232,7 @@
       {
        "type": "tile",
        "entity": "number.aquarium_co2_frueher_aus",
-       "name": "Früher aus",
+       "name": "Aus vor Licht aus",
        "grid_options": {
         "columns": 12
        },
@@ -1670,209 +2358,17 @@
        "icon": "mdi:lightbulb-on-outline"
       },
       {
-       "type": "tile",
-       "entity": "switch.aquarium_beleuchtung",
-       "name": "Licht"
-      },
-      {
-       "type": "tile",
-       "entity": "switch.aquarium_lichtautomatik",
-       "name": "Automatik",
-       "icon": "mdi:robot"
-      },
-      {
-       "type": "tile",
-       "entity": "sensor.aquarium_licht_plan",
-       "name": "Plan heute",
-       "grid_options": {
-        "columns": "full"
-       },
-       "icon": "mdi:calendar-clock",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_licht_plan",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "sensor.aquarium_licht_helligkeit_soll",
-       "name": "Helligkeit soll",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_licht_helligkeit_soll",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "number.aquarium_licht_helligkeit",
-       "name": "Helligkeit",
-       "grid_options": {
-        "columns": 12
-       },
-       "features": [
-        {
-         "type": "numeric-input",
-         "style": "slider"
-        }
-       ],
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "number.aquarium_licht_helligkeit",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "number.aquarium_licht_sonnenaufgang",
-       "name": "Sonnenaufgang",
-       "grid_options": {
-        "columns": 12
-       },
-       "features": [
-        {
-         "type": "numeric-input",
-         "style": "buttons"
-        }
-       ],
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "number.aquarium_licht_sonnenaufgang",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "number.aquarium_licht_sonnenuntergang",
-       "name": "Sonnenuntergang",
-       "grid_options": {
-        "columns": 12
-       },
-       "features": [
-        {
-         "type": "numeric-input",
-         "style": "buttons"
-        }
-       ],
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "number.aquarium_licht_sonnenuntergang",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_an_werktag",
-       "name": "An (Werktag)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_an_werktag",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_aus_werktag",
-       "name": "Aus (Werktag)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_aus_werktag",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_an_wochenende",
-       "name": "An (Wochenende)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_an_wochenende",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_aus_wochenende",
-       "name": "Aus (Wochenende)",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_aus_wochenende",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_pause_von",
-       "name": "Pause ab",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_pause_von",
-         "state_not": "unavailable"
-        }
-       ]
-      },
-      {
-       "type": "tile",
-       "entity": "time.aquarium_licht_pause_bis",
-       "name": "Pause bis",
-       "icon": "mdi:clock-outline",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "time.aquarium_licht_pause_bis",
-         "state_not": "unavailable"
-        }
-       ]
-      }
-     ],
-     "visibility": [
-      {
-       "condition": "state",
-       "entity": "switch.aquarium_lichtautomatik",
-       "state_not": "unavailable"
-      }
-     ]
-    },
-    {
-     "type": "grid",
-     "cards": [
-      {
-       "type": "heading",
-       "heading": "Beleuchtung",
-       "icon": "mdi:lightbulb-on-outline"
-      },
-      {
        "type": "markdown",
-       "content": "Die Lichtplanung ist noch nicht eingerichtet – der Sunriser schaltet mit seiner eigenen Zeitschaltung. Wenn du willst, richtest du sie unter *Konfigurieren → Beleuchtung* ein (Werktag/Wochenende, Helligkeit, Sonnenauf- und -untergang).",
+       "content": "Die Lichtplanung ist noch nicht eingerichtet – der Sunriser schaltet mit seiner eigenen Zeitschaltung. Wenn du willst, richtest du sie unter *Konfigurieren → Beleuchtung* ein (Werktag/Wochenende, beliebig viele Zeiten, Helligkeit, Sonnenauf- und -untergang).",
        "visibility": [
         {
          "condition": "state",
          "entity": "switch.aquarium_lichtautomatik",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "text.aquarium_lichtplan_werktag",
          "state": "unavailable"
         }
        ],
@@ -1886,6 +2382,240 @@
        "condition": "state",
        "entity": "switch.aquarium_lichtautomatik",
        "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "text.aquarium_lichtplan_werktag",
+       "state": "unavailable"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Pflege",
+   "path": "pflege",
+   "icon": "mdi:calendar-check",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Pflegeplan",
+       "icon": "mdi:calendar-check"
+      },
+      {
+       "type": "markdown",
+       "content": "{%- set heute = now().date() -%}{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- macro balken(teil, ganz) -%}{%- set anteil = (teil / ganz) if ganz else 0 -%}{%- set n = [0, [(anteil * 10) | round(0, 'floor') | int, 10] | min] | max -%}{{- '█' * n ~ '░' * (10 - n) }} {{ [0, (anteil * 100) | round | int] | max }} %{%- endmacro -%}{%- macro tag(text) -%}{{ strptime(text, '%Y-%m-%d').strftime('%d.%m.%Y') if text else '–' }}{%- endmacro -%}{%- macro in_tagen(n) -%}{{ 'heute' if n == 0 else 'morgen' if n == 1 else ('vor ' ~ (-n) ~ ' Tagen') if n < 0 else 'in ' ~ n ~ ' Tagen' }}{%- endmacro -%}{%- set ns = namespace(zeilen=[]) -%}{%- set f = 'sensor.aquarium_filterreinigung' -%}{%- if states(f) not in leer and state_attr(f, 'naechste') -%}{%- set z = state_attr(f, 'zuletzt') -%}{%- set nd = strptime(state_attr(f, 'naechste'), '%Y-%m-%d').date() -%}{%- set zd = strptime(z, '%Y-%m-%d').date() if z else none -%}{%- set matte = state_attr(f, 'naechste_matte') -%}{%- set ns.zeilen = ns.zeilen + ['| 🧽 ' ~ ('Filtermatte ' ~ matte if matte else 'Filter') ~ ' | ' ~ (balken((heute - zd).days, (nd - zd).days) if zd else '–') ~ ' | ' ~ tag(state_attr(f, 'naechste')) ~ ' · ' ~ in_tagen((nd - heute).days) ~ ' |'] -%}{%- endif -%}{%- set w = 'sensor.aquarium_wasserwechsel_letzter' -%}{%- if states(w) != 'unavailable' -%}{%- set seit = state_attr(w, 'tage_seit') -%}{%- set nx = state_attr(w, 'naechster') -%}{%- set iv = states('number.aquarium_wasserwechsel_intervall') | float(0) -%}{%- set stand = ('zuletzt ' ~ in_tagen(-seit) ~ ' (' ~ ('%g' | format(state_attr(w, 'prozent') | float(0))) | replace('.', ',') ~ ' %)') if seit is not none else 'noch keiner eingetragen' -%}{%- set ns.zeilen = ns.zeilen + ['| 💧 Wasserwechsel | ' ~ (balken(seit, iv) ~ ' · ' if seit is not none and iv > 0 else '') ~ stand ~ ' | ' ~ ((tag(nx) ~ ' · ' ~ in_tagen((strptime(nx, '%Y-%m-%d').date() - heute).days)) if nx else '–') ~ ' |'] -%}{%- endif -%}{%- for n in range(1, 5) -%}{%- set s = 'sensor.aquarium_duenger_' ~ n ~ '_reicht_noch' -%}{%- if states(s) not in leer -%}{%- set name = state_attr(s, 'friendly_name') | replace(device_attr(device_id(s), 'name') ~ ' ', '') | replace(' reicht noch', '') -%}{%- set tage = states(s) | float(0) | round | int -%}{%- set ns.zeilen = ns.zeilen + ['| 🧪 ' ~ name ~ ' | reicht noch ' ~ tage ~ ' Tage | ' ~ (heute + timedelta(days=tage)).strftime('%d.%m.%Y') ~ ' |'] -%}{%- endif -%}{%- endfor -%}{%- set v = 'sensor.aquarium_nachfuellen_vorrat' -%}{%- if states(v) not in leer -%}{%- set ns.zeilen = ns.zeilen + ['| 🚰 Nachfüllvorrat | ' ~ states(v) ~ ' ' ~ (state_attr(v, 'unit_of_measurement') or '') ~ ' | – |'] -%}{%- endif -%}| Aufgabe | Stand | fällig |\n|:--|:--|:--|\n{{ ns.zeilen | join('\\n') }}",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Eintragen oder ändern",
+       "icon": "mdi:pencil"
+      },
+      {
+       "type": "tile",
+       "entity": "select.aquarium_wasserwechsel_eintrag",
+       "name": "Eintrag",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:format-list-bulleted",
+       "features": [
+        {
+         "type": "select-options"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_wasserwechsel_datum",
+       "name": "Datum",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_wasserwechsel_prozent",
+       "name": "Menge",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_wasserwechsel_speichern",
+       "name": "Speichern",
+       "icon": "mdi:content-save",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_wasserwechsel_speichern"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_wasserwechsel_speichern"
+        }
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_wasserwechsel_loeschen",
+       "name": "Löschen",
+       "icon": "mdi:delete-outline",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_wasserwechsel_loeschen"
+        },
+        "confirmation": {
+         "text": "Den gewählten Wasserwechsel löschen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_wasserwechsel_loeschen"
+        },
+        "confirmation": {
+         "text": "Den gewählten Wasserwechsel löschen?"
+        }
+       }
+      },
+      {
+       "type": "markdown",
+       "content": "<small>**Neu:** *Neuer Wasserwechsel* wählen, Datum und Menge einstellen, *Speichern*. **Ändern:** den Eintrag wählen, Werte anpassen, *Speichern* – oder *Löschen*.</small>",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "select.aquarium_wasserwechsel_eintrag",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Wasserwechsel",
+       "icon": "mdi:water-sync"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_wasserwechsel_letzter",
+       "name": "Letzter",
+       "icon": "mdi:calendar"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_wasserwechsel_tage_seit",
+       "name": "Vor",
+       "icon": "mdi:timer-sand"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_wasserwechsel_30_tage",
+       "name": "Letzte 30 Tage",
+       "icon": "mdi:water-percent"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_wasserwechsel_naechster",
+       "name": "Nächster",
+       "icon": "mdi:calendar-arrow-right"
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_wasserwechsel_intervall",
+       "name": "Erinnern alle (0 = aus)",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_wasserwechsel_intervall",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_wasserwechsel_letzter",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Verlauf",
+       "icon": "mdi:history"
+      },
+      {
+       "type": "markdown",
+       "content": "{%- set e = state_attr('sensor.aquarium_wasserwechsel_letzter', 'eintraege') or [] -%}{%- if e | count == 0 -%}Noch kein Wasserwechsel eingetragen – oben **Neuer Wasserwechsel** wählen, Datum und Menge einstellen und **Speichern** tippen.{%- else -%}{%- set ns = namespace(zeilen=[], abstaende=[], monate=[]) -%}{%- for x in e -%}{%- set d = strptime(x.datum, '%Y-%m-%d') -%}{%- set vor = e[loop.index] if loop.index < e | count else none -%}{%- set abstand = (d - strptime(vor.datum, '%Y-%m-%d')).days if vor else none -%}{%- if abstand is not none %}{% set ns.abstaende = ns.abstaende + [abstand] %}{% endif -%}{%- set ns.monate = ns.monate + [x.datum[:7]] -%}{%- set ns.zeilen = ns.zeilen + ['| ' ~ d.strftime('%d.%m.%Y') ~ ' | ' ~ ('%g' | format(x.prozent | float(0)) | replace('.', ',')) ~ ' % | ' ~ ((x.liter | round | int ~ ' l') if x.liter else '–') ~ ' | ' ~ ((abstand ~ ' Tage') if abstand is not none else '–') ~ ' |'] -%}{%- endfor -%}{%- set mn = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}{%- set ns2 = namespace(teile=[]) -%}{%- for m in (ns.monate | unique | list)[:6] -%}{%- set im = e | selectattr('datum', 'match', m) | list -%}{%- set ns2.teile = ns2.teile + [mn[(m[5:7] | int) - 1] ~ ' ' ~ m[2:4] ~ ': **' ~ im | count ~ '×** ' ~ (im | map(attribute='prozent') | sum | round | int) ~ ' %'] -%}{%- endfor -%}{%- if ns.abstaende %}Im Schnitt alle **{{ (ns.abstaende | sum / ns.abstaende | count) | round(1) | string | replace('.', ',') }} Tage** · {% endif -%}{{ ns2.teile | join(' · ') }}\n\n| Datum | Menge | Liter | Abstand |\n|:--|--:|--:|--:|\n{{ ns.zeilen | join('\\n') }}{%- endif -%}",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_wasserwechsel_letzter",
+       "state_not": "unavailable"
       }
      ]
     }
@@ -2995,78 +3725,6 @@
       {
        "type": "markdown",
        "content": "Hier erscheinen **Nachfüllautomatik**, **Leckagemelder** und **Dünger**, sobald du sie unter *Einstellungen → Geräte & Dienste → peBs Aquarium-Automatik → Konfigurieren* einrichtest.",
-       "visibility": [
-        {
-         "condition": "state",
-         "entity": "switch.aquarium_nachfuellautomatik",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "binary_sensor.aquarium_leckage",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_1_fuellstand",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_1_rest",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_1_heute",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_2_fuellstand",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_2_rest",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_2_heute",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_3_fuellstand",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_3_rest",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_3_heute",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_4_fuellstand",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_4_rest",
-         "state": "unavailable"
-        },
-        {
-         "condition": "state",
-         "entity": "sensor.aquarium_duenger_4_heute",
-         "state": "unavailable"
-        }
-       ],
        "grid_options": {
         "columns": "full"
        }
@@ -3260,14 +3918,46 @@
          "sensor.aquarium_status",
          "sensor.aquarium_letzter_ausfall",
          "switch.aquarium_wartung",
-         "switch.aquarium_futterpause",
          "switch.aquarium_filterpumpe",
-         "switch.aquarium_co2"
+         "switch.aquarium_co2",
+         "switch.aquarium_beleuchtung",
+         "switch.aquarium_co2_automatik",
+         "switch.aquarium_lichtautomatik"
         ]
        },
        "grid_options": {
         "columns": "full",
         "rows": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Einstellungen",
+       "icon": "mdi:cog"
+      },
+      {
+       "type": "shortcut",
+       "label": "Aquarium-Automatik öffnen",
+       "icon": "mdi:cog",
+       "tap_action": {
+        "action": "navigate",
+        "navigation_path": "/config/integrations/integration/pebs_aquarium"
+       },
+       "grid_options": {
+        "columns": "full"
+       },
+       "description": "Geräte, Sensoren, Filter, CO2 und Licht einstellen"
+      },
+      {
+       "type": "markdown",
+       "content": "<small>Dort auf **Konfigurieren** tippen. Pläne, Temperaturen und Zeiten stellst du direkt hier im Dashboard ein.</small>",
+       "grid_options": {
+        "columns": "full"
        }
       }
      ]

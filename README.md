@@ -80,7 +80,14 @@ Auf der ersten Seite wählst du Namen, **Wassertemperatur-Sensor** und optional 
 
 ## Dashboard
 
-`werkzeuge/dashboard_ansichten.json` enthält fertige Ansichten (Temperatur, Strom & Kosten, Filter & Pumpe, Licht & CO2, Wasser & Dünger, System) und einen Übersichtsabschnitt für ein Abschnitte-Dashboard. Karten für Teile, die du (noch) nicht eingerichtet hast, sind ausgeblendet und erscheinen von selbst, sobald die Entitäten existieren. Die Entitäts-IDs gehen vom Namen „Aquarium“ aus; bei einem anderen Namen `P` in `werkzeuge/dashboard_erzeugen.py` anpassen und das Skript ausführen.
+`werkzeuge/dashboard_ansichten.json` enthält fertige Ansichten (Temperatur, Strom & Kosten, Filter & Pumpe, Licht & CO2, Pflege, Wasser & Dünger, System) und einen Übersichtsabschnitt für ein Abschnitte-Dashboard. Karten für Teile, die du (noch) nicht eingerichtet hast, sind ausgeblendet und erscheinen von selbst, sobald die Entitäten existieren. Die Entitäts-IDs gehen vom Namen „Aquarium“ aus; bei einem anderen Namen `P` in `werkzeuge/dashboard_erzeugen.py` anpassen und das Skript ausführen.
+
+Mit dabei:
+
+- **Tagesablauf** – eine Zeitleiste für Licht und CO2 mit Markierung „jetzt“, darunter die Zeiten, die Dauer und die nächste Schaltung.
+- **Pflege** – Pflegeplan (Filtermatte, Wasserwechsel, Dünger, Nachfüllvorrat mit Fortschrittsbalken), Formular für Wasserwechsel und die Liste mit Abstand, Schnitt und Monatssummen.
+- **Abkühlung & Prognose** – Abkühlrate, Wärmebilanz zum Raum und wann ohne Heizung die Mindesttemperatur erreicht wäre.
+- **Einstellungen** – ein Knopf, der direkt zur Integration führt (dort *Konfigurieren*).
 
 ## So regelt die Integration
 
