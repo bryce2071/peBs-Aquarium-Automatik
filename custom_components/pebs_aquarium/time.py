@@ -13,10 +13,14 @@ from .const import (
     Z_CO2_AN_WOCHENENDE,
     Z_CO2_AUS_WERKTAG,
     Z_CO2_AUS_WOCHENENDE,
+    Z_CO2_PAUSE_BIS,
+    Z_CO2_PAUSE_VON,
     Z_LICHT_AN_WERKTAG,
     Z_LICHT_AN_WOCHENENDE,
     Z_LICHT_AUS_WERKTAG,
     Z_LICHT_AUS_WOCHENENDE,
+    Z_LICHT_PAUSE_BIS,
+    Z_LICHT_PAUSE_VON,
 )
 from .entity import AquariumEntitaet
 from .steuerung import AquariumConfigEntry, AquariumSteuerung
@@ -29,17 +33,20 @@ PARALLEL_UPDATES = 0
 
 LICHT_ZEITEN = (Z_LICHT_AN_WERKTAG, Z_LICHT_AUS_WERKTAG, Z_LICHT_AN_WOCHENENDE, Z_LICHT_AUS_WOCHENENDE)
 CO2_ZEITEN = (Z_CO2_AN_WERKTAG, Z_CO2_AUS_WERKTAG, Z_CO2_AN_WOCHENENDE, Z_CO2_AUS_WOCHENENDE)
+LICHT_PAUSE = (Z_LICHT_PAUSE_VON, Z_LICHT_PAUSE_BIS)
+CO2_PAUSE = (Z_CO2_PAUSE_VON, Z_CO2_PAUSE_BIS)
 
 
 def schluessel_fuer(st: AquariumSteuerung) -> list[str]:
     """Uhrzeiten, die es bei diesen Einstellungen gibt."""
     liste: list[str] = []
-    licht_nach_uhr = st.licht.licht_vorhanden and not st.licht.sonne
-    co2_braucht_licht = st.licht.co2 is not None and st.licht.co2_nach_licht and not st.licht.sonne
-    if licht_nach_uhr or co2_braucht_licht:
+    licht_plan = st.licht.licht_vorhanden or (st.licht.co2 is not None and st.licht.co2_nach_licht)
+    if licht_plan and not st.licht.sonne:
         liste += LICHT_ZEITEN
+    if licht_plan:
+        liste += LICHT_PAUSE
     if st.licht.co2 is not None and not st.licht.co2_nach_licht:
-        liste += CO2_ZEITEN
+        liste += CO2_ZEITEN + CO2_PAUSE
     return liste
 
 

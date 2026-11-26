@@ -400,6 +400,22 @@ def test_lichtplan_mit_rampen() -> None:
     assert not Zeitfenster(None, None, True).enthaelt(zu(12))
 
 
+def test_mittagspause() -> None:
+    tag = date(2026, 11, 26)
+    pause = (time(12), time(15))
+    f = fenster_aus_uhrzeiten(tag, ZEITZONE, True, time(6), time(22), time(6), time(22), pause)
+    zu = lambda h, m=0: datetime(2026, 11, 26, h, m, tzinfo=ZEITZONE)  # noqa: E731
+    assert f.mit_pause and f.enthaelt(zu(11, 59)) and not f.enthaelt(zu(12)) and f.enthaelt(zu(15))
+    rampe = timedelta(minutes=30)
+    assert helligkeit(zu(11, 45), f, 100, rampe, rampe) == 50.0
+    assert helligkeit(zu(13), f, 100, rampe, rampe) == 0
+    assert helligkeit(zu(15, 15), f, 100, rampe, rampe) == 50.0
+    co2 = f.verschoben(-timedelta(hours=1), -timedelta(minutes=30))
+    assert [(v.hour, v.minute, b.hour, b.minute) for v, b in co2.abschnitte()] == [(5, 0, 11, 30), (14, 0, 21, 30)]
+    ohne = fenster_aus_uhrzeiten(tag, ZEITZONE, True, time(6), time(22), time(6), time(22), (time(13), time(13)))
+    assert not ohne.mit_pause and len(ohne.abschnitte()) == 1
+
+
 def test_co2_nach_ph() -> None:
     assert co2_nach_ph(7.0, 6.8, 0.1, False) is True
     assert co2_nach_ph(6.75, 6.8, 0.1, True) is True

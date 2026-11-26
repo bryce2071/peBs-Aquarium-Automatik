@@ -33,10 +33,14 @@ from .const import (
     Z_CO2_AN_WOCHENENDE,
     Z_CO2_AUS_WERKTAG,
     Z_CO2_AUS_WOCHENENDE,
+    Z_CO2_PAUSE_BIS,
+    Z_CO2_PAUSE_VON,
     Z_LICHT_AN_WERKTAG,
     Z_LICHT_AN_WOCHENENDE,
     Z_LICHT_AUS_WERKTAG,
     Z_LICHT_AUS_WOCHENENDE,
+    Z_LICHT_PAUSE_BIS,
+    Z_LICHT_PAUSE_VON,
     ZEITQUELLE_SONNE,
 )
 from .hilfen import zahl_text
@@ -48,6 +52,7 @@ from .zeitplan import (
     fenster_aus_uhrzeiten,
     helligkeit,
     ist_werktag,
+    mit_pause,
     naechste_grenze,
 )
 
@@ -139,13 +144,17 @@ class LichtBaustein(Baustein):
         """Lichtzeiten eines Tages."""
         werktag = self._werktag(tag)
         st = self.st
+        zone = st.lokal().tzinfo
+        pause = (st.zeit(Z_LICHT_PAUSE_VON), st.zeit(Z_LICHT_PAUSE_BIS))
         if self.sonne:
             aufgang, untergang = self._sonnenzeiten(tag)
-            return fenster_aus_sonne(aufgang, untergang, werktag, self.versatz_an, self.versatz_aus)
+            fenster = fenster_aus_sonne(aufgang, untergang, werktag, self.versatz_an, self.versatz_aus)
+            return mit_pause(fenster, tag, zone, pause)  # type: ignore[arg-type]
         return fenster_aus_uhrzeiten(
-            tag, st.lokal().tzinfo, werktag,  # type: ignore[arg-type]
+            tag, zone, werktag,  # type: ignore[arg-type]
             st.zeit(Z_LICHT_AN_WERKTAG), st.zeit(Z_LICHT_AUS_WERKTAG),
             st.zeit(Z_LICHT_AN_WOCHENENDE), st.zeit(Z_LICHT_AUS_WOCHENENDE),
+            pause,
         )
 
     def co2_fenster(self, tag: date) -> Zeitfenster:
@@ -160,6 +169,7 @@ class LichtBaustein(Baustein):
             tag, st.lokal().tzinfo, self._werktag(tag),  # type: ignore[arg-type]
             st.zeit(Z_CO2_AN_WERKTAG), st.zeit(Z_CO2_AUS_WERKTAG),
             st.zeit(Z_CO2_AN_WOCHENENDE), st.zeit(Z_CO2_AUS_WOCHENENDE),
+            (st.zeit(Z_CO2_PAUSE_VON), st.zeit(Z_CO2_PAUSE_BIS)),
         )
 
     def _sonnenzeiten(self, tag: date) -> tuple[datetime | None, datetime | None]:
@@ -263,11 +273,13 @@ class LichtBaustein(Baustein):
     # ------------------------------------------------------------------ Werte für Entitäten
 
     def plan_text(self, fenster: Zeitfenster) -> str | None:
-        """„11:00–20:00“."""
-        if not fenster.gueltig:
+        """„11:00–20:00“ bzw. mit Pause „11:00–13:00, 15:00–20:00“."""
+        abschnitte = fenster.abschnitte()
+        if not abschnitte:
             return None
-        assert fenster.an is not None and fenster.aus is not None
-        return f"{self.st.lokal(fenster.an):%H:%M}–{self.st.lokal(fenster.aus):%H:%M}"
+        return ", ".join(
+            f"{self.st.lokal(von):%H:%M}–{self.st.lokal(bis):%H:%M}" for von, bis in abschnitte
+        )
 
     def licht_attribute(self) -> dict[str, Any]:
         """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit."""

@@ -187,6 +187,10 @@ ZEITEN = {
     "co2_aus_werktag": ("CO2 aus (Werktag)", "CO2 off (workday)", "mdi:molecule-co2"),
     "co2_an_wochenende": ("CO2 an (Wochenende)", "CO2 on (weekend)", "mdi:molecule-co2"),
     "co2_aus_wochenende": ("CO2 aus (Wochenende)", "CO2 off (weekend)", "mdi:molecule-co2"),
+    "licht_pause_von": ("Licht Mittagspause ab", "Light midday pause from", "mdi:weather-sunny-off"),
+    "licht_pause_bis": ("Licht Mittagspause bis", "Light midday pause until", "mdi:weather-sunny"),
+    "co2_pause_von": ("CO2 Mittagspause ab", "CO2 midday pause from", "mdi:pause-circle-outline"),
+    "co2_pause_bis": ("CO2 Mittagspause bis", "CO2 midday pause until", "mdi:play-circle-outline"),
 }
 
 # ----------------------------------------------------------------------
@@ -295,8 +299,8 @@ SEITEN = {
     ),
     "beleuchtung": (
         "Beleuchtung und Lichtplanung", "Lighting and light schedule",
-        "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung).",
-        "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer).",
+        "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
+        "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
     ),
     "co2": (
         "CO2", "CO2",

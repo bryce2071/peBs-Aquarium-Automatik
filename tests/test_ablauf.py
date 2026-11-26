@@ -355,6 +355,39 @@ async def test_co2_mit_licht_und_ph() -> None:
     assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "09:00–20:00"
 
 
+async def test_co2_eigener_plan_mit_mittagspause() -> None:
+    """Wie „Aquarium CO2 Plan 1“: 06–12 und 15–22 Uhr."""
+    ha_attrappe.UHR.stellen(ortszeit(26, 5, 58))
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "co2": CO2, "co2_modus": "zeitplan"})
+    from datetime import time as uhrzeit
+
+    for schluessel, wert in (
+        ("co2_an_werktag", uhrzeit(6)), ("co2_aus_werktag", uhrzeit(22)),
+        ("co2_an_wochenende", uhrzeit(6)), ("co2_aus_wochenende", uhrzeit(22)),
+        ("co2_pause_von", uhrzeit(12)), ("co2_pause_bis", uhrzeit(15)),
+    ):
+        await entitaet(hass, f"time.aquarium_{schluessel}").async_set_value(wert)
+    await entitaet(hass, "switch.aquarium_co2_automatik").async_turn_on()
+    await laufen_lassen()
+    assert hass.states.get(CO2).state == "off"
+    assert entitaet(hass, "sensor.aquarium_co2_plan").native_value == "06:00–12:00, 15:00–22:00"
+    await warten(hass, minutes=3)  # 06:01
+    assert hass.states.get(CO2).state == "on"
+    ha_attrappe.UHR.stellen(ortszeit(26, 12, 0, 30))
+    hass.minute()
+    await laufen_lassen()
+    assert hass.states.get(CO2).state == "off"
+    ha_attrappe.UHR.stellen(ortszeit(26, 15, 0, 30))
+    hass.minute()
+    await laufen_lassen()
+    assert hass.states.get(CO2).state == "on"
+    ha_attrappe.UHR.stellen(ortszeit(26, 22, 0, 30))
+    hass.minute()
+    await laufen_lassen()
+    assert hass.states.get(CO2).state == "off"
+
+
 # ---------------------------------------------------------------- Nachfüllen und Leckage
 
 

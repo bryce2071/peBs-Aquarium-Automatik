@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.0.0"
+VERSION: Final = "1.1.0"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -235,6 +235,10 @@ Z_CO2_AN_WERKTAG: Final = "co2_an_werktag"
 Z_CO2_AUS_WERKTAG: Final = "co2_aus_werktag"
 Z_CO2_AN_WOCHENENDE: Final = "co2_an_wochenende"
 Z_CO2_AUS_WOCHENENDE: Final = "co2_aus_wochenende"
+Z_LICHT_PAUSE_VON: Final = "licht_pause_von"
+Z_LICHT_PAUSE_BIS: Final = "licht_pause_bis"
+Z_CO2_PAUSE_VON: Final = "co2_pause_von"
+Z_CO2_PAUSE_BIS: Final = "co2_pause_bis"
 
 ZEITEN_STANDARD: Final[dict[str, str]] = {
     Z_LICHT_AN_WERKTAG: "11:00:00",
@@ -245,6 +249,11 @@ ZEITEN_STANDARD: Final[dict[str, str]] = {
     Z_CO2_AUS_WERKTAG: "19:00:00",
     Z_CO2_AN_WOCHENENDE: "09:00:00",
     Z_CO2_AUS_WOCHENENDE: "20:00:00",
+    # Gleiche Uhrzeit für Beginn und Ende = keine Mittagspause
+    Z_LICHT_PAUSE_VON: "13:00:00",
+    Z_LICHT_PAUSE_BIS: "13:00:00",
+    Z_CO2_PAUSE_VON: "13:00:00",
+    Z_CO2_PAUSE_BIS: "13:00:00",
 }
 
 S_LICHTAUTOMATIK: Final = "lichtautomatik"

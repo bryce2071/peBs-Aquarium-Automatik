@@ -24,9 +24,9 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 - Strompreis fest (im Dashboard) oder aus einer Entität (€/kWh oder ct/kWh) – bei der Einrichtung wird der Preis aus dem Energie-Dashboard vorgeschlagen.
 
 **Licht und CO2**
-- Lichtplanung mit getrennten Zeiten für **Werktag und Wochenende** (optional Werktag-Sensor mit Feiertagen) oder am **echten Sonnenstand**.
+- Lichtplanung mit getrennten Zeiten für **Werktag und Wochenende** (optional Werktag-Sensor mit Feiertagen) oder am **echten Sonnenstand**, optional mit **Mittagspause** (Siesta).
 - Dimmbare Lampen: **Sonnenauf- und -untergang** als Dimm-Rampe, Helligkeit einstellbar.
-- **CO2-Automatik** an die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus) oder mit eigenem Zeitplan; optional **pH-Regelung** mit Zielwert und **pH-Alarm** (CO2 aus).
+- **CO2-Automatik** an die Lichtzeiten gekoppelt (z. B. 1 h vor Licht an bis 1 h vor Licht aus, die Mittagspause wandert mit) oder mit eigenem Zeitplan samt Pause (z. B. 06–12 und 15–22 Uhr); optional **pH-Regelung** mit Zielwert und **pH-Alarm** (CO2 aus).
 - Beide Automatiken starten **ausgeschaltet** – damit nichts mit einer vorhandenen Zeitschaltung kollidiert.
 
 **Filter und Pumpe**

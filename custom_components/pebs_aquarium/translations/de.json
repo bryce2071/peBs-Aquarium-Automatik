@@ -41,7 +41,7 @@
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
-        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung).",
+        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
         "data": {
           "beleuchtung": "Steckdose Beleuchtung",
           "beleuchtung_zaehler": "Stromzähler Beleuchtung",
@@ -333,7 +333,7 @@
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
-        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung).",
+        "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Zeiten und eine optionale Mittagspause stellst du im Dashboard ein (gleiche Uhrzeit für Beginn und Ende = keine Pause).",
         "data": {
           "beleuchtung": "Steckdose Beleuchtung",
           "beleuchtung_zaehler": "Stromzähler Beleuchtung",
@@ -1186,6 +1186,18 @@
       },
       "co2_aus_wochenende": {
         "name": "CO2 aus (Wochenende)"
+      },
+      "licht_pause_von": {
+        "name": "Licht Mittagspause ab"
+      },
+      "licht_pause_bis": {
+        "name": "Licht Mittagspause bis"
+      },
+      "co2_pause_von": {
+        "name": "CO2 Mittagspause ab"
+      },
+      "co2_pause_bis": {
+        "name": "CO2 Mittagspause bis"
       }
     }
   },

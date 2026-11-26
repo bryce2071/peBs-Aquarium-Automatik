@@ -91,7 +91,7 @@ def test_entitaeten_uebersetzt_und_mit_symbol() -> None:
         "date": {"filter_zuletzt_gereinigt"},
         "time": set(ZEITEN_STANDARD),
     }
-    assert set(zeit.LICHT_ZEITEN + zeit.CO2_ZEITEN) == set(ZEITEN_STANDARD)
+    assert set(zeit.LICHT_ZEITEN + zeit.CO2_ZEITEN + zeit.LICHT_PAUSE + zeit.CO2_PAUSE) == set(ZEITEN_STANDARD)
     for plattform, keys in erwartet.items():
         for sprache in (DE, EN):
             assert set(sprache["entity"][plattform]) == keys, plattform

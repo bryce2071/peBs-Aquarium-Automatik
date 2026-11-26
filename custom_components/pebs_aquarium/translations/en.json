@@ -41,7 +41,7 @@
       },
       "beleuchtung": {
         "title": "Lighting and light schedule",
-        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer).",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
         "data": {
           "beleuchtung": "Lighting plug",
           "beleuchtung_zaehler": "Lighting energy meter",
@@ -333,7 +333,7 @@
       },
       "beleuchtung": {
         "title": "Lighting and light schedule",
-        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer).",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer). Times and an optional midday pause are set in the dashboard (same time for start and end = no pause).",
         "data": {
           "beleuchtung": "Lighting plug",
           "beleuchtung_zaehler": "Lighting energy meter",
@@ -1186,6 +1186,18 @@
       },
       "co2_aus_wochenende": {
         "name": "CO2 off (weekend)"
+      },
+      "licht_pause_von": {
+        "name": "Light midday pause from"
+      },
+      "licht_pause_bis": {
+        "name": "Light midday pause until"
+      },
+      "co2_pause_von": {
+        "name": "CO2 midday pause from"
+      },
+      "co2_pause_bis": {
+        "name": "CO2 midday pause until"
       }
     }
   },
