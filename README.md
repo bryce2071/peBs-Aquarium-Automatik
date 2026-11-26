@@ -69,7 +69,11 @@ Auf der ersten Seite wählst du Namen, **Wassertemperatur-Sensor** und optional 
 | Leckagemelder | Melder und was bei Leckage ausgeht |
 | Dünger | je Kanal Name, Restmengen-Sensor, Mengen-Zähler, Behälter, Warnschwelle |
 | Plausibilität und Sicherheit | Bereiche, Sprung, Ausfallfrist, Wechselsperre, Alarmabstand, Meldefrist |
-| Strompreis und Benachrichtigung | Preis-Entität, notify-Dienste, Uhrzeit der Erinnerungen |
+| Strompreis und Benachrichtigung | Preis-Entität, Zähler des ganzen Aquariums, notify-Dienste, Uhrzeit der Erinnerungen |
+
+## Dashboard
+
+`werkzeuge/dashboard_ansichten.json` enthält fertige Ansichten (Temperatur, Strom & Kosten, Filter & Pumpe, Licht & CO2, Wasser & Dünger, System) und einen Übersichtsabschnitt für ein Abschnitte-Dashboard. Karten für Teile, die du (noch) nicht eingerichtet hast, sind ausgeblendet und erscheinen von selbst, sobald die Entitäten existieren. Die Entitäts-IDs gehen vom Namen „Aquarium“ aus; bei einem anderen Namen `P` in `werkzeuge/dashboard_erzeugen.py` anpassen und das Skript ausführen.
 
 ## So regelt die Integration
 

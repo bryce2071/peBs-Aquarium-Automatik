@@ -28,6 +28,7 @@ from conftest import (
     PUMPE,
     RAUM,
     STOERUNG,
+    STUFE,
     TEMP,
     TEMP_2,
     aquarium,
@@ -272,6 +273,8 @@ async def test_gesamtzaehler_zaehlt_echte_messung_statt_summe() -> None:
     assert zustand(hass, "sensor.aquarium_gesamt_energie_tag") == 2.0  # nicht 2,5
     assert zustand(hass, "sensor.aquarium_gesamt_kosten_tag") == pytest.approx(2.0 * 0.3725, abs=1e-4)
     assert entitaet(hass, "sensor.aquarium_gesamt_leistung").extra_state_attributes["erfassung"] == "zaehler"
+    namen = [g["name"] for g in entitaet(hass, "sensor.aquarium_ausfaelle_heute").extra_state_attributes["geraete"]]
+    assert "Stromzähler ganzes Aquarium" in namen
     # Neustart: Verbrauch dazwischen zählt mit
     from custom_components import pebs_aquarium
 
@@ -660,3 +663,19 @@ async def test_entitaeten_ids_deutsch_und_vollstaendig() -> None:
         assert eid in hass.entitaeten, eid
     assert entitaet(hass, "sensor.aquarium_duenger_1_fuellstand")._attr_translation_placeholders == {"name": "Eisen"}
     assert len(hass.entitaeten) > 100
+
+
+async def test_alle_rollen_haben_texte() -> None:
+    gesamt = "sensor.aqua_gesamt_energie"
+    hass = aquarium(25.0)
+    hass.states.setzen(gesamt, 1.0, {"device_class": "energy", "unit_of_measurement": "kWh"})
+    optionen = {
+        **GRUND_OPTIONEN, "temperatur_2": TEMP_2, "raumtemperatur": RAUM, "heizstab_zaehler": HEIZ_ZAEHLER,
+        "kuehlung_zaehler": KUEHL_LEISTUNG, "beleuchtung": LICHT, "licht_dimmbar": [LAMPE], "filterpumpe": PUMPE,
+        "filterpumpe_stufe": STUFE, "filterpumpe_stoerungen": [STOERUNG], "co2": CO2, "ph_sensor": PH,
+        "nf_pumpe": NF_PUMPE, "nf_sensor": NF_SENSOR, "nf_sensor_hoch": NF_HOCH, "leck_sensoren": [LECK],
+        "duenger_1_name": "Eisen", "duenger_1_rest": DUENGER_REST, "gesamt_zaehler": gesamt,
+    }
+    await einrichten(hass, optionen)
+    for geraet in entitaet(hass, "sensor.aquarium_ausfaelle_heute").extra_state_attributes["geraete"]:
+        assert "rolle_" not in geraet["name"], geraet["name"]

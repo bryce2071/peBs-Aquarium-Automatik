@@ -1,0 +1,3278 @@
+{
+ "uebersicht_abschnitt": {
+  "type": "grid",
+  "cards": [
+   {
+    "type": "heading",
+    "heading": "Aquarium-Automatik",
+    "icon": "mdi:fishbowl-outline",
+    "badges": [
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_temperaturalarm",
+      "name": "Temperatur",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "red",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_temperaturalarm",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_sensorstoerung",
+      "name": "Sensor",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "red",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_sensorstoerung",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_leckage",
+      "name": "Leck",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "red",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_leckage",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_nicht_erreichbar",
+      "name": "Offline",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "orange",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_nicht_erreichbar",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_filterpumpe_stoerung",
+      "name": "Pumpe",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "red",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_filterpumpe_stoerung",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_filterreinigung_faellig",
+      "name": "Filter",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "amber",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_filterreinigung_faellig",
+        "state": "on"
+       }
+      ]
+     },
+     {
+      "type": "entity",
+      "entity": "binary_sensor.aquarium_wasserstand_niedrig",
+      "name": "Wasserstand",
+      "show_name": true,
+      "show_state": false,
+      "show_icon": true,
+      "color": "amber",
+      "visibility": [
+       {
+        "condition": "state",
+        "entity": "binary_sensor.aquarium_wasserstand_niedrig",
+        "state": "on"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "tile",
+    "entity": "sensor.aquarium_wassertemperatur",
+    "name": "Wasser",
+    "features": [
+     {
+      "type": "trend-graph",
+      "hours_to_show": 24
+     }
+    ]
+   },
+   {
+    "type": "tile",
+    "entity": "sensor.aquarium_status",
+    "name": "Status",
+    "icon": "mdi:list-status"
+   },
+   {
+    "type": "tile",
+    "entity": "select.aquarium_heizstab_modus",
+    "name": "Heizstab",
+    "features": [
+     {
+      "type": "select-options"
+     }
+    ],
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "select.aquarium_heizstab_modus",
+      "state_not": "unavailable"
+     }
+    ]
+   },
+   {
+    "type": "tile",
+    "entity": "select.aquarium_kuehlung_modus",
+    "name": "Kühlung",
+    "features": [
+     {
+      "type": "select-options"
+     }
+    ],
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "select.aquarium_kuehlung_modus",
+      "state_not": "unavailable"
+     }
+    ]
+   },
+   {
+    "type": "tile",
+    "entity": "switch.aquarium_filterpumpe",
+    "name": "Filterpumpe"
+   },
+   {
+    "type": "tile",
+    "entity": "switch.aquarium_co2",
+    "name": "CO2"
+   },
+   {
+    "type": "tile",
+    "entity": "switch.aquarium_beleuchtung",
+    "name": "Licht",
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "switch.aquarium_beleuchtung",
+      "state_not": "unavailable"
+     }
+    ]
+   },
+   {
+    "type": "tile",
+    "entity": "switch.aquarium_futterpause",
+    "name": "Futterpause",
+    "icon": "mdi:food-drumstick"
+   },
+   {
+    "type": "tile",
+    "entity": "switch.aquarium_wartung",
+    "name": "Wartung",
+    "icon": "mdi:wrench"
+   },
+   {
+    "type": "tile",
+    "entity": "sensor.aquarium_filterreinigung",
+    "name": "Filter reinigen",
+    "icon": "mdi:air-filter"
+   },
+   {
+    "type": "tile",
+    "entity": "sensor.aquarium_gesamt_kosten_monat",
+    "name": "Strom Monat",
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "sensor.aquarium_gesamt_kosten_monat",
+      "state_not": "unavailable"
+     }
+    ]
+   }
+  ]
+ },
+ "ansichten": [
+  {
+   "title": "Temperatur",
+   "path": "temperatur",
+   "icon": "mdi:thermometer-water",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Wassertemperatur",
+       "icon": "mdi:thermometer-water"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_wassertemperatur",
+       "name": "Wasser"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_status",
+       "name": "Status",
+       "icon": "mdi:list-status"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_aufheizprognose",
+       "name": "Ziel erreicht",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_aufheizprognose",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_aufheizrate",
+       "name": "Aufheizrate",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_aufheizrate",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "history-graph",
+       "title": "Letzte 48 Stunden",
+       "hours_to_show": 48,
+       "entities": [
+        {
+         "entity": "sensor.aquarium_wassertemperatur",
+         "name": "Wasser"
+        },
+        {
+         "entity": "number.aquarium_mindesttemperatur",
+         "name": "Min"
+        },
+        {
+         "entity": "number.aquarium_hoechsttemperatur",
+         "name": "Max"
+        }
+       ],
+       "grid_options": {
+        "columns": "full",
+        "rows": 5
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Tageswerte (30 Tage)",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_wassertemperatur",
+         "name": "Wasser"
+        }
+       ],
+       "stat_types": [
+        "min",
+        "mean",
+        "max"
+       ],
+       "period": "day",
+       "days_to_show": 30,
+       "chart_type": "line",
+       "grid_options": {
+        "columns": "full",
+        "rows": 5
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Regelung",
+       "icon": "mdi:tune-vertical"
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_mindesttemperatur",
+       "name": "Mindesttemperatur",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_hoechsttemperatur",
+       "name": "Höchsttemperatur",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "select.aquarium_heizstab_modus",
+       "name": "Heizstab",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "select-options"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "select.aquarium_heizstab_modus",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "select.aquarium_kuehlung_modus",
+       "name": "Kühlung",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "select-options"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "select.aquarium_kuehlung_modus",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_heizstab_laeuft",
+       "name": "Heizt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.aquarium_heizstab_laeuft",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_kuehlung_laeuft",
+       "name": "Kühlt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.aquarium_kuehlung_laeuft",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_hysterese_heizen",
+       "name": "Hysterese Heizen",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_hysterese_heizen",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_hysterese_kuehlen",
+       "name": "Hysterese Kühlen",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_hysterese_kuehlen",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "**Heizstab und Kühllüfter sind noch nicht zugeordnet.** Die Automatik überwacht die Temperatur, regelt aber erst, wenn du unter *Einstellungen → Geräte & Dienste → peBs Aquarium-Automatik → Konfigurieren → Heizstab und Kühlung* die Steckdosen auswählst.",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "select.aquarium_heizstab_modus",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "select.aquarium_kuehlung_modus",
+         "state": "unavailable"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Sicherheit",
+       "icon": "mdi:shield-check"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_sensorstoerung",
+       "name": "Sensorstörung"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_temperaturalarm",
+       "name": "Temperaturalarm"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_sensoren_uneinig",
+       "name": "Sensoren uneinig",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.aquarium_sensoren_uneinig",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_heizung_unwirksam",
+       "name": "Heizung unwirksam",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "binary_sensor.aquarium_heizung_unwirksam",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "grid_options": {
+        "columns": "full"
+       },
+       "content": "{% set s = 'sensor.aquarium_status' %}{% set g = {'sensorausfall': 'Sensor ausgefallen', 'wartung': 'Wartung', 'leckage': 'Leckage', 'messwert_fehlt': 'kein Messwert', 'unter_min': 'unter Mindesttemperatur', 'ueber_max': 'über Höchsttemperatur', 'ziel_erreicht': 'Ziel erreicht', 'wechselsperre': 'Wechselsperre', 'hoechsttemperatur': 'Höchsttemperatur erreicht', 'mindesttemperatur': 'Mindesttemperatur erreicht', 'manuell_ein': 'von Hand ein', 'manuell_aus': 'von Hand aus', 'im_bereich': 'im Sollbereich', 'nicht_eingerichtet': 'nicht eingerichtet'} %}{% set v = {'nicht_verfuegbar': 'nicht verfügbar', 'ausserhalb': 'außerhalb des Bereichs', 'raum': 'zu weit von der Raumtemperatur', 'sprung': 'unplausibler Sprung', 'veraltet': 'veraltet'} %}**Regelung:** {{ g.get(state_attr(s, 'grund'), state_attr(s, 'grund')) }}  \nHeizen bis **{{ state_attr(s, 'heizen_bis') }} °C** · Kühlen ab **{{ state_attr(s, 'kuehlen_bis') }} °C**{% set w = state_attr(s, 'zuletzt_verworfen') %}{% if w %}  \nZuletzt verworfen: {{ w.wert }} °C – {{ v.get(w.grund, w.grund) }} ({{ as_timestamp(w.zeit) | timestamp_custom('%d.%m. %H:%M') }}){% endif %}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Strom & Kosten",
+   "path": "strom",
+   "icon": "mdi:lightning-bolt",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Ganzes Aquarium",
+       "icon": "mdi:lightning-bolt"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_s18_aquarium_leistung",
+       "name": "Leistung jetzt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "trend-graph",
+         "hours_to_show": 24
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_energie_tag",
+       "name": "Heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_energie_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_kosten_tag",
+       "name": "Kosten heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_energie_monat",
+       "name": "Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_energie_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_kosten_monat",
+       "name": "Kosten Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_energie_jahr",
+       "name": "Jahr",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_energie_jahr",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_kosten_jahr",
+       "name": "Kosten Jahr",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten_jahr",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_energie_stunde",
+       "name": "Diese Stunde",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_energie_stunde",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_gesamt_kosten_stunde",
+       "name": "Kosten Stunde",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten_stunde",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_strompreis_aktuell",
+       "name": "Strompreis",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_strompreis_aktuell",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_strompreis",
+       "name": "Fester Preis (Ersatz)",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_strompreis",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Verlauf",
+       "icon": "mdi:chart-bar"
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Verbrauch je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_s18_aquarium_consumption",
+         "name": "kWh"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 30,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 5
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Kosten je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_gesamt_kosten",
+         "name": "€"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 30,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 5
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Kosten je Monat",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_gesamt_kosten",
+         "name": "€"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "month",
+       "days_to_show": 365,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 5
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_gesamt_kosten",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Je Gerät",
+       "icon": "mdi:power-socket-de"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_heizstab_energie_tag",
+       "name": "Heizstab heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_energie_tag",
+         "state_not": "unavailable"
+        }
+       ],
+       "state_content": [
+        "state"
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_heizstab_kosten_monat",
+       "name": "Heizstab Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_heizstab_laufzeit_tag",
+       "name": "Heizstab Laufzeit heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_heizstab_leistung",
+       "name": "Heizstab Leistung",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_leistung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_kuehlung_energie_tag",
+       "name": "Kühlung heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlung_energie_tag",
+         "state_not": "unavailable"
+        }
+       ],
+       "state_content": [
+        "state"
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_kuehlung_kosten_monat",
+       "name": "Kühlung Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlung_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_kuehlung_laufzeit_tag",
+       "name": "Kühlung Laufzeit heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlung_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_kuehlung_leistung",
+       "name": "Kühlung Leistung",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlung_leistung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtung_energie_tag",
+       "name": "Licht heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_beleuchtung_energie_tag",
+         "state_not": "unavailable"
+        }
+       ],
+       "state_content": [
+        "state"
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtung_kosten_monat",
+       "name": "Licht Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_beleuchtung_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtung_laufzeit_tag",
+       "name": "Licht Laufzeit heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_beleuchtung_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtung_leistung",
+       "name": "Licht Leistung",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_beleuchtung_leistung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterpumpe_energie_tag",
+       "name": "Filterpumpe heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_filterpumpe_energie_tag",
+         "state_not": "unavailable"
+        }
+       ],
+       "state_content": [
+        "state"
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterpumpe_kosten_monat",
+       "name": "Filterpumpe Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_filterpumpe_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterpumpe_laufzeit_tag",
+       "name": "Filterpumpe Laufzeit heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_filterpumpe_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterpumpe_leistung",
+       "name": "Filterpumpe Leistung",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_filterpumpe_leistung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_co2_energie_tag",
+       "name": "CO2 heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_energie_tag",
+         "state_not": "unavailable"
+        }
+       ],
+       "state_content": [
+        "state"
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_co2_kosten_monat",
+       "name": "CO2 Monat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_kosten_monat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_co2_laufzeit_tag",
+       "name": "CO2 Laufzeit heute",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_laufzeit_tag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_co2_leistung",
+       "name": "CO2 Leistung",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_leistung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "markdown",
+       "content": "Für Werte **je Gerät** bei der Einrichtung je Steckdose einen Stromzähler oder die Nennleistung (Watt) eintragen – dann rechnet die Automatik Leistung × Einschaltdauer.",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_heizstab_energie_tag",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_kuehlung_energie_tag",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_beleuchtung_energie_tag",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_filterpumpe_energie_tag",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_co2_energie_tag",
+         "state": "unavailable"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Stromherkunft",
+       "icon": "mdi:solar-power-variant"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_anteil_pv",
+       "name": "PV",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:solar-power"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_anteil_akku",
+       "name": "Akku",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:home-battery"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_anteil_netz",
+       "name": "Netz",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:transmission-tower"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_strom_aus_pv",
+       "name": "aus PV",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:solar-power"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_strom_aus_akku",
+       "name": "aus Akku",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:home-battery"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_strom_aus_netz",
+       "name": "aus Netz",
+       "grid_options": {
+        "columns": 4
+       },
+       "icon": "mdi:transmission-tower"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Filter & Pumpe",
+   "path": "filter",
+   "icon": "mdi:pump",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Filterpumpe",
+       "icon": "mdi:pump",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_filterpumpe_stoerung",
+         "name": "Störung",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "red",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_filterpumpe_stoerung",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_filterpumpe",
+       "name": "Pumpe"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_filterpumpe_stoerung",
+       "name": "Störung"
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_jebao2026_01_03_motor_speed",
+       "name": "Drehzahl",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "slider"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_futterpause",
+       "name": "Futterpause",
+       "icon": "mdi:food-drumstick"
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_futterpause_dauer",
+       "name": "Dauer",
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "history-graph",
+       "title": "Pumpe (48 h)",
+       "hours_to_show": 48,
+       "entities": [
+        {
+         "entity": "switch.aquarium_filterpumpe",
+         "name": "Pumpe"
+        },
+        {
+         "entity": "number.aquarium_jebao2026_01_03_motor_speed",
+         "name": "Drehzahl"
+        }
+       ],
+       "grid_options": {
+        "columns": "full",
+        "rows": 4
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Filterreinigung",
+       "icon": "mdi:air-filter",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_filterreinigung_faellig",
+         "name": "fällig",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_filterreinigung_faellig",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterreinigung",
+       "name": "Nächste Reinigung",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:air-filter"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterreinigung_naechste",
+       "name": "Datum"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_filterreinigung_in_tagen",
+       "name": "In Tagen"
+      },
+      {
+       "type": "tile",
+       "entity": "date.aquarium_filter_zuletzt_gereinigt",
+       "name": "Zuletzt gereinigt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "date-set"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_filter_intervall",
+       "name": "Reinigungszyklus",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_filter_gereinigt",
+       "name": "Filter heute gereinigt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:check-circle-outline",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_filter_gereinigt"
+        },
+        "confirmation": {
+         "text": "Filter als heute gereinigt eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_filter_gereinigt"
+        },
+        "confirmation": {
+         "text": "Filter als heute gereinigt eintragen?"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Störmelder der Pumpe",
+       "icon": "mdi:alert-circle-outline",
+       "heading_style": "subtitle"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_communication_error",
+       "name": "Kommunikation"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_motor_overcurrent",
+       "name": "Überstrom"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_motor_overvoltage",
+       "name": "Überspannung"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_motor_undervoltage",
+       "name": "Unterspannung"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_motor_stall",
+       "name": "Motor blockiert"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_no_load",
+       "name": "Leerlauf"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_jebao2026_01_03_over_temperature",
+       "name": "Übertemperatur"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Licht & CO2",
+   "path": "licht-co2",
+   "icon": "mdi:molecule-co2",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "CO2",
+       "icon": "mdi:molecule-co2",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_ph_alarm",
+         "name": "pH",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "red",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_ph_alarm",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_co2",
+       "name": "CO2"
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_co2_automatik",
+       "name": "Automatik",
+       "icon": "mdi:robot"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_co2_plan",
+       "name": "Plan heute",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:calendar-clock"
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_an_werktag",
+       "name": "An (Werktag)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_an_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_aus_werktag",
+       "name": "Aus (Werktag)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_aus_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_an_wochenende",
+       "name": "An (Wochenende)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_an_wochenende",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_aus_wochenende",
+       "name": "Aus (Wochenende)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_aus_wochenende",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_pause_von",
+       "name": "Pause ab",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_pause_von",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_co2_pause_bis",
+       "name": "Pause bis",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_co2_pause_bis",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_co2_vorlauf",
+       "name": "Vorlauf vor Licht",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_co2_vorlauf",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_co2_frueher_aus",
+       "name": "Früher aus",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_co2_frueher_aus",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_ph_ziel",
+       "name": "pH-Ziel",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_ph_ziel",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_ph_hysterese",
+       "name": "pH-Hysterese",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_ph_hysterese",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_ph_alarm_unter",
+       "name": "pH-Alarm unter",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_ph_alarm_unter",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "history-graph",
+       "title": "CO2 (48 h)",
+       "hours_to_show": 48,
+       "entities": [
+        {
+         "entity": "switch.aquarium_co2",
+         "name": "CO2"
+        }
+       ],
+       "grid_options": {
+        "columns": "full",
+        "rows": 3
+       }
+      },
+      {
+       "type": "markdown",
+       "content": "**Umstellen:** Zuerst deine bisherige Automation *Aqua CO2 Zeitschaltung* ausschalten, dann hier *Automatik* einschalten – sonst schalten beide.",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_co2_automatik",
+         "state": "off"
+        },
+        {
+         "condition": "state",
+         "entity": "automation.aquarium_co2_zeitplan",
+         "state": "on"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Beleuchtung",
+       "icon": "mdi:lightbulb-on-outline"
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_beleuchtung",
+       "name": "Licht"
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_lichtautomatik",
+       "name": "Automatik",
+       "icon": "mdi:robot"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_plan",
+       "name": "Plan heute",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:calendar-clock",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_plan",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_licht_helligkeit_soll",
+       "name": "Helligkeit soll",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_licht_helligkeit_soll",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_helligkeit",
+       "name": "Helligkeit",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "slider"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_helligkeit",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_sonnenaufgang",
+       "name": "Sonnenaufgang",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_sonnenaufgang",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_licht_sonnenuntergang",
+       "name": "Sonnenuntergang",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "number.aquarium_licht_sonnenuntergang",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_an_werktag",
+       "name": "An (Werktag)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_an_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_aus_werktag",
+       "name": "Aus (Werktag)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_aus_werktag",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_an_wochenende",
+       "name": "An (Wochenende)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_an_wochenende",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_aus_wochenende",
+       "name": "Aus (Wochenende)",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_aus_wochenende",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_pause_von",
+       "name": "Pause ab",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_pause_von",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "time.aquarium_licht_pause_bis",
+       "name": "Pause bis",
+       "icon": "mdi:clock-outline",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "time.aquarium_licht_pause_bis",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "switch.aquarium_lichtautomatik",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Beleuchtung",
+       "icon": "mdi:lightbulb-on-outline"
+      },
+      {
+       "type": "markdown",
+       "content": "Die Lichtplanung ist noch nicht eingerichtet – der Sunriser schaltet mit seiner eigenen Zeitschaltung. Wenn du willst, richtest du sie unter *Konfigurieren → Beleuchtung* ein (Werktag/Wochenende, Helligkeit, Sonnenauf- und -untergang).",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_lichtautomatik",
+         "state": "unavailable"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "switch.aquarium_lichtautomatik",
+       "state": "unavailable"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Wasser & Dünger",
+   "path": "wasser",
+   "icon": "mdi:water-plus",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Nachfüllautomatik",
+       "icon": "mdi:water-plus",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_nachfuellen_gesperrt",
+         "name": "gesperrt",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "red",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_nachfuellen_gesperrt",
+           "state": "on"
+          }
+         ]
+        },
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_wasserstand_niedrig",
+         "name": "niedrig",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_wasserstand_niedrig",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_status",
+       "name": "Status",
+       "grid_options": {
+        "columns": "full"
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_nachfuellautomatik",
+       "name": "Automatik",
+       "icon": "mdi:robot"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_nachfuellen_laeuft",
+       "name": "Pumpe läuft"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_wasserstand_niedrig",
+       "name": "Wasserstand niedrig"
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_nachfuellen_gesperrt",
+       "name": "Gesperrt"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_heute",
+       "name": "Heute"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_laeufe_heute",
+       "name": "Läufe heute"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_letzte",
+       "name": "Zuletzt"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_gesamt",
+       "name": "Gesamt"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_nachfuellen_vorrat",
+       "name": "Vorrat",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_nachfuellen_vorrat",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_nachfuellen_jetzt",
+       "name": "Jetzt nachfüllen",
+       "icon": "mdi:water-pump",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_jetzt"
+        },
+        "confirmation": {
+         "text": "Jetzt einmal nachfüllen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_jetzt"
+        },
+        "confirmation": {
+         "text": "Jetzt einmal nachfüllen?"
+        }
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_nachfuellen_entsperren",
+       "name": "Entsperren",
+       "icon": "mdi:lock-open-variant",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_entsperren"
+        },
+        "confirmation": {
+         "text": "Nachfüllautomatik entsperren? Vorher die Ursache prüfen!"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_entsperren"
+        },
+        "confirmation": {
+         "text": "Nachfüllautomatik entsperren? Vorher die Ursache prüfen!"
+        }
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_nachfuellen_vorrat_aufgefuellt",
+       "name": "Vorrat aufgefüllt",
+       "icon": "mdi:cup-water",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "button.aquarium_nachfuellen_vorrat_aufgefuellt",
+         "state_not": "unavailable"
+        }
+       ],
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_vorrat_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Vorratsbehälter als voll eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_nachfuellen_vorrat_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Vorratsbehälter als voll eintragen?"
+        }
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "switch.aquarium_nachfuellautomatik",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Leckage",
+       "icon": "mdi:water-alert",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_leckage",
+         "name": "Leck!",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "red",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_leckage",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_leckage",
+       "name": "Leckagemelder",
+       "grid_options": {
+        "columns": "full"
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_leckage_quittieren",
+       "name": "Leckage quittieren",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:check-decagram",
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_leckage_quittieren"
+        },
+        "confirmation": {
+         "text": "Leck beseitigt? Alarm quittieren und Geräte freigeben?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_leckage_quittieren"
+        },
+        "confirmation": {
+         "text": "Leck beseitigt? Alarm quittieren und Geräte freigeben?"
+        }
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "binary_sensor.aquarium_leckage",
+       "state_not": "unavailable"
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Dünger",
+       "icon": "mdi:bottle-tonic-plus"
+      },
+      {
+       "type": "heading",
+       "heading": "Kanal 1",
+       "icon": "mdi:numeric-1-circle-outline",
+       "heading_style": "subtitle",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_duenger_1_nachfuellen",
+         "name": "nachfüllen",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_duenger_1_nachfuellen",
+           "state": "on"
+          }
+         ]
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "or",
+         "conditions": [
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_1_fuellstand",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_1_rest",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_1_heute",
+           "state_not": "unavailable"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_1_fuellstand",
+       "name": "Füllstand",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "bar-gauge",
+         "min": 0,
+         "max": 100
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_fuellstand",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_1_rest",
+       "name": "Rest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_rest",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_1_reicht_noch",
+       "name": "Reicht noch",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_reicht_noch",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_1_heute",
+       "name": "Heute dosiert",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_1_letzte_dosierung",
+       "name": "Zuletzt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_letzte_dosierung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_duenger_1_aufgefuellt",
+       "name": "Aufgefüllt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:refresh",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "button.aquarium_duenger_1_aufgefuellt",
+         "state_not": "unavailable"
+        }
+       ],
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_1_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_1_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Dosiert je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_duenger_1_gesamt",
+         "name": "ml"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 14,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 4
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_gesamt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "heading": "Kanal 2",
+       "icon": "mdi:numeric-2-circle-outline",
+       "heading_style": "subtitle",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_duenger_2_nachfuellen",
+         "name": "nachfüllen",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_duenger_2_nachfuellen",
+           "state": "on"
+          }
+         ]
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "or",
+         "conditions": [
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_2_fuellstand",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_2_rest",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_2_heute",
+           "state_not": "unavailable"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_2_fuellstand",
+       "name": "Füllstand",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "bar-gauge",
+         "min": 0,
+         "max": 100
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_fuellstand",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_2_rest",
+       "name": "Rest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_rest",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_2_reicht_noch",
+       "name": "Reicht noch",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_reicht_noch",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_2_heute",
+       "name": "Heute dosiert",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_2_letzte_dosierung",
+       "name": "Zuletzt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_letzte_dosierung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_duenger_2_aufgefuellt",
+       "name": "Aufgefüllt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:refresh",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "button.aquarium_duenger_2_aufgefuellt",
+         "state_not": "unavailable"
+        }
+       ],
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_2_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_2_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Dosiert je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_duenger_2_gesamt",
+         "name": "ml"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 14,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 4
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_gesamt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "heading": "Kanal 3",
+       "icon": "mdi:numeric-3-circle-outline",
+       "heading_style": "subtitle",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_duenger_3_nachfuellen",
+         "name": "nachfüllen",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_duenger_3_nachfuellen",
+           "state": "on"
+          }
+         ]
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "or",
+         "conditions": [
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_3_fuellstand",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_3_rest",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_3_heute",
+           "state_not": "unavailable"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_3_fuellstand",
+       "name": "Füllstand",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "bar-gauge",
+         "min": 0,
+         "max": 100
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_fuellstand",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_3_rest",
+       "name": "Rest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_rest",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_3_reicht_noch",
+       "name": "Reicht noch",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_reicht_noch",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_3_heute",
+       "name": "Heute dosiert",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_3_letzte_dosierung",
+       "name": "Zuletzt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_letzte_dosierung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_duenger_3_aufgefuellt",
+       "name": "Aufgefüllt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:refresh",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "button.aquarium_duenger_3_aufgefuellt",
+         "state_not": "unavailable"
+        }
+       ],
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_3_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_3_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Dosiert je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_duenger_3_gesamt",
+         "name": "ml"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 14,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 4
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_gesamt",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "heading",
+       "heading": "Kanal 4",
+       "icon": "mdi:numeric-4-circle-outline",
+       "heading_style": "subtitle",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_duenger_4_nachfuellen",
+         "name": "nachfüllen",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "amber",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_duenger_4_nachfuellen",
+           "state": "on"
+          }
+         ]
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "or",
+         "conditions": [
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_4_fuellstand",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_4_rest",
+           "state_not": "unavailable"
+          },
+          {
+           "condition": "state",
+           "entity": "sensor.aquarium_duenger_4_heute",
+           "state_not": "unavailable"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_4_fuellstand",
+       "name": "Füllstand",
+       "grid_options": {
+        "columns": "full"
+       },
+       "features": [
+        {
+         "type": "bar-gauge",
+         "min": 0,
+         "max": 100
+        }
+       ],
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_fuellstand",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_4_rest",
+       "name": "Rest",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_rest",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_4_reicht_noch",
+       "name": "Reicht noch",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_reicht_noch",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_4_heute",
+       "name": "Heute dosiert",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_duenger_4_letzte_dosierung",
+       "name": "Zuletzt",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_letzte_dosierung",
+         "state_not": "unavailable"
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "button.aquarium_duenger_4_aufgefuellt",
+       "name": "Aufgefüllt",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:refresh",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "button.aquarium_duenger_4_aufgefuellt",
+         "state_not": "unavailable"
+        }
+       ],
+       "tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_4_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       },
+       "state_content": [
+        "last_changed"
+       ],
+       "icon_tap_action": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+         "entity_id": "button.aquarium_duenger_4_aufgefuellt"
+        },
+        "confirmation": {
+         "text": "Behälter als voll eintragen?"
+        }
+       }
+      },
+      {
+       "type": "statistics-graph",
+       "title": "Dosiert je Tag",
+       "entities": [
+        {
+         "entity": "sensor.aquarium_duenger_4_gesamt",
+         "name": "ml"
+        }
+       ],
+       "stat_types": [
+        "change"
+       ],
+       "period": "day",
+       "days_to_show": 14,
+       "chart_type": "bar",
+       "grid_options": {
+        "columns": "full",
+        "rows": 4
+       },
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_gesamt",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "or",
+       "conditions": [
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_fuellstand",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_rest",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_heute",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_fuellstand",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_rest",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_heute",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_fuellstand",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_rest",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_heute",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_fuellstand",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_rest",
+         "state_not": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_heute",
+         "state_not": "unavailable"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Wasser & Dünger",
+       "icon": "mdi:water-plus"
+      },
+      {
+       "type": "markdown",
+       "content": "Hier erscheinen **Nachfüllautomatik**, **Leckagemelder** und **Dünger**, sobald du sie unter *Einstellungen → Geräte & Dienste → peBs Aquarium-Automatik → Konfigurieren* einrichtest.",
+       "visibility": [
+        {
+         "condition": "state",
+         "entity": "switch.aquarium_nachfuellautomatik",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "binary_sensor.aquarium_leckage",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_fuellstand",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_rest",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_1_heute",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_fuellstand",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_rest",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_2_heute",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_fuellstand",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_rest",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_3_heute",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_fuellstand",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_rest",
+         "state": "unavailable"
+        },
+        {
+         "condition": "state",
+         "entity": "sensor.aquarium_duenger_4_heute",
+         "state": "unavailable"
+        }
+       ],
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "switch.aquarium_nachfuellautomatik",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "binary_sensor.aquarium_leckage",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_1_fuellstand",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_1_rest",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_1_heute",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_2_fuellstand",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_2_rest",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_2_heute",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_3_fuellstand",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_3_rest",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_3_heute",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_4_fuellstand",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_4_rest",
+       "state": "unavailable"
+      },
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_duenger_4_heute",
+       "state": "unavailable"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "System",
+   "path": "system",
+   "icon": "mdi:lan-check",
+   "type": "sections",
+   "max_columns": 3,
+   "sections": [
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Erreichbarkeit",
+       "icon": "mdi:lan-check",
+       "badges": [
+        {
+         "type": "entity",
+         "entity": "binary_sensor.aquarium_nicht_erreichbar",
+         "name": "offline",
+         "show_name": true,
+         "show_state": false,
+         "show_icon": true,
+         "color": "orange",
+         "visibility": [
+          {
+           "condition": "state",
+           "entity": "binary_sensor.aquarium_nicht_erreichbar",
+           "state": "on"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "tile",
+       "entity": "binary_sensor.aquarium_nicht_erreichbar",
+       "name": "Geräte nicht erreichbar",
+       "grid_options": {
+        "columns": "full"
+       }
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_ausfaelle_heute",
+       "name": "Ausfälle heute",
+       "icon": "mdi:counter"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_ausfaelle_gesamt",
+       "name": "Ausfälle gesamt",
+       "icon": "mdi:counter"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_ausfalldauer_heute",
+       "name": "Dauer heute"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_ausfalldauer_gesamt",
+       "name": "Dauer gesamt"
+      },
+      {
+       "type": "markdown",
+       "grid_options": {
+        "columns": "full"
+       },
+       "content": "{% set s = 'sensor.aquarium_letzter_ausfall' %}{% if states(s) not in ['unknown', 'unavailable'] %}**Letzter Ausfall:** {{ state_attr(s, 'name') }} am {{ as_timestamp(states(s)) | timestamp_custom('%d.%m. um %H:%M') }}, Dauer {{ state_attr(s, 'dauer') }}{{ ' (läuft noch)' if state_attr(s, 'laeuft_noch') }}  \n_{{ state_attr(s, 'diagnose') or '' }}_{% else %}Bisher kein Ausfall erfasst.{% endif %}\n\n| Gerät | | heute | gesamt | zuletzt |\n|:--|:-:|--:|--:|:--|\n{% for d in (state_attr('sensor.aquarium_ausfaelle_heute', 'geraete') or []) | sort(attribute='name') %}| {{ d.name }} | {{ '✅' if d.erreichbar else '❌' }} | {{ d.heute }} | {{ d.gesamt }} | {{ d.letzte_dauer if d.letzter_beginn else '–' }} |\n{% endfor %}"
+      }
+     ],
+     "column_span": 2
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Wartung",
+       "icon": "mdi:wrench"
+      },
+      {
+       "type": "tile",
+       "entity": "switch.aquarium_wartung",
+       "name": "Wartung (Wasserwechsel)",
+       "grid_options": {
+        "columns": "full"
+       },
+       "icon": "mdi:wrench"
+      },
+      {
+       "type": "tile",
+       "entity": "number.aquarium_wartung_dauer",
+       "name": "Dauer",
+       "grid_options": {
+        "columns": 12
+       },
+       "features": [
+        {
+         "type": "numeric-input",
+         "style": "buttons"
+        }
+       ]
+      },
+      {
+       "type": "logbook",
+       "title": "Protokoll",
+       "hours_to_show": 72,
+       "target": {
+        "entity_id": [
+         "sensor.aquarium_status",
+         "sensor.aquarium_letzter_ausfall",
+         "switch.aquarium_wartung",
+         "switch.aquarium_futterpause",
+         "switch.aquarium_filterpumpe",
+         "switch.aquarium_co2"
+        ]
+       },
+       "grid_options": {
+        "columns": "full",
+        "rows": 8
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
