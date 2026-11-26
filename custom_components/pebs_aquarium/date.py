@@ -1,4 +1,4 @@
-"""Datum der letzten Filterreinigung (nachträglich eintragbar) – bei mehreren Filtermatten je Matte."""
+"""Daten: letzte Filterreinigung (je Filtermatte) und das Datum im Wasserwechsel-Formular."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ PARALLEL_UPDATES = 0
 def schluessel_fuer(st: AquariumSteuerung) -> list[str]:
     """Datums-Entitäten, die es bei diesen Einstellungen gibt."""
     if st.pumpe.matten:
-        return [f"filtermatte_{n}_gereinigt" for n in st.pumpe.matten]
-    return ["filter_zuletzt_gereinigt"]
+        return ["wasserwechsel_datum", *(f"filtermatte_{n}_gereinigt" for n in st.pumpe.matten)]
+    return ["wasserwechsel_datum", "filter_zuletzt_gereinigt"]
 
 
 async def async_setup_entry(
@@ -31,10 +31,12 @@ async def async_setup_entry(
 ) -> None:
     """Datum anlegen."""
     st = entry.runtime_data
+    entitaeten: list[DateEntity] = [WasserwechselDatum(st)]
     if st.pumpe.matten:
-        async_add_entities([FilterMatteDatum(st, n) for n in st.pumpe.matten])
+        entitaeten += [FilterMatteDatum(st, n) for n in st.pumpe.matten]
     else:
-        async_add_entities([FilterDatum(st)])
+        entitaeten.append(FilterDatum(st))
+    async_add_entities(entitaeten)
 
 
 class FilterDatum(AquariumEntitaet, DateEntity):
@@ -73,3 +75,20 @@ class FilterMatteDatum(AquariumEntitaet, DateEntity):
     async def async_set_value(self, value: date) -> None:
         """Datum für diese Matte eintragen."""
         await self._st.pumpe.async_filter_gereinigt(value, self._nummer)
+
+
+class WasserwechselDatum(AquariumEntitaet, DateEntity):
+    """Formular Wasserwechsel: Datum (Standard heute)."""
+
+    def __init__(self, st: AquariumSteuerung) -> None:
+        """Datum anlegen."""
+        super().__init__(st, "date", "wasserwechsel_datum", gruppe="wasserwechsel")
+
+    @property
+    def native_value(self) -> date:
+        """Datum im Formular."""
+        return self._st.wasserwechsel.formular_datum()
+
+    async def async_set_value(self, value: date) -> None:
+        """Datum ins Formular übernehmen (gespeichert wird mit der Taste)."""
+        await self._st.wasserwechsel.async_datum(value)

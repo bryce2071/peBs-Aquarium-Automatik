@@ -228,6 +228,8 @@ E_CO2_FRUEHER_AUS: Final = "co2_frueher_aus"
 E_PH_ZIEL: Final = "ph_ziel"
 E_PH_HYSTERESE: Final = "ph_hysterese"
 E_PH_ALARM: Final = "ph_alarm_unter"
+E_WW_PROZENT: Final = "wasserwechsel_prozent"
+E_WW_INTERVALL: Final = "wasserwechsel_intervall"
 
 EINSTELLUNGEN_STANDARD: Final[dict[str, float]] = {
     E_MIN: 24.0,
@@ -247,6 +249,8 @@ EINSTELLUNGEN_STANDARD: Final[dict[str, float]] = {
     E_PH_ZIEL: 6.8,
     E_PH_HYSTERESE: 0.1,
     E_PH_ALARM: 6.2,
+    E_WW_PROZENT: 30.0,
+    E_WW_INTERVALL: 0.0,
 }
 
 Z_LICHT_AN_WERKTAG: Final = "licht_an_werktag"

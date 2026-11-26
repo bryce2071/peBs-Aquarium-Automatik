@@ -86,6 +86,28 @@ def _temperatur() -> list[AquariumSensorBeschreibung]:
             },
             vorhanden=lambda st: st.temperatur.heizstab is not None,
         ),
+        AquariumSensorBeschreibung(
+            key="abkuehlrate",
+            native_unit_of_measurement="K/h",
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=2,
+            wert=lambda st: runden(st.temperatur.abkuehlrate, 3),
+            attribute=lambda st: st.temperatur.abkuehl_attribute(),
+        ),
+        AquariumSensorBeschreibung(
+            key="minimum_erreicht",
+            device_class=SensorDeviceClass.TIMESTAMP,
+            wert=lambda st: st.temperatur.minimum_erreicht_um(),
+        ),
+        AquariumSensorBeschreibung(
+            key="kuehlrate",
+            native_unit_of_measurement="K/h",
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=2,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            wert=lambda st: runden(st.temperatur.kuehlrate, 3),
+            vorhanden=lambda st: st.temperatur.kuehlung is not None,
+        ),
     ]
 
 
@@ -427,6 +449,38 @@ def _duenger(st: AquariumSteuerung) -> list[AquariumSensorBeschreibung]:
     return liste
 
 
+def _wasserwechsel() -> list[AquariumSensorBeschreibung]:
+    return [
+        AquariumSensorBeschreibung(
+            key="wasserwechsel_letzter",
+            device_class=SensorDeviceClass.DATE,
+            gruppe="wasserwechsel",
+            wert=lambda st: st.wasserwechsel.letzter.datum if st.wasserwechsel.letzter else None,
+            attribute=lambda st: st.wasserwechsel.attribute(),
+        ),
+        AquariumSensorBeschreibung(
+            key="wasserwechsel_tage_seit",
+            native_unit_of_measurement="d",
+            gruppe="wasserwechsel",
+            wert=lambda st: st.wasserwechsel.tage_seit(),
+        ),
+        AquariumSensorBeschreibung(
+            key="wasserwechsel_30_tage",
+            native_unit_of_measurement="%",
+            suggested_display_precision=0,
+            gruppe="wasserwechsel",
+            wert=lambda st: st.wasserwechsel.summe(30),
+        ),
+        AquariumSensorBeschreibung(
+            key="wasserwechsel_naechster",
+            device_class=SensorDeviceClass.DATE,
+            gruppe="wasserwechsel",
+            wert=lambda st: st.wasserwechsel.naechster,
+            attribute=lambda st: {"in_tagen": st.wasserwechsel.in_tagen()},
+        ),
+    ]
+
+
 def _erreichbarkeit() -> list[AquariumSensorBeschreibung]:
     return [
         AquariumSensorBeschreibung(
@@ -472,13 +526,19 @@ def _erreichbarkeit() -> list[AquariumSensorBeschreibung]:
 
 def beschreibungen(st: AquariumSteuerung) -> list[AquariumSensorBeschreibung]:
     """Alle Sensoren, die es bei diesen Einstellungen gibt."""
-    alle = [*_temperatur(), *_energie(), *_filter(), *_licht(), *_nachfuellen(), *_duenger(st), *_erreichbarkeit()]
+    alle = [
+        *_temperatur(), *_energie(), *_filter(), *_licht(), *_nachfuellen(), *_duenger(st), *_wasserwechsel(),
+        *_erreichbarkeit(),
+    ]
     return [b for b in alle if b.vorhanden(st)]
 
 
 def alle_schluessel() -> set[str]:
     """Übersetzungsschlüssel aller möglichen Sensoren (für Tests und Übersetzungen)."""
-    schluessel = {b.uebersetzung or b.key for b in (*_temperatur(), *_energie(), *_filter(), *_licht(), *_nachfuellen(), *_erreichbarkeit())}
+    schluessel = {
+        b.uebersetzung or b.key
+        for b in (*_temperatur(), *_energie(), *_filter(), *_licht(), *_nachfuellen(), *_wasserwechsel(), *_erreichbarkeit())
+    }
     schluessel |= {
         "duenger_rest", "duenger_fuellstand", "duenger_heute", "duenger_gesamt",
         "duenger_letzte_dosierung", "duenger_reicht_noch",

@@ -27,6 +27,8 @@ from .const import (
     E_PH_ZIEL,
     E_STROMPREIS,
     E_WARTUNG_DAUER,
+    E_WW_INTERVALL,
+    E_WW_PROZENT,
 )
 from .entity import AquariumEntitaet
 from .steuerung import AquariumConfigEntry, AquariumSteuerung
@@ -89,6 +91,16 @@ BESCHREIBUNGEN: tuple[AquariumZahlBeschreibung, ...] = (
         key=E_FILTER_INTERVALL_MONATE, native_min_value=1, native_max_value=48, native_step=1,
         mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
         gruppe="filter", vorhanden=lambda st: st.pumpe.in_monaten,
+    ),
+    AquariumZahlBeschreibung(
+        # Formularfeld Wasserwechsel (Menge in Prozent)
+        key=E_WW_PROZENT, native_min_value=1, native_max_value=100, native_step=1,
+        native_unit_of_measurement="%", mode=NumberMode.BOX, gruppe="wasserwechsel",
+    ),
+    AquariumZahlBeschreibung(
+        key=E_WW_INTERVALL, native_min_value=0, native_max_value=90, native_step=1,
+        native_unit_of_measurement="d", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
+        gruppe="wasserwechsel",
     ),
     AquariumZahlBeschreibung(
         key=E_LICHT_HELLIGKEIT, native_min_value=1, native_max_value=100, native_step=1,

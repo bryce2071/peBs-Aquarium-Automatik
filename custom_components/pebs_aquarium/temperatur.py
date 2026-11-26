@@ -6,6 +6,8 @@ von Home-Assistant-Aufrufen, damit sie sich vollständig testen lässt.
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -456,3 +458,114 @@ class Heizphase:
         erwartet = 0.1 if theorie_k_h is None else max(0.1, theorie_k_h * stunden * mindestanteil)
         self.unwirksam = anstieg < erwartet
         return self.unwirksam
+
+
+# ----------------------------------------------------------------------
+# Abkühlung
+
+
+class Abkuehlphase:
+    """Ruhephase (Heizstab und Kühlung aus): lernt, wie schnell das Wasser von selbst abkühlt.
+
+    Ein Messfenster gilt, sobald es mindestens 0,2 K kälter wurde und eine Stunde vergangen ist;
+    danach beginnt das nächste. Wird es wärmer (Licht, warmer Raum), beginnt das Fenster neu.
+    """
+
+    MIN_ABFALL = 0.2
+    MIN_DAUER = timedelta(hours=1)
+    MAX_DAUER = timedelta(hours=12)
+
+    def __init__(self) -> None:
+        """Keine Phase aktiv."""
+        self.start: datetime | None = None
+        self.t_start: float | None = None
+        self.raum_start: float | None = None
+
+    @property
+    def aktiv(self) -> bool:
+        """Läuft gerade ein Messfenster?"""
+        return self.start is not None
+
+    def beginnen(self, jetzt: datetime, t: float | None, raum: float | None) -> None:
+        """Messfenster beginnen."""
+        self.start, self.t_start, self.raum_start = jetzt, t, raum
+
+    def beenden(self) -> None:
+        """Heizstab oder Kühlung läuft wieder – Fenster verwerfen."""
+        self.start = self.t_start = self.raum_start = None
+
+    def messen(self, jetzt: datetime, t: float | None, raum: float | None) -> tuple[float, float | None] | None:
+        """Neue Messung: Abkühlrate in K/h und – mit Raumtemperatur – der Kennwert k in 1/h."""
+        if self.start is None or t is None:
+            return None
+        if self.t_start is None:
+            self.t_start, self.raum_start = t, raum
+            return None
+        dauer = jetzt - self.start
+        abfall = self.t_start - t
+        if abfall < -0.1:
+            self.beginnen(jetzt, t, raum)
+            return None
+        if abfall >= self.MIN_ABFALL - 1e-9 and dauer >= self.MIN_DAUER:
+            rate = abfall / (dauer.total_seconds() / 3600)
+            k: float | None = None
+            raeume = [r for r in (self.raum_start, raum) if r is not None]
+            if raeume:
+                abstand = (self.t_start + t) / 2 - sum(raeume) / len(raeume)
+                if abstand >= 0.5:
+                    k = rate / abstand
+            self.beginnen(jetzt, t, raum)
+            return rate, k
+        if dauer >= self.MAX_DAUER:
+            self.beginnen(jetzt, t, raum)
+        return None
+
+
+class Kuehlphase:
+    """Lüfter läuft: lernt die Kühlrate in K/h."""
+
+    def __init__(self) -> None:
+        """Keine Phase aktiv."""
+        self.start: datetime | None = None
+        self.t_start: float | None = None
+
+    def beginnen(self, jetzt: datetime, t: float | None) -> None:
+        """Kühlung wurde eingeschaltet."""
+        self.start, self.t_start = jetzt, t
+
+    def beenden(self, jetzt: datetime, t: float | None) -> float | None:
+        """Kühlung aus: gemessene Rate, wenn die Phase aussagekräftig war."""
+        rate: float | None = None
+        if self.start is not None and self.t_start is not None and t is not None:
+            stunden = (jetzt - self.start).total_seconds() / 3600
+            abfall = self.t_start - t
+            if stunden >= 0.25 and abfall >= 0.2:
+                rate = abfall / stunden
+        self.start = self.t_start = None
+        return rate
+
+
+def lernen(alt: float | None, neu: float, gewicht: float = 0.3) -> float:
+    """Lernwert gleitend nachführen."""
+    return round(neu if alt is None else (1 - gewicht) * alt + gewicht * neu, 4)
+
+
+def stunden_bis_abgekuehlt(
+    t: float | None, ziel: float, raum: float | None, k: float | None, rate: float | None
+) -> float | None:
+    """Stunden, bis das Wasser von selbst auf ``ziel`` abgekühlt ist.
+
+    Mit Raumtemperatur und Kennwert k nach Newton (je näher am Raum, desto langsamer),
+    sonst linear mit der gelernten Rate. ``None``, wenn es nie so weit abkühlt.
+    """
+    if t is None:
+        return None
+    if t <= ziel:
+        return 0.0
+    if raum is not None and k:
+        if raum >= ziel:
+            return None
+        return math.log((t - raum) / (ziel - raum)) / k
+    if rate and rate > 0:
+        return (t - ziel) / rate
+    return None

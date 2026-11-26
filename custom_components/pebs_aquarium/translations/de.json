@@ -725,6 +725,15 @@
       "aufheizrate": {
         "name": "Aufheizrate"
       },
+      "abkuehlrate": {
+        "name": "Abkühlrate"
+      },
+      "minimum_erreicht": {
+        "name": "Mindesttemperatur erreicht ca."
+      },
+      "kuehlrate": {
+        "name": "Kühlrate"
+      },
       "strompreis_aktuell": {
         "name": "Strompreis aktuell"
       },
@@ -736,6 +745,18 @@
       },
       "filterreinigung_in_tagen": {
         "name": "Filterreinigung in Tagen"
+      },
+      "wasserwechsel_letzter": {
+        "name": "Letzter Wasserwechsel"
+      },
+      "wasserwechsel_tage_seit": {
+        "name": "Tage seit Wasserwechsel"
+      },
+      "wasserwechsel_30_tage": {
+        "name": "Wasserwechsel letzte 30 Tage"
+      },
+      "wasserwechsel_naechster": {
+        "name": "Nächster Wasserwechsel"
       },
       "licht_plan": {
         "name": "Lichtplan heute"
@@ -1083,6 +1104,9 @@
           "ein": "Ein",
           "aus": "Aus"
         }
+      },
+      "wasserwechsel_eintrag": {
+        "name": "Wasserwechsel bearbeiten"
       }
     },
     "number": {
@@ -1112,6 +1136,12 @@
       },
       "filter_intervall_monate": {
         "name": "Filter Reinigungsintervall (Monate)"
+      },
+      "wasserwechsel_prozent": {
+        "name": "Wasserwechsel Menge"
+      },
+      "wasserwechsel_intervall": {
+        "name": "Wasserwechsel Erinnerung alle"
       },
       "licht_helligkeit": {
         "name": "Helligkeit"
@@ -1168,6 +1198,12 @@
       "filter_gereinigt": {
         "name": "Filter gereinigt"
       },
+      "wasserwechsel_speichern": {
+        "name": "Wasserwechsel speichern"
+      },
+      "wasserwechsel_loeschen": {
+        "name": "Wasserwechsel löschen"
+      },
       "nachfuellen_jetzt": {
         "name": "Jetzt nachfüllen"
       },
@@ -1190,6 +1226,9 @@
       },
       "filtermatte_gereinigt": {
         "name": "Filtermatte {nummer} zuletzt gereinigt"
+      },
+      "wasserwechsel_datum": {
+        "name": "Wasserwechsel Datum"
       }
     },
     "time": {
@@ -1246,6 +1285,9 @@
     },
     "nf_gesperrt": {
       "message": "Die Nachfüllautomatik ist gesperrt – erst prüfen und entsperren."
+    },
+    "ww_nichts_gewaehlt": {
+      "message": "Bitte zuerst oben einen Wasserwechsel aus der Liste wählen."
     }
   }
 }

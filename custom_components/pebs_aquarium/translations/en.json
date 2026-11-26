@@ -725,6 +725,15 @@
       "aufheizrate": {
         "name": "Heating rate"
       },
+      "abkuehlrate": {
+        "name": "Cooling-down rate"
+      },
+      "minimum_erreicht": {
+        "name": "Minimum temperature reached approx."
+      },
+      "kuehlrate": {
+        "name": "Cooling rate"
+      },
       "strompreis_aktuell": {
         "name": "Current electricity price"
       },
@@ -736,6 +745,18 @@
       },
       "filterreinigung_in_tagen": {
         "name": "Filter cleaning in days"
+      },
+      "wasserwechsel_letzter": {
+        "name": "Last water change"
+      },
+      "wasserwechsel_tage_seit": {
+        "name": "Days since water change"
+      },
+      "wasserwechsel_30_tage": {
+        "name": "Water change last 30 days"
+      },
+      "wasserwechsel_naechster": {
+        "name": "Next water change"
       },
       "licht_plan": {
         "name": "Light schedule today"
@@ -1083,6 +1104,9 @@
           "ein": "On",
           "aus": "Off"
         }
+      },
+      "wasserwechsel_eintrag": {
+        "name": "Edit water change"
       }
     },
     "number": {
@@ -1112,6 +1136,12 @@
       },
       "filter_intervall_monate": {
         "name": "Filter cleaning interval (months)"
+      },
+      "wasserwechsel_prozent": {
+        "name": "Water change amount"
+      },
+      "wasserwechsel_intervall": {
+        "name": "Water change reminder every"
       },
       "licht_helligkeit": {
         "name": "Brightness"
@@ -1168,6 +1198,12 @@
       "filter_gereinigt": {
         "name": "Filter cleaned"
       },
+      "wasserwechsel_speichern": {
+        "name": "Save water change"
+      },
+      "wasserwechsel_loeschen": {
+        "name": "Delete water change"
+      },
       "nachfuellen_jetzt": {
         "name": "Top off now"
       },
@@ -1190,6 +1226,9 @@
       },
       "filtermatte_gereinigt": {
         "name": "Filter mat {nummer} last cleaned"
+      },
+      "wasserwechsel_datum": {
+        "name": "Water change date"
       }
     },
     "time": {
@@ -1246,6 +1285,9 @@
     },
     "nf_gesperrt": {
       "message": "The top-off is locked – check and unlock it first."
+    },
+    "ww_nichts_gewaehlt": {
+      "message": "Please select a water change from the list first."
     }
   }
 }

@@ -1,4 +1,4 @@
-"""Auswahl der Betriebsart von Heizstab und Kühlung."""
+"""Auswahlen: Betriebsart von Heizstab und Kühlung, Wasserwechsel zum Bearbeiten."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ async def async_setup_entry(
         entitaeten.append(ModusAuswahl(st, HEIZSTAB))
     if st.temperatur.kuehlung:
         entitaeten.append(ModusAuswahl(st, KUEHLUNG))
+    entitaeten.append(WasserwechselAuswahl(st))
     async_add_entities(entitaeten)
 
 
@@ -51,3 +52,25 @@ class ModusAuswahl(AquariumEntitaet, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Betriebsart setzen."""
         await self._st.temperatur.async_modus_setzen(self._geraet, Modus(option))
+
+
+class WasserwechselAuswahl(AquariumEntitaet, SelectEntity):
+    """Formular Wasserwechsel: neuen Eintrag anlegen oder einen vorhandenen zum Ändern wählen."""
+
+    def __init__(self, st: AquariumSteuerung) -> None:
+        """Auswahl anlegen."""
+        super().__init__(st, "select", "wasserwechsel_eintrag", gruppe="wasserwechsel")
+
+    @property
+    def options(self) -> list[str]:
+        """„Neuer Wasserwechsel“ und alle Einträge, neueste zuerst."""
+        return self._st.wasserwechsel.optionen()
+
+    @property
+    def current_option(self) -> str:
+        """Gewählter Eintrag."""
+        return self._st.wasserwechsel.gewaehlt()
+
+    async def async_select_option(self, option: str) -> None:
+        """Eintrag ins Formular laden."""
+        await self._st.wasserwechsel.async_waehlen(option)

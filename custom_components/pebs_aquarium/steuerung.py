@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from .b_nachfuellen import NachfuellBaustein
     from .b_pumpe import PumpenBaustein
     from .b_temperatur import TemperaturBaustein
+    from .b_wasserwechsel import WasserwechselBaustein
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -103,6 +104,7 @@ class AquariumSteuerung:
         from .b_nachfuellen import NachfuellBaustein  # noqa: PLC0415
         from .b_pumpe import PumpenBaustein  # noqa: PLC0415
         from .b_temperatur import TemperaturBaustein  # noqa: PLC0415
+        from .b_wasserwechsel import WasserwechselBaustein  # noqa: PLC0415
 
         self.hass = hass
         self.entry = entry
@@ -137,6 +139,7 @@ class AquariumSteuerung:
         self.nachfuellen: NachfuellBaustein = NachfuellBaustein(self)
         self.duenger: DuengerBaustein = DuengerBaustein(self)
         self.erreichbarkeit: ErreichbarkeitsBaustein = ErreichbarkeitsBaustein(self)
+        self.wasserwechsel: WasserwechselBaustein = WasserwechselBaustein(self)
         self.bausteine: list[Baustein] = [
             self.nachfuellen,  # zuerst: Leckage beeinflusst alle anderen
             self.temperatur,
@@ -144,6 +147,7 @@ class AquariumSteuerung:
             self.licht,
             self.energie,
             self.duenger,
+            self.wasserwechsel,
             self.erreichbarkeit,
         ]
 

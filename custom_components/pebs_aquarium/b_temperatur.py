@@ -40,10 +40,12 @@ from .const import (
 from .hilfen import als_zahl, zahl_text
 from .steuerung import Baustein
 from .temperatur import (
+    Abkuehlphase,
     Eingabe,
     Entscheidung,
     Grenzen,
     Heizphase,
+    Kuehlphase,
     Lage,
     Messwert,
     Modus,
@@ -54,8 +56,13 @@ from .temperatur import (
     entscheiden,
     grenzen_gueltig,
     kombinieren,
+    lernen,
+    stunden_bis_abgekuehlt,
     theoretische_rate,
 )
+
+#: Nach dem Heizen bzw. Kühlen zählt die Abkühlung erst nach dieser Zeit (Restwärme im Heizstab).
+RUHE_NACH = timedelta(minutes=20)
 
 if TYPE_CHECKING:
     from .steuerung import AquariumSteuerung
@@ -112,6 +119,14 @@ class TemperaturBaustein(Baustein):
         self.uneinig_gemeldet = False
         self.heizphase = Heizphase()
         self.gelernte_rate: float | None = None
+        self.abkuehlphase = Abkuehlphase()
+        self.kuehlphase = Kuehlphase()
+        #: Gelernte Abkühlrate ohne Heizen und Kühlen (K/h) und Kennwert k zur Raumtemperatur (1/h)
+        self.abkuehlrate: float | None = None
+        self.abkuehl_k: float | None = None
+        self.abkuehl_messungen = 0
+        #: Gelernte Kühlrate bei laufendem Lüfter (K/h)
+        self.kuehlrate: float | None = None
         self.unwirksam_gemeldet = False
         self._quelle_vorher: str | None = None
         self._verwurf_log: dict[str, datetime] = {}
@@ -148,6 +163,10 @@ class TemperaturBaustein(Baustein):
         self.wartung_bis = _zeitpunkt(daten.get("wartung_bis"))
         rate = als_zahl(daten.get("gelernte_rate"))
         self.gelernte_rate = rate if rate and rate > 0 else None
+        for feld in ("abkuehlrate", "abkuehl_k", "kuehlrate"):
+            wert = als_zahl(daten.get(feld))
+            setattr(self, feld, wert if wert and wert > 0 else None)
+        self.abkuehl_messungen = int(als_zahl(daten.get("abkuehl_messungen")) or 0)
 
     def speichern(self) -> dict[str, Any]:
         """Betriebsarten, Wartung und Lernwert."""
@@ -155,6 +174,10 @@ class TemperaturBaustein(Baustein):
             "modus": {geraet: modus.value for geraet, modus in self.modus.items()},
             "wartung_bis": self.wartung_bis.isoformat() if self.wartung_bis else None,
             "gelernte_rate": self.gelernte_rate,
+            "abkuehlrate": self.abkuehlrate,
+            "abkuehl_k": self.abkuehl_k,
+            "abkuehl_messungen": self.abkuehl_messungen,
+            "kuehlrate": self.kuehlrate,
         }
 
     def starten(self, jetzt: datetime) -> None:
@@ -169,6 +192,16 @@ class TemperaturBaustein(Baustein):
             return
         alt_an = alt is not None and alt.state == "on"
         neu_an = neu is not None and neu.state == "on"
+        if entity_id in (self.heizstab, self.kuehlung) and neu_an:
+            self.abkuehlphase.beenden()
+        if entity_id == self.kuehlung and alt_an != neu_an:
+            if neu_an:
+                self.kuehlphase.beginnen(jetzt, self.lage.kuehlen)
+            else:
+                rate = self.kuehlphase.beenden(jetzt, self.lage.kuehlen)
+                if rate is not None:
+                    self.kuehlrate = lernen(self.kuehlrate, rate)
+                    self.st.speichern_spaeter()
         if entity_id == self.heizstab and alt_an != neu_an:
             if neu_an:
                 self.heizphase.beginnen(jetzt, self.lage.heizen)
@@ -355,7 +388,51 @@ class TemperaturBaustein(Baustein):
         )
         self._alarm_pruefen()
         self._heizung_pruefen(jetzt, heiz_an)
+        self._abkuehlung_messen(jetzt, heiz_an, kuehl_an)
         st.aktualisieren("temperatur")
+
+    def _abkuehlung_messen(self, jetzt: datetime, heiz_an: bool | None, kuehl_an: bool | None) -> None:
+        """In Ruhephasen lernen, wie schnell das Wasser von selbst abkühlt."""
+        ruhig = (
+            not heiz_an and not kuehl_an and not self.ausfall and not self.wartung_aktiv
+            and not any(aus is not None and jetzt - aus < RUHE_NACH for aus in (self.heiz_aus_um, self.kuehl_aus_um))
+        )
+        if not ruhig:
+            self.abkuehlphase.beenden()
+            return
+        t = self.lage.anzeige
+        if not self.abkuehlphase.aktiv:
+            self.abkuehlphase.beginnen(jetzt, t, self.raum_wert)
+            return
+        messung = self.abkuehlphase.messen(jetzt, t, self.raum_wert)
+        if messung is None:
+            return
+        rate, k = messung
+        self.abkuehlrate = lernen(self.abkuehlrate, rate)
+        if k is not None:
+            self.abkuehl_k = lernen(self.abkuehl_k, k)
+        self.abkuehl_messungen += 1
+        self.st.speichern_spaeter()
+
+    def minimum_erreicht_um(self) -> datetime | None:
+        """Wann das Wasser von selbst die Mindesttemperatur erreicht (Heizstab springt an)."""
+        if self.ausfall or self.st.ist_an(self.heizstab):
+            return None
+        stunden = stunden_bis_abgekuehlt(
+            self.lage.heizen, self.grenzen.t_min, self.raum_wert, self.abkuehl_k, self.abkuehlrate
+        )
+        if stunden is None or stunden > 24 * 7:
+            return None
+        return self.st.utc() + timedelta(hours=stunden)
+
+    def abkuehl_attribute(self) -> dict[str, Any]:
+        """Kennwerte der Abkühlung."""
+        return {
+            "k_pro_stunde": self.abkuehl_k,
+            "messungen": self.abkuehl_messungen,
+            "raumtemperatur": self.raum_wert,
+            "messung_laeuft": self.abkuehlphase.aktiv,
+        }
 
     def _gesperrt(self, aus_um: datetime | None, jetzt: datetime) -> bool:
         return aus_um is not None and jetzt - aus_um < self.sperrzeit

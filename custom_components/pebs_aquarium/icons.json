@@ -25,6 +25,15 @@
       "aufheizrate": {
         "default": "mdi:chart-line-variant"
       },
+      "abkuehlrate": {
+        "default": "mdi:thermometer-minus"
+      },
+      "minimum_erreicht": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "kuehlrate": {
+        "default": "mdi:snowflake-thermometer"
+      },
       "strompreis_aktuell": {
         "default": "mdi:currency-eur"
       },
@@ -36,6 +45,18 @@
       },
       "filterreinigung_in_tagen": {
         "default": "mdi:calendar-range"
+      },
+      "wasserwechsel_letzter": {
+        "default": "mdi:water-sync"
+      },
+      "wasserwechsel_tage_seit": {
+        "default": "mdi:calendar-range"
+      },
+      "wasserwechsel_30_tage": {
+        "default": "mdi:water-percent"
+      },
+      "wasserwechsel_naechster": {
+        "default": "mdi:calendar-clock"
       },
       "licht_plan": {
         "default": "mdi:calendar-clock"
@@ -428,6 +449,9 @@
           "ein": "mdi:power-plug",
           "aus": "mdi:power-plug-off"
         }
+      },
+      "wasserwechsel_eintrag": {
+        "default": "mdi:format-list-bulleted"
       }
     },
     "number": {
@@ -456,6 +480,12 @@
         "default": "mdi:calendar-sync"
       },
       "filter_intervall_monate": {
+        "default": "mdi:calendar-sync"
+      },
+      "wasserwechsel_prozent": {
+        "default": "mdi:water-percent"
+      },
+      "wasserwechsel_intervall": {
         "default": "mdi:calendar-sync"
       },
       "licht_helligkeit": {
@@ -537,6 +567,12 @@
       "filter_gereinigt": {
         "default": "mdi:check-circle-outline"
       },
+      "wasserwechsel_speichern": {
+        "default": "mdi:content-save-outline"
+      },
+      "wasserwechsel_loeschen": {
+        "default": "mdi:delete-outline"
+      },
       "nachfuellen_jetzt": {
         "default": "mdi:water-plus"
       },
@@ -559,6 +595,9 @@
       },
       "filtermatte_gereinigt": {
         "default": "mdi:calendar-check"
+      },
+      "wasserwechsel_datum": {
+        "default": "mdi:calendar-edit"
       }
     },
     "time": {

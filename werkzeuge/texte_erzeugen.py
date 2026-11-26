@@ -79,10 +79,17 @@ SENSOREN: dict[str, tuple[str, str, str, dict[str, tuple[str, str, str]] | None]
     "status": ("Status", "Status", "mdi:fishbowl-outline", STATUS),
     "aufheizprognose": ("Zieltemperatur erreicht ca.", "Target temperature reached approx.", "mdi:timer-outline", None),
     "aufheizrate": ("Aufheizrate", "Heating rate", "mdi:chart-line-variant", None),
+    "abkuehlrate": ("Abkühlrate", "Cooling-down rate", "mdi:thermometer-minus", None),
+    "minimum_erreicht": ("Mindesttemperatur erreicht ca.", "Minimum temperature reached approx.", "mdi:thermometer-chevron-down", None),
+    "kuehlrate": ("Kühlrate", "Cooling rate", "mdi:snowflake-thermometer", None),
     "strompreis_aktuell": ("Strompreis aktuell", "Current electricity price", "mdi:currency-eur", None),
     "filterreinigung": ("Filterreinigung", "Filter cleaning", "mdi:air-filter", None),
     "filterreinigung_naechste": ("Nächste Filterreinigung", "Next filter cleaning", "mdi:calendar-clock", None),
     "filterreinigung_in_tagen": ("Filterreinigung in Tagen", "Filter cleaning in days", "mdi:calendar-range", None),
+    "wasserwechsel_letzter": ("Letzter Wasserwechsel", "Last water change", "mdi:water-sync", None),
+    "wasserwechsel_tage_seit": ("Tage seit Wasserwechsel", "Days since water change", "mdi:calendar-range", None),
+    "wasserwechsel_30_tage": ("Wasserwechsel letzte 30 Tage", "Water change last 30 days", "mdi:water-percent", None),
+    "wasserwechsel_naechster": ("Nächster Wasserwechsel", "Next water change", "mdi:calendar-clock", None),
     "licht_plan": ("Lichtplan heute", "Light schedule today", "mdi:calendar-clock", None),
     "licht_helligkeit_soll": ("Helligkeit Soll", "Target brightness", "mdi:brightness-6", None),
     "co2_plan": ("CO2-Plan heute", "CO2 schedule today", "mdi:calendar-clock", None),
@@ -136,6 +143,10 @@ AUSWAHL = {
     "heizstab_modus": ("Heizstab Modus", "Heater mode"),
     "kuehlung_modus": ("Kühlung Modus", "Cooling mode"),
 }
+#: Auswahlen ohne feste Zustände (Optionen kommen aus den Daten)
+AUSWAHL_FREI = {
+    "wasserwechsel_eintrag": ("Wasserwechsel bearbeiten", "Edit water change", "mdi:format-list-bulleted"),
+}
 
 ZAHLEN = {
     "mindesttemperatur": ("Mindesttemperatur", "Minimum temperature", "mdi:thermometer-chevron-down"),
@@ -147,6 +158,8 @@ ZAHLEN = {
     "futterpause_dauer": ("Fütterungspause Dauer", "Feeding pause duration", "mdi:timer-cog-outline"),
     "filter_intervall": ("Filter Reinigungsintervall", "Filter cleaning interval", "mdi:calendar-sync"),
     "filter_intervall_monate": ("Filter Reinigungsintervall (Monate)", "Filter cleaning interval (months)", "mdi:calendar-sync"),
+    "wasserwechsel_prozent": ("Wasserwechsel Menge", "Water change amount", "mdi:water-percent"),
+    "wasserwechsel_intervall": ("Wasserwechsel Erinnerung alle", "Water change reminder every", "mdi:calendar-sync"),
     "licht_helligkeit": ("Helligkeit", "Brightness", "mdi:brightness-6"),
     "licht_sonnenaufgang": ("Sonnenaufgang Dauer", "Sunrise duration", "mdi:weather-sunset-up"),
     "licht_sonnenuntergang": ("Sonnenuntergang Dauer", "Sunset duration", "mdi:weather-sunset-down"),
@@ -170,6 +183,8 @@ SCHALTER = {
 
 TASTEN = {
     "filter_gereinigt": ("Filter gereinigt", "Filter cleaned", "mdi:check-circle-outline"),
+    "wasserwechsel_speichern": ("Wasserwechsel speichern", "Save water change", "mdi:content-save-outline"),
+    "wasserwechsel_loeschen": ("Wasserwechsel löschen", "Delete water change", "mdi:delete-outline"),
     "nachfuellen_jetzt": ("Jetzt nachfüllen", "Top off now", "mdi:water-plus"),
     "nachfuellen_entsperren": ("Nachfüllautomatik entsperren", "Unlock top-off", "mdi:lock-open-variant-outline"),
     "nachfuellen_vorrat_aufgefuellt": ("Nachfüllvorrat aufgefüllt", "Reservoir refilled", "mdi:cup-water"),
@@ -180,6 +195,7 @@ TASTEN = {
 DATEN = {
     "filter_zuletzt_gereinigt": ("Filter zuletzt gereinigt", "Filter last cleaned", "mdi:calendar-check"),
     "filtermatte_gereinigt": ("Filtermatte {nummer} zuletzt gereinigt", "Filter mat {nummer} last cleaned", "mdi:calendar-check"),
+    "wasserwechsel_datum": ("Wasserwechsel Datum", "Water change date", "mdi:calendar-edit"),
 }
 
 ZEITEN = {
@@ -369,6 +385,7 @@ AUSNAHMEN = {
     "leck_noch_nass": ("Leckmelder melden noch Wasser: {sensoren}.", "Leak sensors still report water: {sensoren}."),
     "leck_aktiv": ("Bitte zuerst den Leckalarm quittieren.", "Please acknowledge the leak alarm first."),
     "nf_gesperrt": ("Die Nachfüllautomatik ist gesperrt – erst prüfen und entsperren.", "The top-off is locked – check and unlock it first."),
+    "ww_nichts_gewaehlt": ("Bitte zuerst oben einen Wasserwechsel aus der Liste wählen.", "Please select a water change from the list first."),
 }
 
 SELEKTOREN = {
@@ -476,6 +493,8 @@ def _entitaeten(sprache: int) -> dict[str, Any]:
             "name": de if sprache == 0 else en,
             "state": {m: werte[sprache] for m, werte in MODUS.items()},
         }
+    for key, (de, en, _sym) in AUSWAHL_FREI.items():
+        entitaet["select"][key] = {"name": de if sprache == 0 else en}
     for key, (de, en, _sym) in ZAHLEN.items():
         entitaet["number"][key] = {"name": de if sprache == 0 else en}
     for key, (de, en, _a, _b) in SCHALTER.items():
@@ -540,6 +559,8 @@ def symbole() -> dict[str, Any]:
             "default": "mdi:robot-outline",
             "state": {m: werte[2] for m, werte in MODUS.items()},
         }
+    for key, (_de, _en, sym) in AUSWAHL_FREI.items():
+        entitaet["select"][key] = {"default": sym}
     for key, (_de, _en, sym) in ZAHLEN.items():
         entitaet["number"][key] = {"default": sym}
     for key, (_de, _en, an, aus) in SCHALTER.items():

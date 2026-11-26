@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
+import pytest
+
 import conftest  # noqa: F401 – Attrappen laden
 
 from custom_components.pebs_aquarium.energie import Differenz, Integrator, Zaehlwerk, periodenbeginn
@@ -30,6 +32,7 @@ from custom_components.pebs_aquarium.nachfuellen import (
 )
 from custom_components.pebs_aquarium.pflege import Tagesverlauf, faelligkeit_text, reichweite_tage
 from custom_components.pebs_aquarium.temperatur import (
+    Abkuehlphase,
     Eingabe,
     Grenzen,
     Grund,
@@ -44,6 +47,7 @@ from custom_components.pebs_aquarium.temperatur import (
     entscheiden,
     grenzen_gueltig,
     kombinieren,
+    stunden_bis_abgekuehlt,
     theoretische_rate,
 )
 from custom_components.pebs_aquarium.zeitplan import (
@@ -458,3 +462,23 @@ def test_diagnose() -> None:
     assert diagnose_saetze(DiagnoseDaten(fehlt=True))[0].startswith("Entität existiert nicht")
     assert diagnose_saetze(DiagnoseDaten()) == ["Keine Ursache erkennbar."]
     assert dauer_text(45) == "45 s" and dauer_text(600) == "10 min" and dauer_text(7500) == "2 h 5 min"
+
+
+def test_abkuehlphase_misst_rate_und_kennwert() -> None:
+    start = datetime(2026, 11, 26, 23, 0, tzinfo=ZEITZONE)
+    phase = Abkuehlphase()
+    phase.beginnen(start, 24.3, 22.0)
+    assert phase.messen(start + timedelta(minutes=40), 24.0, 22.0) is None  # noch keine Stunde
+    rate, k = phase.messen(start + timedelta(hours=2), 24.0, 22.0)  # type: ignore[misc]
+    assert rate == pytest.approx(0.15) and k == pytest.approx(0.15 / 2.15)
+    # Neues Fenster ab hier; wird es wärmer, beginnt es neu
+    assert phase.messen(start + timedelta(hours=3), 24.2, 22.0) is None
+    assert phase.t_start == 24.2
+
+
+def test_zeit_bis_mindesttemperatur() -> None:
+    # Newton: 24 °C, Raum 22 °C, Ziel 23 °C, k = 0,1/h → ln(2/1)/0,1 ≈ 6,9 h
+    assert stunden_bis_abgekuehlt(24.0, 23.0, 22.0, 0.1, None) == pytest.approx(6.93, abs=0.01)
+    assert stunden_bis_abgekuehlt(24.0, 23.0, 23.5, 0.1, None) is None  # Raum wärmer als Ziel
+    assert stunden_bis_abgekuehlt(24.0, 23.0, None, None, 0.25) == pytest.approx(4.0)
+    assert stunden_bis_abgekuehlt(22.9, 23.0, 22.0, 0.1, None) == 0.0

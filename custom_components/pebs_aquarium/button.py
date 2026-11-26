@@ -36,6 +36,16 @@ def _feste() -> list[AquariumTasteBeschreibung]:
             druecken=lambda st: st.pumpe.async_filter_gereinigt(),
         ),
         AquariumTasteBeschreibung(
+            key="wasserwechsel_speichern",
+            gruppe="wasserwechsel",
+            druecken=lambda st: st.wasserwechsel.async_speichern(),
+        ),
+        AquariumTasteBeschreibung(
+            key="wasserwechsel_loeschen",
+            gruppe="wasserwechsel",
+            druecken=lambda st: st.wasserwechsel.async_loeschen(),
+        ),
+        AquariumTasteBeschreibung(
             key="nachfuellen_jetzt",
             gruppe="nachfuellen",
             druecken=lambda st: st.nachfuellen.async_jetzt_nachfuellen(),

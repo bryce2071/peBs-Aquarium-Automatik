@@ -735,3 +735,62 @@ async def test_heizt_kuehlt_zeigen_an_aus() -> None:
     await einrichten(hass)
     for eid in ("binary_sensor.aquarium_heizstab_laeuft", "binary_sensor.aquarium_kuehlung_laeuft"):
         assert entitaet(hass, eid).entity_description.device_class is None
+
+
+async def test_wasserwechsel_liste_mit_formular() -> None:
+    hass = aquarium(25.0)
+    await einrichten(hass, {**GRUND_OPTIONEN, "liter": 800})
+    auswahl = entitaet(hass, "select.aquarium_wasserwechsel_eintrag")
+    assert auswahl.current_option == "Neuer Wasserwechsel"
+    # Neuer Eintrag: Datum und Prozent ins Formular, dann speichern
+    await entitaet(hass, "date.aquarium_wasserwechsel_datum").async_set_value(date(2026, 11, 20))
+    await entitaet(hass, "number.aquarium_wasserwechsel_prozent").async_set_native_value(35)
+    await entitaet(hass, "button.aquarium_wasserwechsel_speichern").async_press()
+    await entitaet(hass, "number.aquarium_wasserwechsel_prozent").async_set_native_value(25)
+    await entitaet(hass, "button.aquarium_wasserwechsel_speichern").async_press()  # heute
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == date(2026, 11, 26)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_30_tage") == 60
+    attribute = entitaet(hass, "sensor.aquarium_wasserwechsel_letzter").extra_state_attributes
+    assert attribute["liter"] == 200 and [e["prozent"] for e in attribute["eintraege"]] == [25, 35]
+    assert auswahl.options == ["Neuer Wasserwechsel", "26.11.2026 – 25 %", "20.11.2026 – 35 %"]
+    # Ändern: Eintrag wählen → Formular zeigt seine Werte
+    await auswahl.async_select_option("20.11.2026 – 35 %")
+    assert zustand(hass, "date.aquarium_wasserwechsel_datum") == date(2026, 11, 20)
+    assert zustand(hass, "number.aquarium_wasserwechsel_prozent") == 35
+    await entitaet(hass, "number.aquarium_wasserwechsel_prozent").async_set_native_value(40)
+    await entitaet(hass, "button.aquarium_wasserwechsel_speichern").async_press()
+    assert auswahl.options[2] == "20.11.2026 – 40 %"
+    assert auswahl.current_option == "Neuer Wasserwechsel"
+    # Löschen nur mit Auswahl
+    with pytest.raises(ha_attrappe.ServiceValidationError):
+        await entitaet(hass, "button.aquarium_wasserwechsel_loeschen").async_press()
+    await auswahl.async_select_option("26.11.2026 – 25 %")
+    await entitaet(hass, "button.aquarium_wasserwechsel_loeschen").async_press()
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == date(2026, 11, 20)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_tage_seit") == 6
+    # Erinnerung, wenn ein Intervall gesetzt ist
+    await entitaet(hass, "number.aquarium_wasserwechsel_intervall").async_set_native_value(7)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_naechster") == date(2026, 11, 27)
+    ha_attrappe.UHR.stellen(ortszeit(27, 18, 0, 30))
+    hass.minute()
+    await laufen_lassen()
+    assert any("Wasserwechsel ist heute fällig" in m for m in meldungen(hass))
+
+
+
+async def test_abkuehlrate_lernen_und_prognose() -> None:
+    hass = aquarium(24.6)
+    await einrichten(hass, {**GRUND_OPTIONEN, "raumtemperatur": RAUM})  # Raum 21 °C
+    # Heizstab und Kühlung aus: Ruhephase; nach 2 h 0,3 K kälter
+    await warten(hass, minutes=30)
+    await setzen(hass, TEMP, 24.5)
+    await warten(hass, minutes=60)
+    await setzen(hass, TEMP, 24.3)
+    await warten(hass, minutes=40)
+    await setzen(hass, TEMP, 24.2)
+    rate = zustand(hass, "sensor.aquarium_abkuehlrate")
+    assert rate is not None and 0.1 < rate < 0.3
+    attribute = entitaet(hass, "sensor.aquarium_abkuehlrate").extra_state_attributes
+    assert attribute["messungen"] >= 1 and attribute["k_pro_stunde"] > 0
+    # Prognose, wann die Mindesttemperatur (24,0 °C) erreicht ist
+    assert zustand(hass, "sensor.aquarium_minimum_erreicht") is not None
