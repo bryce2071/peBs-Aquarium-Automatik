@@ -31,6 +31,7 @@ class ErreichbarkeitsBaustein(Baustein):
         )
         self.rollen: dict[str, str] = {}
         self._schon_gemeldet: set[str] = set()
+        self._sammel: dict[str, dict[str, Any]] = {}
 
     # ------------------------------------------------------------------ Baustein
 
@@ -53,6 +54,7 @@ class ErreichbarkeitsBaustein(Baustein):
         self.waechter.vergessen(set(self.rollen))
         for eid in self.rollen:
             self._pruefen(eid, jetzt)
+        self._ausgeben()
         self.st.aktualisieren("erreichbarkeit")
 
     def geaendert(self, entity_id: str, neu: State | None, alt: State | None, jetzt: datetime) -> None:
@@ -67,6 +69,7 @@ class ErreichbarkeitsBaustein(Baustein):
             return
         for eid in self.rollen:
             self._pruefen(eid, jetzt)
+        self._ausgeben()
         self.st.aktualisieren("erreichbarkeit")
 
     # ------------------------------------------------------------------ Prüfen
@@ -88,6 +91,27 @@ class ErreichbarkeitsBaustein(Baustein):
         name = self.st.name(entity_id)
         return rolle if name in (entity_id, rolle) else f"{rolle} ({name})"
 
+    def _gruppe(self, entity_id: str) -> tuple[str, str]:
+        """Meldungen je Gerät bündeln: Schlüssel und Name (Gerät oder Entität)."""
+        hass = self.st.hass
+        eintrag = er.async_get(hass).async_get(entity_id)
+        if eintrag is not None and eintrag.device_id:
+            geraet = dr.async_get(hass).async_get(eintrag.device_id)
+            if geraet is not None:
+                return eintrag.device_id, str(geraet.name_by_user or geraet.name or entity_id)
+        return entity_id, self.anzeigename(entity_id)
+
+    def _sammeln(self, art: str, entity_id: str, dauer_s: float | None = None, melden: bool = True) -> None:
+        schluessel, name = self._gruppe(entity_id)
+        gruppe = self._sammel.setdefault(
+            schluessel, {"name": name, "beginn": [], "melden": [], "ende": [], "dauer": 0.0, "wieder_melden": False}
+        )
+        gruppe[art].append(entity_id)
+        if dauer_s is not None:
+            gruppe["dauer"] = max(gruppe["dauer"], dauer_s)
+        if art == "ende" and melden:
+            gruppe["wieder_melden"] = True
+
     def _pruefen(self, entity_id: str, jetzt: datetime) -> None:
         st = self.st
         zustand = st.zustand(entity_id)
@@ -97,37 +121,60 @@ class ErreichbarkeitsBaustein(Baustein):
             seit = st.bereit_seit
         heute = st.lokal(jetzt).date().isoformat()
         ergebnis = self.waechter.pruefen(entity_id, verfuegbar, seit, jetzt, heute)
-        name = self.anzeigename(entity_id)
         if ergebnis.beginn:
-            diagnose = self.diagnose(entity_id)
-            self.waechter.eintraege[entity_id].diagnose = diagnose
-            st.ereignis(
-                st.t("ausfall_log", name=name, entity_id=entity_id, diagnose=diagnose),
-                stufe=logging.WARNING, schluessel="letzter_ausfall",
-            )
+            self.waechter.eintraege[entity_id].diagnose = self.diagnose(entity_id)
+            self._sammeln("beginn", entity_id)
+            st.speichern_spaeter()
         if ergebnis.melden:
-            eintrag = self.waechter.eintraege[entity_id]
-            diagnose = self.diagnose(entity_id)
-            eintrag.diagnose = diagnose
+            self.waechter.eintraege[entity_id].diagnose = self.diagnose(entity_id)
             if entity_id in self._schon_gemeldet:
                 _LOGGER_DEBUG(entity_id)
             else:
-                st.melden(
-                    st.t("erreichbar_titel", name=name),
-                    st.t("erreichbar", dauer=dauer_text(ergebnis.dauer_s, st.sprache), diagnose=diagnose),
-                )
+                self._sammeln("melden", entity_id, ergebnis.dauer_s)
         if ergebnis.ende:
-            dauer = dauer_text(ergebnis.dauer_s, st.sprache)
-            st.ereignis(
-                st.t("wieder_log", name=name, entity_id=entity_id, dauer=dauer),
-                schluessel="letzter_ausfall",
+            self._sammeln(
+                "ende", entity_id, ergebnis.dauer_s,
+                melden=ergebnis.war_gemeldet and entity_id not in self._schon_gemeldet,
             )
-            if ergebnis.war_gemeldet and entity_id not in self._schon_gemeldet:
-                st.melden(st.t("wieder_erreichbar_titel", name=name), st.t("wieder_erreichbar", dauer=dauer))
             self._schon_gemeldet.discard(entity_id)
             st.speichern_spaeter()
-        elif ergebnis.beginn:
-            st.speichern_spaeter()
+
+    def _ausgeben(self) -> None:
+        """Gesammelte Ereignisse ausgeben – je Gerät eine Meldung statt einer je Entität."""
+        st = self.st
+        for gruppe in self._sammel.values():
+            name = gruppe["name"]
+            dauer = dauer_text(gruppe["dauer"], st.sprache)
+            if beginn := gruppe["beginn"]:
+                diagnose = self.waechter.eintraege[beginn[0]].diagnose or ""
+                if len(beginn) == 1:
+                    text = st.t("ausfall_log", name=self.anzeigename(beginn[0]), entity_id=beginn[0], diagnose=diagnose)
+                else:
+                    text = st.t("ausfall_log_gruppe", geraet=name, liste=self._liste(beginn), diagnose=diagnose)
+                st.ereignis(text, stufe=logging.WARNING, schluessel="letzter_ausfall")
+            if melden := gruppe["melden"]:
+                diagnose = self.waechter.eintraege[melden[0]].diagnose or ""
+                if len(melden) == 1:
+                    titel = st.t("erreichbar_titel", name=self.anzeigename(melden[0]))
+                    text = st.t("erreichbar", dauer=dauer, diagnose=diagnose)
+                else:
+                    titel = st.t("erreichbar_titel", name=name)
+                    text = st.t("erreichbar_gruppe", dauer=dauer, liste=self._liste(melden), diagnose=diagnose)
+                st.melden(titel, text)
+            if ende := gruppe["ende"]:
+                if len(ende) == 1:
+                    titel_name = self.anzeigename(ende[0])
+                    text = st.t("wieder_log", name=titel_name, entity_id=ende[0], dauer=dauer)
+                else:
+                    titel_name = name
+                    text = st.t("wieder_log_gruppe", geraet=name, liste=self._liste(ende), dauer=dauer)
+                st.ereignis(text, schluessel="letzter_ausfall")
+                if gruppe["wieder_melden"]:
+                    st.melden(st.t("wieder_erreichbar_titel", name=titel_name), st.t("wieder_erreichbar", dauer=dauer))
+        self._sammel.clear()
+
+    def _liste(self, entity_ids: list[str]) -> str:
+        return ", ".join(self.anzeigename(eid) for eid in entity_ids)
 
     def ausfall_gemeldet(self, entity_id: str | None) -> None:
         """Ein anderer Baustein hat diesen Ausfall schon gemeldet (keine Doppelmeldung)."""

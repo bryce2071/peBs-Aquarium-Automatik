@@ -15,7 +15,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory
 
-from .const import GERAETE, GESAMT, PERIODEN, VERBRAUCHER
+from .const import GERAETE, PERIODEN, VERBRAUCHER
 from .energie import periodenbeginn
 from .entity import AquariumEntitaet
 from .hilfen import runden
@@ -138,7 +138,7 @@ def _energie() -> list[AquariumSensorBeschreibung]:
                 suggested_display_precision=1,
                 gruppe="energie",
                 wert=lambda st, v=v: st.energie.leistung(v),
-                attribute=(lambda st, v=v: {"erfassung": st.energie.art(v)}) if v != GESAMT else None,
+                attribute=lambda st, v=v: {"erfassung": st.energie.art(v)},
                 vorhanden=_energie_vorhanden(v),
             )
         )

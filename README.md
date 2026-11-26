@@ -21,6 +21,7 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 **Strom und Kosten**
 - Je Gerät (Heizstab, Kühlung, Beleuchtung, Filterpumpe, CO2) ein Energiezähler (kWh) oder Leistungssensor (W) – oder ohne Zähler Nennleistung × Einschaltdauer.
 - Energie und Kosten je **Stunde, Tag, Monat, Jahr** und gesamt, je Gerät und als Summe; Laufzeit heute.
+- Optional ein **Zähler für das ganze Aquarium** (z. B. die Messsteckdose, an der alles hängt): Dann ist „Gesamt“ die echte Messung statt der Summe der Geräte.
 - Strompreis fest (im Dashboard) oder aus einer Entität (€/kWh oder ct/kWh) – bei der Einrichtung wird der Preis aus dem Energie-Dashboard vorgeschlagen.
 
 **Licht und CO2**
@@ -39,7 +40,7 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 - **Leckagemelder**: sofortige Benachrichtigung, Nachfüllautomatik gesperrt, gewählte Geräte aus – bis zum Quittieren.
 
 **Erreichbarkeit**
-- Alle beteiligten Geräte werden überwacht. Bei einem Ausfall gibt es einen **Protokolleintrag mit Diagnose** (z. B. „Gerät komplett offline“, „Integration Tuya nicht geladen“, „Bluetooth-Proxy sieht das Gerät nicht“, letzte Signalstärke, Batterie) und nach **5 Minuten** (einstellbar) eine Benachrichtigung – und eine, wenn es wieder geht.
+- Alle beteiligten Geräte werden überwacht. Bei einem Ausfall gibt es einen **Protokolleintrag mit Diagnose** (z. B. „Gerät komplett offline“, „Integration Tuya nicht geladen“, „Bluetooth-Proxy sieht das Gerät nicht“, letzte Signalstärke, Batterie) und nach **5 Minuten** (einstellbar) eine Benachrichtigung – und eine, wenn es wieder geht. Fallen mehrere Entitäten desselben Geräts gleichzeitig aus (z. B. Schalter, Drehzahl und Störmelder der Pumpe), kommt **eine gebündelte Meldung je Gerät** statt einer pro Entität.
 - Zähler: Ausfälle heute/gesamt, Ausfalldauer, letzter Ausfall mit Dauer, Tabelle je Gerät.
 
 ## Installation

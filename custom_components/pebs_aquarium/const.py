@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.1.0"
+VERSION: Final = "1.1.1"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -111,6 +111,7 @@ CONF_ERREICHBAR_MELDEN: Final = "erreichbar_melden_nach"
 
 # Strompreis und Benachrichtigung
 CONF_STROMPREIS_ENTITAET: Final = "strompreis_entitaet"
+CONF_GESAMT_ZAEHLER: Final = "gesamt_zaehler"
 CONF_BENACHRICHTIGEN: Final = "benachrichtigen"
 CONF_ERINNERUNG_UHRZEIT: Final = "erinnerung_uhrzeit"
 CONF_VORWARNUNG_TAGE: Final = "vorwarnung_tage"
@@ -146,7 +147,8 @@ SEITEN: Final[dict[str, tuple[str, ...]]] = {
         CONF_ALARM_ABSTAND, CONF_ERREICHBAR_MELDEN,
     ),
     "benachrichtigung": (
-        CONF_STROMPREIS_ENTITAET, CONF_BENACHRICHTIGEN, CONF_ERINNERUNG_UHRZEIT, CONF_VORWARNUNG_TAGE,
+        CONF_STROMPREIS_ENTITAET, CONF_GESAMT_ZAEHLER, CONF_BENACHRICHTIGEN, CONF_ERINNERUNG_UHRZEIT,
+        CONF_VORWARNUNG_TAGE,
     ),
 }
 

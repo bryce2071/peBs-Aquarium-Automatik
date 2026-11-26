@@ -260,6 +260,41 @@ async def test_energie_aus_zaehler_leistung_und_schaetzung() -> None:
     assert zustand(hass, "sensor.aquarium_heizstab_energie") == 0.5
 
 
+async def test_gesamtzaehler_zaehlt_echte_messung_statt_summe() -> None:
+    gesamt = "sensor.aqua_gesamt_energie"
+    hass = aquarium(25.0)
+    hass.states.setzen(gesamt, 100.0, {"device_class": "energy", "unit_of_measurement": "kWh"})
+    optionen = {**GRUND_OPTIONEN, "heizstab_zaehler": HEIZ_ZAEHLER, "gesamt_zaehler": gesamt, "strompreis_entitaet": PREIS}
+    entry = await einrichten(hass, optionen)
+    await setzen(hass, HEIZ_ZAEHLER, 10.5)
+    await setzen(hass, gesamt, 102.0)
+    assert zustand(hass, "sensor.aquarium_heizstab_energie_tag") == 0.5
+    assert zustand(hass, "sensor.aquarium_gesamt_energie_tag") == 2.0  # nicht 2,5
+    assert zustand(hass, "sensor.aquarium_gesamt_kosten_tag") == pytest.approx(2.0 * 0.3725, abs=1e-4)
+    assert entitaet(hass, "sensor.aquarium_gesamt_leistung").extra_state_attributes["erfassung"] == "zaehler"
+    # Neustart: Verbrauch dazwischen zählt mit
+    from custom_components import pebs_aquarium
+
+    assert await pebs_aquarium.async_unload_entry(hass, entry)
+    gespeichert = ha_attrappe.Store.daten["pebs_aquarium.eintrag1"]
+    hass2 = aquarium(25.0)
+    hass2.states.setzen(gesamt, 103.0, {"device_class": "energy", "unit_of_measurement": "kWh"})
+    await einrichten(hass2, optionen, gespeichert)
+    assert zustand(hass2, "sensor.aquarium_gesamt_energie") == 3.0
+
+
+async def test_gesamtzaehler_als_leistung() -> None:
+    gesamt = "sensor.aqua_gesamt_leistung"
+    hass = aquarium(25.0)
+    hass.states.setzen(gesamt, 120.0, {"device_class": "power", "unit_of_measurement": "W"})
+    await einrichten(hass, {**GRUND_OPTIONEN, "beleuchtung": LICHT, "beleuchtung_watt": 30, "gesamt_zaehler": gesamt})
+    await setzen(hass, LICHT, "on")
+    await warten(hass, minutes=30)
+    assert zustand(hass, "sensor.aquarium_gesamt_leistung") == 120.0
+    assert zustand(hass, "sensor.aquarium_gesamt_energie_tag") == pytest.approx(0.06, abs=1e-3)
+    assert zustand(hass, "sensor.aquarium_beleuchtung_energie_tag") == pytest.approx(0.015, abs=1e-3)
+
+
 async def test_fester_strompreis_aus_zahl() -> None:
     hass = aquarium(25.0)
     await einrichten(hass, {**GRUND_OPTIONEN, "heizstab_zaehler": HEIZ_ZAEHLER})
@@ -535,6 +570,7 @@ async def test_nicht_erreichbar_mit_diagnose_zaehler_und_meldung(caplog: pytest.
     await warten(hass, minutes=4)
     assert any("Kühlung" in m and "nicht erreichbar" in m and "komplett offline" in m for m in meldungen(hass))
     await setzen(hass, KUEHL, "off")
+    await warten(hass, minutes=1)  # Meldungen werden im Takt gebündelt
     assert any("wieder erreichbar" in m for m in meldungen(hass))
     assert zustand(hass, "sensor.aquarium_ausfaelle_heute") == 1
     assert zustand(hass, "sensor.aquarium_ausfalldauer_heute") == pytest.approx(5.0, abs=0.6)
@@ -542,6 +578,25 @@ async def test_nicht_erreichbar_mit_diagnose_zaehler_und_meldung(caplog: pytest.
     assert letzter["entitaet"] == KUEHL and letzter["laeuft_noch"] is False
     geraete = entitaet(hass, "sensor.aquarium_ausfaelle_heute").extra_state_attributes["geraete"]
     assert {g["entitaet"] for g in geraete} >= {TEMP, HEIZ, KUEHL}
+
+
+async def test_meldungen_je_geraet_gebuendelt() -> None:
+    hass = aquarium(25.0)
+    for eid in (HEIZ, KUEHL):
+        hass.registry_eintraege[eid] = ha_attrappe.RegistryEintrag(eid, device_id="leiste", config_entry_id="sonoff")
+    hass.geraete["leiste"] = ha_attrappe.Geraet("leiste", "S26 Steckdosenleiste")
+    await einrichten(hass)
+    await setzen(hass, HEIZ, "unavailable")
+    await setzen(hass, KUEHL, "unavailable")
+    await warten(hass, minutes=6)
+    nicht_erreichbar = [m for m in meldungen(hass) if "nicht erreichbar" in m]
+    assert len(nicht_erreichbar) == 1
+    assert "S26 Steckdosenleiste" in nicht_erreichbar[0] and "Heizstab" in nicht_erreichbar[0] and "Kühlung" in nicht_erreichbar[0]
+    await setzen(hass, HEIZ, "off")
+    await setzen(hass, KUEHL, "off")
+    await warten(hass, minutes=1)
+    assert len([m for m in meldungen(hass) if "wieder erreichbar" in m]) == 1
+    assert zustand(hass, "sensor.aquarium_ausfaelle_heute") == 2
 
 
 async def test_temperatursensor_ausfall_wird_nicht_doppelt_gemeldet() -> None:

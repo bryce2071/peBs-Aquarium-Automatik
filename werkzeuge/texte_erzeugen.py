@@ -276,6 +276,7 @@ FELDER: dict[str, dict[str, tuple[str, str, str, str]]] = {
     },
     "benachrichtigung": {
         "strompreis_entitaet": ("Strompreis aus Entität", "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard.", "Electricity price from entity", "Optional, e.g. the price from the energy dashboard (€/kWh or ct/kWh). Without an entity the fixed price from the dashboard applies."),
+        "gesamt_zaehler": ("Zähler des ganzen Aquariums", "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.", "Meter of the whole aquarium", "Optional, e.g. the metering plug the whole aquarium is connected to (kWh or W). The “total” consumption and costs then count this meter instead of the sum of the individual devices."),
         "benachrichtigen": ("Benachrichtigen über", "Wer Alarme und Erinnerungen bekommt.", "Notify via", "Who receives alarms and reminders."),
         "erinnerung_uhrzeit": ("Uhrzeit für Erinnerungen", "Zu dieser Uhrzeit kommen Erinnerungen zur Filterreinigung.", "Time for reminders", "Filter cleaning reminders are sent at this time."),
         "vorwarnung_tage": ("Filter: Vorwarnung Tage vorher", "0 = nur am Fälligkeitstag.", "Filter: early warning days before", "0 = only on the due date."),

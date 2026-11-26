@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import State
 
 from .const import (
+    CONF_GESAMT_ZAEHLER,
     CONF_STROMPREIS_ENTITAET,
     E_STROMPREIS,
     GERAETE,
@@ -80,16 +81,29 @@ class EnergieBaustein(Baustein):
             if v.aktiv:
                 self.verbraucher[geraet] = v
         self.gesamt = Zaehlwerk()
+        # Optional ein Zähler für das ganze Aquarium: dann zählt „gesamt“ diesen
+        # Zähler (echte Messung) statt der Summe der einzelnen Geräte.
+        gesamt_zaehler = o.get(CONF_GESAMT_ZAEHLER) or None
+        self.gesamt_quelle: Verbraucher | None = (
+            Verbraucher(GESAMT, None, gesamt_zaehler, 0.0, zaehlwerk=self.gesamt) if gesamt_zaehler else None
+        )
 
     @property
     def vorhanden(self) -> bool:
         """Wird überhaupt etwas gezählt?"""
-        return bool(self.verbraucher)
+        return bool(self.verbraucher) or self.gesamt_quelle is not None
+
+    def _alle(self) -> list[Verbraucher]:
+        """Alle Verbraucher samt Gesamtzähler."""
+        alle = list(self.verbraucher.values())
+        if self.gesamt_quelle is not None:
+            alle.append(self.gesamt_quelle)
+        return alle
 
     def zaehlwerk(self, schluessel: str) -> Zaehlwerk | None:
         """Zählwerk eines Verbrauchers oder „gesamt“."""
         if schluessel == GESAMT:
-            return self.gesamt if self.verbraucher else None
+            return self.gesamt if self.vorhanden else None
         v = self.verbraucher.get(schluessel)
         return v.zaehlwerk if v else None
 
@@ -98,7 +112,7 @@ class EnergieBaustein(Baustein):
     def entitaeten(self) -> dict[str, str]:
         """Zähler, Steckdosen und Strompreis."""
         ergebnis: dict[str, str] = {}
-        for v in self.verbraucher.values():
+        for v in self._alle():
             if v.zaehler:
                 ergebnis[v.zaehler] = f"zaehler:{v.schluessel}"
             if v.steckdose:
@@ -117,6 +131,12 @@ class EnergieBaustein(Baustein):
             letzter = werte.get("letzter_zaehlerstand")
             v.differenz.letzter = float(letzter) if isinstance(letzter, (int, float)) else None
         self.gesamt = Zaehlwerk.aus_dict(daten.get("gesamt"))
+        if self.gesamt_quelle is not None:
+            self.gesamt_quelle.zaehlwerk = self.gesamt
+            letzter = daten.get("gesamt_letzter_zaehlerstand")
+            # Nur übernehmen, wenn es derselbe Zähler ist – sonst neu anfangen.
+            if daten.get("gesamt_zaehler") == self.gesamt_quelle.zaehler and isinstance(letzter, (int, float)):
+                self.gesamt_quelle.differenz.letzter = float(letzter)
 
     def speichern(self) -> dict[str, Any]:
         """Zählerstände."""
@@ -129,11 +149,13 @@ class EnergieBaustein(Baustein):
                 for schluessel, v in self.verbraucher.items()
             },
             "gesamt": self.gesamt.als_dict(),
+            "gesamt_zaehler": self.gesamt_quelle.zaehler if self.gesamt_quelle else None,
+            "gesamt_letzter_zaehlerstand": self.gesamt_quelle.differenz.letzter if self.gesamt_quelle else None,
         }
 
     def starten(self, jetzt: datetime) -> None:
         """Integratoren und Laufzeit ab jetzt."""
-        for v in self.verbraucher.values():
+        for v in self._alle():
             v.an = bool(self.st.ist_an(v.steckdose))
             v.laufzeit_stand = jetzt
             v.integrator.setzen(self._leistung_jetzt(v), jetzt)
@@ -148,7 +170,7 @@ class EnergieBaustein(Baustein):
         if not self.st.bereit:
             return
         geaendert = False
-        for v in self.verbraucher.values():
+        for v in self._alle():
             if entity_id == v.zaehler:
                 art = zaehlerart(neu)
                 if art == "energie" and neu is not None:
@@ -175,7 +197,7 @@ class EnergieBaustein(Baustein):
         if not self.st.bereit:
             return
         lokal = self.st.lokal(jetzt)
-        for v in self.verbraucher.values():
+        for v in self._alle():
             if self._art(v) in ("leistung", "schaetzung"):
                 self._buchen(v, v.integrator.setzen(self._leistung_jetzt(v), jetzt), jetzt)
             self._laufzeit(v, jetzt)
@@ -194,7 +216,11 @@ class EnergieBaustein(Baustein):
         return None
 
     def art(self, schluessel: str) -> str | None:
-        """Erfassungsart eines Verbrauchers (zaehler, leistung, schaetzung)."""
+        """Erfassungsart eines Verbrauchers (zaehler, leistung, schaetzung; gesamt auch summe)."""
+        if schluessel == GESAMT:
+            if self.gesamt_quelle is not None:
+                return self._art(self.gesamt_quelle)
+            return "summe" if self.verbraucher else None
         v = self.verbraucher.get(schluessel)
         return self._art(v) if v else None
 
@@ -212,6 +238,9 @@ class EnergieBaustein(Baustein):
     def leistung(self, schluessel: str) -> float | None:
         """Aktuelle Leistung in W (bei reinen kWh-Zählern unbekannt)."""
         if schluessel == GESAMT:
+            if self.gesamt_quelle is not None:
+                wert = self._leistung_jetzt(self.gesamt_quelle)
+                return None if wert is None else round(wert, 1)
             werte = [self._leistung_jetzt(v) for v in self.verbraucher.values()]
             bekannte = [w for w in werte if w is not None]
             return round(sum(bekannte), 1) if bekannte else None
@@ -232,7 +261,8 @@ class EnergieBaustein(Baustein):
         lokal = self.st.lokal(jetzt)
         preis = self.preis()
         v.zaehlwerk.buchen(kwh, preis, lokal)
-        self.gesamt.buchen(kwh, preis, lokal)
+        if self.gesamt_quelle is None:
+            self.gesamt.buchen(kwh, preis, lokal)
 
     def preis(self) -> float | None:
         """Strompreis in €/kWh: aus der gewählten Entität, sonst der feste Preis."""

@@ -257,12 +257,14 @@
         "title": "Electricity price and notifications",
         "data": {
           "strompreis_entitaet": "Electricity price from entity",
+          "gesamt_zaehler": "Meter of the whole aquarium",
           "benachrichtigen": "Notify via",
           "erinnerung_uhrzeit": "Time for reminders",
           "vorwarnung_tage": "Filter: early warning days before"
         },
         "data_description": {
           "strompreis_entitaet": "Optional, e.g. the price from the energy dashboard (€/kWh or ct/kWh). Without an entity the fixed price from the dashboard applies.",
+          "gesamt_zaehler": "Optional, e.g. the metering plug the whole aquarium is connected to (kWh or W). The “total” consumption and costs then count this meter instead of the sum of the individual devices.",
           "benachrichtigen": "Who receives alarms and reminders.",
           "erinnerung_uhrzeit": "Filter cleaning reminders are sent at this time.",
           "vorwarnung_tage": "0 = only on the due date."
@@ -549,12 +551,14 @@
         "title": "Electricity price and notifications",
         "data": {
           "strompreis_entitaet": "Electricity price from entity",
+          "gesamt_zaehler": "Meter of the whole aquarium",
           "benachrichtigen": "Notify via",
           "erinnerung_uhrzeit": "Time for reminders",
           "vorwarnung_tage": "Filter: early warning days before"
         },
         "data_description": {
           "strompreis_entitaet": "Optional, e.g. the price from the energy dashboard (€/kWh or ct/kWh). Without an entity the fixed price from the dashboard applies.",
+          "gesamt_zaehler": "Optional, e.g. the metering plug the whole aquarium is connected to (kWh or W). The “total” consumption and costs then count this meter instead of the sum of the individual devices.",
           "benachrichtigen": "Who receives alarms and reminders.",
           "erinnerung_uhrzeit": "Filter cleaning reminders are sent at this time.",
           "vorwarnung_tage": "0 = only on the due date."

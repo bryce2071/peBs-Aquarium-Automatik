@@ -257,12 +257,14 @@
         "title": "Strompreis und Benachrichtigung",
         "data": {
           "strompreis_entitaet": "Strompreis aus Entität",
+          "gesamt_zaehler": "Zähler des ganzen Aquariums",
           "benachrichtigen": "Benachrichtigen über",
           "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
           "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
         },
         "data_description": {
           "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard.",
+          "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
           "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
           "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zur Filterreinigung.",
           "vorwarnung_tage": "0 = nur am Fälligkeitstag."
@@ -549,12 +551,14 @@
         "title": "Strompreis und Benachrichtigung",
         "data": {
           "strompreis_entitaet": "Strompreis aus Entität",
+          "gesamt_zaehler": "Zähler des ganzen Aquariums",
           "benachrichtigen": "Benachrichtigen über",
           "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
           "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
         },
         "data_description": {
           "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard.",
+          "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
           "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
           "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zur Filterreinigung.",
           "vorwarnung_tage": "0 = nur am Fälligkeitstag."

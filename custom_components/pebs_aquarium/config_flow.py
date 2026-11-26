@@ -57,6 +57,7 @@ from .const import (
     CONF_RAUMTEMPERATUR,
     CONF_SPERRZEIT,
     CONF_STROMPREIS_ENTITAET,
+    CONF_GESAMT_ZAEHLER,
     CONF_TEMPERATUR,
     CONF_TEMPERATUR_2,
     CONF_VERALTET_NACH,
@@ -333,6 +334,7 @@ def schema_benachrichtigung(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Sc
     """Seite Strompreis und Benachrichtigung."""
     felder: dict[vol.Marker, Any] = {
         _optional(w, CONF_STROMPREIS_ENTITAET): _entitaet(["sensor", "input_number", "number"]),
+        _optional(w, CONF_GESAMT_ZAEHLER): _entitaet("sensor", klasse=["energy", "power"]),
     }
     gewaehlt = list(w.get(CONF_BENACHRICHTIGEN) or [])
     if auswahl := _notify_auswahl(hass, gewaehlt):
@@ -418,8 +420,7 @@ def pruefen(
                 fehler[feld] = "schon_verwendet"
 
     zaehler: dict[str, str] = {}
-    for geraet in GERAETE:
-        feld = conf_zaehler(geraet)
+    for feld in (*(conf_zaehler(g) for g in GERAETE), CONF_GESAMT_ZAEHLER):
         eid = neu.get(feld)
         if not eid:
             continue
