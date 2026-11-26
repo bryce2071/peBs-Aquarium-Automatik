@@ -1,0 +1,585 @@
+{
+  "entity": {
+    "sensor": {
+      "wassertemperatur": {
+        "default": "mdi:thermometer-water"
+      },
+      "status": {
+        "default": "mdi:fishbowl-outline",
+        "state": {
+          "sensorstoerung": "mdi:thermometer-alert",
+          "wartung": "mdi:wrench-clock",
+          "leckage": "mdi:water-alert",
+          "pruefung": "mdi:timer-sand",
+          "heizt": "mdi:heating-coil",
+          "kuehlt": "mdi:fan",
+          "wartet": "mdi:timer-lock-outline",
+          "zu_kalt": "mdi:thermometer-low",
+          "zu_warm": "mdi:thermometer-high",
+          "ok": "mdi:check-circle-outline"
+        }
+      },
+      "aufheizprognose": {
+        "default": "mdi:timer-outline"
+      },
+      "aufheizrate": {
+        "default": "mdi:chart-line-variant"
+      },
+      "strompreis_aktuell": {
+        "default": "mdi:currency-eur"
+      },
+      "filterreinigung": {
+        "default": "mdi:air-filter"
+      },
+      "filterreinigung_naechste": {
+        "default": "mdi:calendar-clock"
+      },
+      "filterreinigung_in_tagen": {
+        "default": "mdi:calendar-range"
+      },
+      "licht_plan": {
+        "default": "mdi:calendar-clock"
+      },
+      "licht_helligkeit_soll": {
+        "default": "mdi:brightness-6"
+      },
+      "co2_plan": {
+        "default": "mdi:calendar-clock"
+      },
+      "nachfuellen_status": {
+        "default": "mdi:water-pump",
+        "state": {
+          "aus": "mdi:water-off-outline",
+          "bereit": "mdi:water-check-outline",
+          "wartet": "mdi:timer-sand",
+          "pause": "mdi:pause-circle-outline",
+          "laeuft": "mdi:water-pump",
+          "nachlauf": "mdi:water-pump",
+          "gesperrt": "mdi:water-alert"
+        }
+      },
+      "nachfuellen_heute": {
+        "default": "mdi:water-plus"
+      },
+      "nachfuellen_gesamt": {
+        "default": "mdi:water-plus-outline"
+      },
+      "nachfuellen_laeufe_heute": {
+        "default": "mdi:counter"
+      },
+      "nachfuellen_letzte": {
+        "default": "mdi:history"
+      },
+      "nachfuellen_vorrat": {
+        "default": "mdi:cup-water"
+      },
+      "duenger_rest": {
+        "default": "mdi:bottle-tonic-outline"
+      },
+      "duenger_fuellstand": {
+        "default": "mdi:gauge"
+      },
+      "duenger_heute": {
+        "default": "mdi:eyedropper"
+      },
+      "duenger_gesamt": {
+        "default": "mdi:eyedropper-plus"
+      },
+      "duenger_letzte_dosierung": {
+        "default": "mdi:history"
+      },
+      "duenger_reicht_noch": {
+        "default": "mdi:calendar-end"
+      },
+      "ausfaelle_heute": {
+        "default": "mdi:lan-disconnect"
+      },
+      "ausfaelle_gesamt": {
+        "default": "mdi:counter"
+      },
+      "ausfalldauer_heute": {
+        "default": "mdi:timer-alert-outline"
+      },
+      "ausfalldauer_gesamt": {
+        "default": "mdi:timer-alert"
+      },
+      "letzter_ausfall": {
+        "default": "mdi:history"
+      },
+      "heizstab_leistung": {
+        "default": "mdi:flash"
+      },
+      "heizstab_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "heizstab_kosten": {
+        "default": "mdi:cash"
+      },
+      "heizstab_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "heizstab_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "heizstab_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "heizstab_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "heizstab_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "heizstab_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "heizstab_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "heizstab_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "heizstab_laufzeit_tag": {
+        "default": "mdi:timer-outline"
+      },
+      "kuehlung_leistung": {
+        "default": "mdi:flash"
+      },
+      "kuehlung_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "kuehlung_kosten": {
+        "default": "mdi:cash"
+      },
+      "kuehlung_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "kuehlung_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "kuehlung_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "kuehlung_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "kuehlung_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "kuehlung_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "kuehlung_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "kuehlung_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "kuehlung_laufzeit_tag": {
+        "default": "mdi:timer-outline"
+      },
+      "beleuchtung_leistung": {
+        "default": "mdi:flash"
+      },
+      "beleuchtung_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "beleuchtung_kosten": {
+        "default": "mdi:cash"
+      },
+      "beleuchtung_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "beleuchtung_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "beleuchtung_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "beleuchtung_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "beleuchtung_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "beleuchtung_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "beleuchtung_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "beleuchtung_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "beleuchtung_laufzeit_tag": {
+        "default": "mdi:timer-outline"
+      },
+      "filterpumpe_leistung": {
+        "default": "mdi:flash"
+      },
+      "filterpumpe_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "filterpumpe_kosten": {
+        "default": "mdi:cash"
+      },
+      "filterpumpe_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "filterpumpe_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "filterpumpe_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "filterpumpe_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "filterpumpe_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "filterpumpe_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "filterpumpe_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "filterpumpe_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "filterpumpe_laufzeit_tag": {
+        "default": "mdi:timer-outline"
+      },
+      "co2_leistung": {
+        "default": "mdi:flash"
+      },
+      "co2_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "co2_kosten": {
+        "default": "mdi:cash"
+      },
+      "co2_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "co2_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "co2_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "co2_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "co2_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "co2_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "co2_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "co2_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "co2_laufzeit_tag": {
+        "default": "mdi:timer-outline"
+      },
+      "gesamt_leistung": {
+        "default": "mdi:flash"
+      },
+      "gesamt_energie": {
+        "default": "mdi:lightning-bolt"
+      },
+      "gesamt_kosten": {
+        "default": "mdi:cash"
+      },
+      "gesamt_energie_stunde": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "gesamt_kosten_stunde": {
+        "default": "mdi:cash-multiple"
+      },
+      "gesamt_energie_tag": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "gesamt_kosten_tag": {
+        "default": "mdi:cash-multiple"
+      },
+      "gesamt_energie_monat": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "gesamt_kosten_monat": {
+        "default": "mdi:cash-multiple"
+      },
+      "gesamt_energie_jahr": {
+        "default": "mdi:lightning-bolt-outline"
+      },
+      "gesamt_kosten_jahr": {
+        "default": "mdi:cash-multiple"
+      }
+    },
+    "binary_sensor": {
+      "heizstab_laeuft": {
+        "default": "mdi:radiator-off",
+        "state": {
+          "on": "mdi:heating-coil"
+        }
+      },
+      "kuehlung_laeuft": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
+        }
+      },
+      "sensorstoerung": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "on": "mdi:thermometer-alert"
+        }
+      },
+      "sensoren_uneinig": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "on": "mdi:thermometer-lines"
+        }
+      },
+      "temperaturalarm": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "on": "mdi:thermometer-alert"
+        }
+      },
+      "heizung_unwirksam": {
+        "default": "mdi:radiator",
+        "state": {
+          "on": "mdi:radiator-disabled"
+        }
+      },
+      "filterpumpe_stoerung": {
+        "default": "mdi:pump",
+        "state": {
+          "on": "mdi:pump-off"
+        }
+      },
+      "filterreinigung_faellig": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:air-filter"
+        }
+      },
+      "ph_alarm": {
+        "default": "mdi:ph",
+        "state": {
+          "on": "mdi:ph"
+        }
+      },
+      "nachfuellen_laeuft": {
+        "default": "mdi:water-pump-off",
+        "state": {
+          "on": "mdi:water-pump"
+        }
+      },
+      "nachfuellen_gesperrt": {
+        "default": "mdi:water-check",
+        "state": {
+          "on": "mdi:water-alert"
+        }
+      },
+      "wasserstand_niedrig": {
+        "default": "mdi:waves",
+        "state": {
+          "on": "mdi:waves-arrow-down"
+        }
+      },
+      "leckage": {
+        "default": "mdi:water-check",
+        "state": {
+          "on": "mdi:water-alert"
+        }
+      },
+      "nicht_erreichbar": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "on": "mdi:lan-disconnect"
+        }
+      },
+      "duenger_nachfuellen": {
+        "default": "mdi:bottle-tonic",
+        "state": {
+          "on": "mdi:bottle-tonic-plus"
+        }
+      }
+    },
+    "select": {
+      "heizstab_modus": {
+        "default": "mdi:robot-outline",
+        "state": {
+          "automatik": "mdi:robot-outline",
+          "ein": "mdi:power-plug",
+          "aus": "mdi:power-plug-off"
+        }
+      },
+      "kuehlung_modus": {
+        "default": "mdi:robot-outline",
+        "state": {
+          "automatik": "mdi:robot-outline",
+          "ein": "mdi:power-plug",
+          "aus": "mdi:power-plug-off"
+        }
+      }
+    },
+    "number": {
+      "mindesttemperatur": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "hoechsttemperatur": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "hysterese_heizen": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "hysterese_kuehlen": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "strompreis": {
+        "default": "mdi:currency-eur"
+      },
+      "wartung_dauer": {
+        "default": "mdi:timer-cog-outline"
+      },
+      "futterpause_dauer": {
+        "default": "mdi:timer-cog-outline"
+      },
+      "filter_intervall": {
+        "default": "mdi:calendar-sync"
+      },
+      "licht_helligkeit": {
+        "default": "mdi:brightness-6"
+      },
+      "licht_sonnenaufgang": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "licht_sonnenuntergang": {
+        "default": "mdi:weather-sunset-down"
+      },
+      "co2_vorlauf": {
+        "default": "mdi:clock-start"
+      },
+      "co2_frueher_aus": {
+        "default": "mdi:clock-end"
+      },
+      "ph_ziel": {
+        "default": "mdi:ph"
+      },
+      "ph_hysterese": {
+        "default": "mdi:arrow-expand-vertical"
+      },
+      "ph_alarm_unter": {
+        "default": "mdi:alert-outline"
+      }
+    },
+    "switch": {
+      "wartung": {
+        "default": "mdi:wrench-clock",
+        "state": {
+          "off": "mdi:wrench-outline"
+        }
+      },
+      "futterpause": {
+        "default": "mdi:fish",
+        "state": {
+          "off": "mdi:fish-off"
+        }
+      },
+      "filterpumpe": {
+        "default": "mdi:pump",
+        "state": {
+          "off": "mdi:pump-off"
+        }
+      },
+      "beleuchtung": {
+        "default": "mdi:lightbulb-on-outline",
+        "state": {
+          "off": "mdi:lightbulb-off-outline"
+        }
+      },
+      "co2": {
+        "default": "mdi:molecule-co2",
+        "state": {
+          "off": "mdi:molecule-co2"
+        }
+      },
+      "lichtautomatik": {
+        "default": "mdi:lightbulb-auto",
+        "state": {
+          "off": "mdi:lightbulb-auto-outline"
+        }
+      },
+      "co2_automatik": {
+        "default": "mdi:robot-outline",
+        "state": {
+          "off": "mdi:robot-off-outline"
+        }
+      },
+      "nachfuellautomatik": {
+        "default": "mdi:water-sync",
+        "state": {
+          "off": "mdi:water-off-outline"
+        }
+      }
+    },
+    "button": {
+      "filter_gereinigt": {
+        "default": "mdi:check-circle-outline"
+      },
+      "nachfuellen_jetzt": {
+        "default": "mdi:water-plus"
+      },
+      "nachfuellen_entsperren": {
+        "default": "mdi:lock-open-variant-outline"
+      },
+      "nachfuellen_vorrat_aufgefuellt": {
+        "default": "mdi:cup-water"
+      },
+      "leckage_quittieren": {
+        "default": "mdi:check-decagram-outline"
+      },
+      "duenger_aufgefuellt": {
+        "default": "mdi:bottle-tonic-plus-outline"
+      }
+    },
+    "date": {
+      "filter_zuletzt_gereinigt": {
+        "default": "mdi:calendar-check"
+      }
+    },
+    "time": {
+      "licht_an_werktag": {
+        "default": "mdi:lightbulb-on-outline"
+      },
+      "licht_aus_werktag": {
+        "default": "mdi:lightbulb-off-outline"
+      },
+      "licht_an_wochenende": {
+        "default": "mdi:lightbulb-on-outline"
+      },
+      "licht_aus_wochenende": {
+        "default": "mdi:lightbulb-off-outline"
+      },
+      "co2_an_werktag": {
+        "default": "mdi:molecule-co2"
+      },
+      "co2_aus_werktag": {
+        "default": "mdi:molecule-co2"
+      },
+      "co2_an_wochenende": {
+        "default": "mdi:molecule-co2"
+      },
+      "co2_aus_wochenende": {
+        "default": "mdi:molecule-co2"
+      }
+    }
+  }
+}

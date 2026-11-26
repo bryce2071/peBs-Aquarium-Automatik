@@ -1,0 +1,14 @@
+{
+  "domain": "pebs_aquarium",
+  "name": "peBs Aquarium-Automatik",
+  "after_dependencies": ["energy", "logbook", "recorder"],
+  "codeowners": ["@bryce2071"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/bryce2071/peBs-Aquarium-Automatik",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bryce2071/peBs-Aquarium-Automatik/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

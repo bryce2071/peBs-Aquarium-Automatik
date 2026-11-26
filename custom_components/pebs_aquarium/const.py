@@ -1,0 +1,290 @@
+"""Konstanten der peBs Aquarium-Automatik."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any, Final
+
+DOMAIN: Final = "pebs_aquarium"
+VERSION: Final = "1.0.0"
+DEFAULT_NAME: Final = "Aquarium"
+HERSTELLER: Final = "peBs"
+MODELL: Final = "Aquarium-Automatik"
+
+# ----------------------------------------------------------------------
+# Verbraucher mit Steckdose, Stromzähler und Nennleistung
+
+HEIZSTAB: Final = "heizstab"
+KUEHLUNG: Final = "kuehlung"
+LICHT: Final = "beleuchtung"
+PUMPE: Final = "filterpumpe"
+CO2: Final = "co2"
+GERAETE: Final = (HEIZSTAB, KUEHLUNG, LICHT, PUMPE, CO2)
+GESAMT: Final = "gesamt"
+VERBRAUCHER: Final = (*GERAETE, GESAMT)
+#: Geräte, die bei Leckage ausgeschaltet werden können.
+LECK_GERAETE: Final = (HEIZSTAB, KUEHLUNG, PUMPE, LICHT, CO2)
+
+PERIODEN: Final = ("stunde", "tag", "monat", "jahr")
+DUENGER_KANAELE: Final = (1, 2, 3, 4)
+
+
+def conf_zaehler(geraet: str) -> str:
+    """Optionsschlüssel des Stromzählers eines Geräts."""
+    return f"{geraet}_zaehler"
+
+
+def conf_watt(geraet: str) -> str:
+    """Optionsschlüssel der Nennleistung eines Geräts."""
+    return f"{geraet}_watt"
+
+
+def conf_duenger(kanal: int, feld: str) -> str:
+    """Optionsschlüssel eines Düngerkanals, z. B. ``duenger_1_name``."""
+    return f"duenger_{kanal}_{feld}"
+
+
+# ----------------------------------------------------------------------
+# Optionen je Einstellungsseite
+
+# Temperatur
+CONF_TEMPERATUR: Final = "temperatur"
+CONF_TEMPERATUR_2: Final = "temperatur_2"
+CONF_RAUMTEMPERATUR: Final = "raumtemperatur"
+CONF_LITER: Final = "liter"
+
+# Beleuchtung
+CONF_LICHT_DIMMBAR: Final = "licht_dimmbar"
+CONF_LICHT_ZEITQUELLE: Final = "licht_zeitquelle"
+CONF_LICHT_VERSATZ_AN: Final = "licht_versatz_an"
+CONF_LICHT_VERSATZ_AUS: Final = "licht_versatz_aus"
+CONF_WERKTAG_SENSOR: Final = "werktag_sensor"
+ZEITQUELLE_UHRZEIT: Final = "uhrzeit"
+ZEITQUELLE_SONNE: Final = "sonne"
+
+# CO2
+CONF_CO2_MODUS: Final = "co2_modus"
+CONF_PH_SENSOR: Final = "ph_sensor"
+CO2_MODUS_LICHT: Final = "licht"
+CO2_MODUS_ZEITPLAN: Final = "zeitplan"
+
+# Filterpumpe
+CONF_PUMPE_STUFE: Final = "filterpumpe_stufe"
+CONF_PUMPE_STOERUNGEN: Final = "filterpumpe_stoerungen"
+CONF_PUMPE_WARNUNG_NACH: Final = "pumpe_warnung_nach"
+CONF_PUMPE_WIEDER_AN: Final = "pumpe_wieder_an"
+CONF_WARTUNG_PUMPE_AUS: Final = "wartung_pumpe_aus"
+
+# Nachfüllautomatik
+CONF_NF_PUMPE: Final = "nf_pumpe"
+CONF_NF_SENSOR: Final = "nf_sensor"
+CONF_NF_NIEDRIG_BEI: Final = "nf_niedrig_bei"
+CONF_NF_SENSOR_HOCH: Final = "nf_sensor_hoch"
+CONF_NF_HOCH_BEI: Final = "nf_hoch_bei"
+CONF_NF_FOERDERMENGE: Final = "nf_foerdermenge"
+CONF_NF_MENGE: Final = "nf_menge"
+CONF_NF_MAX_LAUFZEIT: Final = "nf_max_laufzeit"
+CONF_NF_VERZOEGERUNG: Final = "nf_verzoegerung"
+CONF_NF_NACHLAUF: Final = "nf_nachlauf"
+CONF_NF_PAUSE: Final = "nf_pause"
+CONF_NF_MAX_LAEUFE: Final = "nf_max_laeufe"
+CONF_NF_MAX_LITER: Final = "nf_max_liter"
+CONF_NF_VORRAT: Final = "nf_vorrat"
+SENSOR_AN: Final = "an"
+SENSOR_AUS: Final = "aus"
+
+# Leckage
+CONF_LECK_SENSOREN: Final = "leck_sensoren"
+CONF_LECK_AUSSCHALTEN: Final = "leck_ausschalten"
+
+# Plausibilität und Sicherheit
+CONF_PLAUSIBEL_MIN: Final = "plausibel_min"
+CONF_PLAUSIBEL_MAX: Final = "plausibel_max"
+CONF_MAX_SPRUNG: Final = "max_sprung"
+CONF_AUSFALL_NACH: Final = "ausfall_nach"
+CONF_VERALTET_NACH: Final = "veraltet_nach"
+CONF_MAX_ABWEICHUNG: Final = "max_abweichung"
+CONF_RAUM_ABWEICHUNG: Final = "raum_abweichung"
+CONF_SPERRZEIT: Final = "sperrzeit"
+CONF_ALARM_ABSTAND: Final = "alarm_abstand"
+CONF_ERREICHBAR_MELDEN: Final = "erreichbar_melden_nach"
+
+# Strompreis und Benachrichtigung
+CONF_STROMPREIS_ENTITAET: Final = "strompreis_entitaet"
+CONF_BENACHRICHTIGEN: Final = "benachrichtigen"
+CONF_ERINNERUNG_UHRZEIT: Final = "erinnerung_uhrzeit"
+CONF_VORWARNUNG_TAGE: Final = "vorwarnung_tage"
+
+DUENGER_FELDER: Final = ("name", "rest", "menge", "behaelter", "warnung")
+
+#: Felder je Einstellungsseite (Reihenfolge = Reihenfolge im Formular).
+SEITEN: Final[dict[str, tuple[str, ...]]] = {
+    "temperatur": (CONF_TEMPERATUR, CONF_TEMPERATUR_2, CONF_RAUMTEMPERATUR, CONF_LITER),
+    "heizen_kuehlen": (
+        HEIZSTAB, conf_zaehler(HEIZSTAB), conf_watt(HEIZSTAB),
+        KUEHLUNG, conf_zaehler(KUEHLUNG), conf_watt(KUEHLUNG),
+    ),
+    "beleuchtung": (
+        LICHT, conf_zaehler(LICHT), conf_watt(LICHT), CONF_LICHT_DIMMBAR,
+        CONF_LICHT_ZEITQUELLE, CONF_LICHT_VERSATZ_AN, CONF_LICHT_VERSATZ_AUS, CONF_WERKTAG_SENSOR,
+    ),
+    "co2": (CO2, conf_zaehler(CO2), conf_watt(CO2), CONF_CO2_MODUS, CONF_PH_SENSOR),
+    "filterpumpe": (
+        PUMPE, conf_zaehler(PUMPE), conf_watt(PUMPE), CONF_PUMPE_STUFE, CONF_PUMPE_STOERUNGEN,
+        CONF_PUMPE_WARNUNG_NACH, CONF_PUMPE_WIEDER_AN, CONF_WARTUNG_PUMPE_AUS,
+    ),
+    "nachfuellen": (
+        CONF_NF_PUMPE, CONF_NF_SENSOR, CONF_NF_NIEDRIG_BEI, CONF_NF_SENSOR_HOCH, CONF_NF_HOCH_BEI,
+        CONF_NF_FOERDERMENGE, CONF_NF_MENGE, CONF_NF_MAX_LAUFZEIT, CONF_NF_VERZOEGERUNG,
+        CONF_NF_NACHLAUF, CONF_NF_PAUSE, CONF_NF_MAX_LAEUFE, CONF_NF_MAX_LITER, CONF_NF_VORRAT,
+    ),
+    "leckage": (CONF_LECK_SENSOREN, CONF_LECK_AUSSCHALTEN),
+    "duenger": tuple(conf_duenger(k, f) for k in DUENGER_KANAELE for f in DUENGER_FELDER),
+    "sicherheit": (
+        CONF_PLAUSIBEL_MIN, CONF_PLAUSIBEL_MAX, CONF_MAX_SPRUNG, CONF_AUSFALL_NACH,
+        CONF_VERALTET_NACH, CONF_MAX_ABWEICHUNG, CONF_RAUM_ABWEICHUNG, CONF_SPERRZEIT,
+        CONF_ALARM_ABSTAND, CONF_ERREICHBAR_MELDEN,
+    ),
+    "benachrichtigung": (
+        CONF_STROMPREIS_ENTITAET, CONF_BENACHRICHTIGEN, CONF_ERINNERUNG_UHRZEIT, CONF_VORWARNUNG_TAGE,
+    ),
+}
+
+STANDARDWERTE: Final[dict[str, Any]] = {
+    CONF_LITER: 0.0,
+    **{conf_watt(geraet): 0.0 for geraet in GERAETE},
+    CONF_LICHT_ZEITQUELLE: ZEITQUELLE_UHRZEIT,
+    CONF_LICHT_VERSATZ_AN: 0.0,
+    CONF_LICHT_VERSATZ_AUS: 0.0,
+    CONF_CO2_MODUS: CO2_MODUS_LICHT,
+    CONF_PUMPE_WARNUNG_NACH: 30.0,
+    CONF_PUMPE_WIEDER_AN: False,
+    CONF_WARTUNG_PUMPE_AUS: False,
+    CONF_NF_NIEDRIG_BEI: SENSOR_AN,
+    CONF_NF_HOCH_BEI: SENSOR_AN,
+    CONF_NF_FOERDERMENGE: 0.0,
+    CONF_NF_MENGE: 0.0,
+    CONF_NF_MAX_LAUFZEIT: 60.0,
+    CONF_NF_VERZOEGERUNG: 30.0,
+    CONF_NF_NACHLAUF: 0.0,
+    CONF_NF_PAUSE: 60.0,
+    CONF_NF_MAX_LAEUFE: 6.0,
+    CONF_NF_MAX_LITER: 0.0,
+    CONF_NF_VORRAT: 0.0,
+    CONF_LECK_AUSSCHALTEN: [],
+    **{conf_duenger(k, "behaelter"): 0.0 for k in DUENGER_KANAELE},
+    **{conf_duenger(k, "warnung"): 20.0 for k in DUENGER_KANAELE},
+    CONF_PLAUSIBEL_MIN: 10.0,
+    CONF_PLAUSIBEL_MAX: 35.0,
+    CONF_MAX_SPRUNG: 1.5,
+    CONF_AUSFALL_NACH: 3.0,
+    CONF_VERALTET_NACH: 0.0,
+    CONF_MAX_ABWEICHUNG: 1.5,
+    CONF_RAUM_ABWEICHUNG: 12.0,
+    CONF_SPERRZEIT: 15.0,
+    CONF_ALARM_ABSTAND: 1.0,
+    CONF_ERREICHBAR_MELDEN: 5.0,
+    CONF_ERINNERUNG_UHRZEIT: "18:00:00",
+    CONF_VORWARNUNG_TAGE: 1.0,
+}
+
+# ----------------------------------------------------------------------
+# Einstellungen, die im Dashboard verstellt werden (Zahl-, Zeit- und Schalter-Entitäten)
+
+E_MIN: Final = "mindesttemperatur"
+E_MAX: Final = "hoechsttemperatur"
+E_HYST_HEIZEN: Final = "hysterese_heizen"
+E_HYST_KUEHLEN: Final = "hysterese_kuehlen"
+E_STROMPREIS: Final = "strompreis"
+E_WARTUNG_DAUER: Final = "wartung_dauer"
+E_FUTTERPAUSE_DAUER: Final = "futterpause_dauer"
+E_FILTER_INTERVALL: Final = "filter_intervall"
+E_LICHT_HELLIGKEIT: Final = "licht_helligkeit"
+E_LICHT_AUFGANG: Final = "licht_sonnenaufgang"
+E_LICHT_UNTERGANG: Final = "licht_sonnenuntergang"
+E_CO2_VORLAUF: Final = "co2_vorlauf"
+E_CO2_FRUEHER_AUS: Final = "co2_frueher_aus"
+E_PH_ZIEL: Final = "ph_ziel"
+E_PH_HYSTERESE: Final = "ph_hysterese"
+E_PH_ALARM: Final = "ph_alarm_unter"
+
+EINSTELLUNGEN_STANDARD: Final[dict[str, float]] = {
+    E_MIN: 24.0,
+    E_MAX: 26.0,
+    E_HYST_HEIZEN: 0.3,
+    E_HYST_KUEHLEN: 0.3,
+    E_STROMPREIS: 0.30,
+    E_WARTUNG_DAUER: 60.0,
+    E_FUTTERPAUSE_DAUER: 10.0,
+    E_FILTER_INTERVALL: 28.0,
+    E_LICHT_HELLIGKEIT: 100.0,
+    E_LICHT_AUFGANG: 30.0,
+    E_LICHT_UNTERGANG: 30.0,
+    E_CO2_VORLAUF: 60.0,
+    E_CO2_FRUEHER_AUS: 60.0,
+    E_PH_ZIEL: 6.8,
+    E_PH_HYSTERESE: 0.1,
+    E_PH_ALARM: 6.2,
+}
+
+Z_LICHT_AN_WERKTAG: Final = "licht_an_werktag"
+Z_LICHT_AUS_WERKTAG: Final = "licht_aus_werktag"
+Z_LICHT_AN_WOCHENENDE: Final = "licht_an_wochenende"
+Z_LICHT_AUS_WOCHENENDE: Final = "licht_aus_wochenende"
+Z_CO2_AN_WERKTAG: Final = "co2_an_werktag"
+Z_CO2_AUS_WERKTAG: Final = "co2_aus_werktag"
+Z_CO2_AN_WOCHENENDE: Final = "co2_an_wochenende"
+Z_CO2_AUS_WOCHENENDE: Final = "co2_aus_wochenende"
+
+ZEITEN_STANDARD: Final[dict[str, str]] = {
+    Z_LICHT_AN_WERKTAG: "11:00:00",
+    Z_LICHT_AUS_WERKTAG: "20:00:00",
+    Z_LICHT_AN_WOCHENENDE: "10:00:00",
+    Z_LICHT_AUS_WOCHENENDE: "21:00:00",
+    Z_CO2_AN_WERKTAG: "10:00:00",
+    Z_CO2_AUS_WERKTAG: "19:00:00",
+    Z_CO2_AN_WOCHENENDE: "09:00:00",
+    Z_CO2_AUS_WOCHENENDE: "20:00:00",
+}
+
+S_LICHTAUTOMATIK: Final = "lichtautomatik"
+S_CO2_AUTOMATIK: Final = "co2_automatik"
+S_NACHFUELLAUTOMATIK: Final = "nachfuellautomatik"
+SCHALTER_STANDARD: Final[dict[str, bool]] = {
+    S_LICHTAUTOMATIK: False,
+    S_CO2_AUTOMATIK: False,
+    S_NACHFUELLAUTOMATIK: False,
+}
+
+# ----------------------------------------------------------------------
+# Feste Werte
+
+#: Mindestabstand zwischen „Heizen aus“ und „Kühlen ab“ (Kelvin).
+TOTZONE: Final = 0.5
+#: Ein Temperatursprung gilt nach dieser Zeit ohne Widerspruch als bestätigt.
+BESTAETIGUNG: Final = timedelta(minutes=10)
+#: So nah muss ein zweiter Messwert am verdächtigen Wert liegen, um ihn zu bestätigen.
+BESTAETIGUNG_TOLERANZ: Final = 0.5
+#: Gleicher Schaltbefehl wird frühestens nach dieser Zeit wiederholt.
+SCHALT_WIEDERHOLUNG: Final = timedelta(seconds=30)
+#: Für die Nachfüllpumpe kürzer – sie muss sicher ausgehen.
+SCHALT_WIEDERHOLUNG_NF: Final = timedelta(seconds=5)
+#: Takt für Energiezählung, Zeitabläufe und Erinnerungen (Sekunden).
+TAKT_S: Final = 60.0
+#: Ein Ausfall zählt erst ab dieser Dauer (kurze Aussetzer werden ignoriert).
+AUSFALL_ZAEHLT_AB: Final = timedelta(seconds=30)
+#: Mindestlaufzeit des Heizstabs, bevor seine Wirkung beurteilt wird.
+HEIZ_PRUEFDAUER: Final = timedelta(minutes=60)
+#: Anteil der berechneten Erwärmung, der mindestens erreicht werden muss.
+HEIZ_MINDESTANTEIL: Final = 0.25
+#: Angenommener Wirkungsgrad des Heizstabs für die Prognose ohne Lernwert.
+HEIZ_WIRKUNGSGRAD: Final = 0.8
+#: Größter plausibler Sprung eines Energiezählers (kWh) zwischen zwei Werten.
+MAX_ZAEHLERSPRUNG_KWH: Final = 10.0
+#: Größter plausibler Sprung eines Dünger-Zählers (ml) zwischen zwei Werten.
+MAX_ZAEHLERSPRUNG_ML: Final = 500.0
+#: Vorratsbehälter der Nachfüllung: Warnung unter diesem Anteil.
+NF_VORRAT_WARNUNG: Final = 0.2
+
+SPEICHER_VERSION: Final = 1
+SPEICHER_VERZOEGERUNG_S: Final = 30.0

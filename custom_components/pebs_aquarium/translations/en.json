@@ -1,0 +1,1209 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aquarium and water temperature",
+        "description": "In the next step you can set up plugs, light, CO2, pump, top-off, leak sensors and fertilizer from the menu – everything except the temperature sensor is optional.",
+        "data": {
+          "name": "Name",
+          "temperatur": "Water temperature sensor",
+          "temperatur_2": "Second water temperature sensor",
+          "raumtemperatur": "Room temperature sensor",
+          "liter": "Water volume"
+        },
+        "data_description": {
+          "name": "Device name in Home Assistant, e.g. Aquarium.",
+          "temperatur": "Heater and cooling are controlled by this sensor.",
+          "temperatur_2": "Optional. Cross-check and backup if the first one fails. If they disagree, heating only when both report too cold and cooling only when both report too warm.",
+          "raumtemperatur": "Optional. Water readings too far from the room temperature are treated as implausible.",
+          "liter": "Net litres. Together with the heater power this tells how fast the water warms up (forecast, fault detection). 0 = unknown."
+        }
+      },
+      "heizen_kuehlen": {
+        "title": "Heater and cooling",
+        "description": "Control keeps the water between minimum and maximum temperature (set in the dashboard). Heater and cooling never run at the same time.",
+        "data": {
+          "heizstab": "Heater plug",
+          "heizstab_zaehler": "Heater energy meter",
+          "heizstab_watt": "Heater power",
+          "kuehlung": "Cooling fan plug",
+          "kuehlung_zaehler": "Cooling fan energy meter",
+          "kuehlung_watt": "Cooling fan power"
+        },
+        "data_description": {
+          "heizstab": "Switchable plug of the heater.",
+          "heizstab_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "heizstab_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "kuehlung": "Switchable plug of the cooling fan.",
+          "kuehlung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "kuehlung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown."
+        }
+      },
+      "beleuchtung": {
+        "title": "Lighting and light schedule",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer).",
+        "data": {
+          "beleuchtung": "Lighting plug",
+          "beleuchtung_zaehler": "Lighting energy meter",
+          "beleuchtung_watt": "Lighting power",
+          "licht_dimmbar": "Dimmable lamps",
+          "licht_zeitquelle": "Light times",
+          "licht_versatz_an": "Offset switching on",
+          "licht_versatz_aus": "Offset switching off",
+          "werktag_sensor": "Workday sensor"
+        },
+        "data_description": {
+          "beleuchtung": "Switchable plug of the lighting.",
+          "beleuchtung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "beleuchtung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "licht_dimmbar": "Optional. Lamps with brightness – the light automation dims them with sunrise and sunset. The plug is then left alone.",
+          "licht_zeitquelle": "Fixed times (in the dashboard, separate for workdays and weekends) or the real sun.",
+          "licht_versatz_an": "Only with sun: minutes after (+) or before (−) sunrise.",
+          "licht_versatz_aus": "Only with sun: minutes after (+) or before (−) sunset.",
+          "werktag_sensor": "Optional, e.g. from the Workday integration (with holidays). Without a sensor Mon–Fri are workdays."
+        }
+      },
+      "co2": {
+        "title": "CO2",
+        "description": "The CO2 automation is off after setup. Disable an existing CO2 automation first so they do not both switch.",
+        "data": {
+          "co2": "CO2 plug",
+          "co2_zaehler": "CO2 energy meter",
+          "co2_watt": "CO2 power",
+          "co2_modus": "Schedule",
+          "ph_sensor": "pH sensor"
+        },
+        "data_description": {
+          "co2": "Switchable plug of the CO2 solenoid valve.",
+          "co2_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "co2_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "co2_modus": "Coupled to the light times (e.g. 1 h before light on until 1 h before light off) or own times.",
+          "ph_sensor": "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."
+        }
+      },
+      "filterpumpe": {
+        "title": "Filter pump",
+        "data": {
+          "filterpumpe": "Filter pump plug",
+          "filterpumpe_zaehler": "Filter pump energy meter",
+          "filterpumpe_watt": "Filter pump power",
+          "filterpumpe_stufe": "Pump speed",
+          "filterpumpe_stoerungen": "Fault sensors",
+          "pumpe_warnung_nach": "Warn when off for",
+          "pumpe_wieder_an": "Switch on again automatically",
+          "wartung_pumpe_aus": "Switch off during maintenance"
+        },
+        "data_description": {
+          "filterpumpe": "Switch of the filter pump, e.g. from the Jebao integration.",
+          "filterpumpe_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "filterpumpe_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "filterpumpe_stufe": "Optional, e.g. the speed of the Jebao pump – shown in the dashboard.",
+          "filterpumpe_stoerungen": "Optional. Binary sensors of the pump (e.g. motor stall) – every fault is reported.",
+          "pumpe_warnung_nach": "Reports when the pump has been off this long (except feeding pause and maintenance). 0 = no warning.",
+          "pumpe_wieder_an": "Switch the pump on again after the warning.",
+          "wartung_pumpe_aus": "Switch the pump off during maintenance (water change) and on again afterwards."
+        }
+      },
+      "nachfuellen": {
+        "title": "Auto top-off",
+        "description": "Starts switched off. First check that the sensor really reports the configured state when water is low, then switch the automation on in the dashboard. Safeguards: maximum runtime, pause, daily maximum, overflow protection, leak – each locks until you unlock.",
+        "data": {
+          "nf_pumpe": "Top-off pump",
+          "nf_sensor": "Water level sensor",
+          "nf_niedrig_bei": "Water is low when the sensor reports",
+          "nf_sensor_hoch": "Overflow protection (second sensor)",
+          "nf_hoch_bei": "Too high when the overflow sensor reports",
+          "nf_foerdermenge": "Pump flow rate",
+          "nf_menge": "Maximum amount per top-off",
+          "nf_max_laufzeit": "Maximum runtime per top-off",
+          "nf_verzoegerung": "Delay",
+          "nf_nachlauf": "Overrun",
+          "nf_pause": "Pause between top-offs",
+          "nf_max_laeufe": "Maximum top-offs per day",
+          "nf_max_liter": "Maximum litres per day",
+          "nf_vorrat": "Reservoir"
+        },
+        "data_description": {
+          "nf_pumpe": "Plug of the mini pump.",
+          "nf_sensor": "Float switch or optical sensor at the desired water level.",
+          "nf_niedrig_bei": "Please test before enabling.",
+          "nf_sensor_hoch": "Optional, slightly above the target level. When it reports “too high” the pump stops immediately.",
+          "nf_hoch_bei": "Please test before enabling.",
+          "nf_foerdermenge": "Litres per hour, used to calculate the topped-off amount. 0 = unknown.",
+          "nf_menge": "Litres. Together with the flow rate this gives a runtime limit. 0 = maximum runtime only.",
+          "nf_max_laufzeit": "Seconds. If the sensor still reports low water afterwards, the top-off is locked (reservoir empty? sensor broken?).",
+          "nf_verzoegerung": "Seconds the sensor must report “low” without interruption (filters waves).",
+          "nf_nachlauf": "Seconds the pump keeps running after the sensor reports enough again. 0 = stop immediately.",
+          "nf_pause": "Minutes.",
+          "nf_max_laeufe": "More locks the top-off (leak?). 0 = unlimited.",
+          "nf_max_liter": "Only with flow rate. 0 = unlimited.",
+          "nf_vorrat": "Litres in the reservoir – warning at 20 %. 0 = do not monitor."
+        }
+      },
+      "leckage": {
+        "title": "Leak sensors",
+        "description": "When a sensor detects water you get a notification immediately, the top-off is locked and the selected devices switch off – until you acknowledge the alarm.",
+        "data": {
+          "leck_sensoren": "Leak sensors",
+          "leck_ausschalten": "Switch off on leak"
+        },
+        "data_description": {
+          "leck_sensoren": "Binary sensors that report “on” when wet.",
+          "leck_ausschalten": "E.g. the filter pump with an external filter so no more water leaks."
+        }
+      },
+      "duenger": {
+        "title": "Fertilizer",
+        "description": "Up to four fertilizers. With a remaining-amount sensor (e.g. from the dosing pump) its value is used; otherwise the integration calculates the level from container size and dosed amount.",
+        "sections": {
+          "kanal_1": {
+            "name": "Fertilizer 1",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_2": {
+            "name": "Fertilizer 2",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_3": {
+            "name": "Fertilizer 3",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_4": {
+            "name": "Fertilizer 4",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          }
+        }
+      },
+      "sicherheit": {
+        "title": "Plausibility and safety",
+        "data": {
+          "plausibel_min": "Plausible from",
+          "plausibel_max": "Plausible up to",
+          "max_sprung": "Largest jump without confirmation",
+          "ausfall_nach": "Sensor failure after",
+          "veraltet_nach": "Reading stale after",
+          "max_abweichung": "Largest difference between both sensors",
+          "raum_abweichung": "Largest difference to room temperature",
+          "sperrzeit": "Changeover lock",
+          "alarm_abstand": "Alarm distance",
+          "erreichbar_melden_nach": "Report unreachable after"
+        },
+        "data_description": {
+          "plausibel_min": "Lower readings are discarded (e.g. 0 °C on sensor errors).",
+          "plausibel_max": "Higher readings are discarded (e.g. 45 °C or 85 °C).",
+          "max_sprung": "If the temperature jumps further, a new reading is requested and the jump is only accepted when a second reading confirms it or it persists for 10 minutes.",
+          "ausfall_nach": "If no sensor delivers a valid reading for this long, heater and cooling are switched off (log entry and notification).",
+          "veraltet_nach": "If no new reading arrives for this long the sensor counts as failed. 0 = off – recommended for sensors that only report changes (e.g. Tuya).",
+          "max_abweichung": "Only with a second sensor: larger differences are reported.",
+          "raum_abweichung": "Only with a room sensor. 0 = do not check.",
+          "sperrzeit": "No cooling for this long after heating and vice versa (except beyond the alarm distance).",
+          "alarm_abstand": "Temperature alarm when the water is this far below the minimum or above the maximum.",
+          "erreichbar_melden_nach": "Notification when an involved device has been unreachable this long. 0 = do not report."
+        }
+      },
+      "benachrichtigung": {
+        "title": "Electricity price and notifications",
+        "data": {
+          "strompreis_entitaet": "Electricity price from entity",
+          "benachrichtigen": "Notify via",
+          "erinnerung_uhrzeit": "Time for reminders",
+          "vorwarnung_tage": "Filter: early warning days before"
+        },
+        "data_description": {
+          "strompreis_entitaet": "Optional, e.g. the price from the energy dashboard (€/kWh or ct/kWh). Without an entity the fixed price from the dashboard applies.",
+          "benachrichtigen": "Who receives alarms and reminders.",
+          "erinnerung_uhrzeit": "Filter cleaning reminders are sent at this time.",
+          "vorwarnung_tage": "0 = only on the due date."
+        }
+      },
+      "menu": {
+        "title": "What would you like to set up?",
+        "description": "All pages are optional and can be changed later via “Configure”.",
+        "menu_options": {
+          "heizen_kuehlen": "Heater and cooling",
+          "beleuchtung": "Lighting and light schedule",
+          "co2": "CO2",
+          "filterpumpe": "Filter pump",
+          "nachfuellen": "Auto top-off",
+          "leckage": "Leak sensors",
+          "duenger": "Fertilizer",
+          "sicherheit": "Plausibility and safety",
+          "benachrichtigung": "Electricity price and notifications",
+          "fertig": "Done – create aquarium"
+        }
+      }
+    },
+    "error": {
+      "gleicher_sensor": "Please choose a different sensor.",
+      "gleiche_steckdose": "This plug is already assigned to another device.",
+      "schon_verwendet": "This plug already controls another aquarium.",
+      "gleicher_zaehler": "This energy meter is already assigned to another device – it would be counted twice.",
+      "sensor_fehlt": "Topping off needs a water level sensor.",
+      "bereich_ungueltig": "The range must be at least 5 K wide."
+    }
+  },
+  "options": {
+    "step": {
+      "temperatur": {
+        "title": "Water temperature",
+        "data": {
+          "temperatur": "Water temperature sensor",
+          "temperatur_2": "Second water temperature sensor",
+          "raumtemperatur": "Room temperature sensor",
+          "liter": "Water volume"
+        },
+        "data_description": {
+          "temperatur": "Heater and cooling are controlled by this sensor.",
+          "temperatur_2": "Optional. Cross-check and backup if the first one fails. If they disagree, heating only when both report too cold and cooling only when both report too warm.",
+          "raumtemperatur": "Optional. Water readings too far from the room temperature are treated as implausible.",
+          "liter": "Net litres. Together with the heater power this tells how fast the water warms up (forecast, fault detection). 0 = unknown."
+        }
+      },
+      "heizen_kuehlen": {
+        "title": "Heater and cooling",
+        "description": "Control keeps the water between minimum and maximum temperature (set in the dashboard). Heater and cooling never run at the same time.",
+        "data": {
+          "heizstab": "Heater plug",
+          "heizstab_zaehler": "Heater energy meter",
+          "heizstab_watt": "Heater power",
+          "kuehlung": "Cooling fan plug",
+          "kuehlung_zaehler": "Cooling fan energy meter",
+          "kuehlung_watt": "Cooling fan power"
+        },
+        "data_description": {
+          "heizstab": "Switchable plug of the heater.",
+          "heizstab_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "heizstab_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "kuehlung": "Switchable plug of the cooling fan.",
+          "kuehlung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "kuehlung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown."
+        }
+      },
+      "beleuchtung": {
+        "title": "Lighting and light schedule",
+        "description": "The light automation is off after setup – switch it on in the dashboard if the integration should control the light (e.g. instead of a built-in timer).",
+        "data": {
+          "beleuchtung": "Lighting plug",
+          "beleuchtung_zaehler": "Lighting energy meter",
+          "beleuchtung_watt": "Lighting power",
+          "licht_dimmbar": "Dimmable lamps",
+          "licht_zeitquelle": "Light times",
+          "licht_versatz_an": "Offset switching on",
+          "licht_versatz_aus": "Offset switching off",
+          "werktag_sensor": "Workday sensor"
+        },
+        "data_description": {
+          "beleuchtung": "Switchable plug of the lighting.",
+          "beleuchtung_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "beleuchtung_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "licht_dimmbar": "Optional. Lamps with brightness – the light automation dims them with sunrise and sunset. The plug is then left alone.",
+          "licht_zeitquelle": "Fixed times (in the dashboard, separate for workdays and weekends) or the real sun.",
+          "licht_versatz_an": "Only with sun: minutes after (+) or before (−) sunrise.",
+          "licht_versatz_aus": "Only with sun: minutes after (+) or before (−) sunset.",
+          "werktag_sensor": "Optional, e.g. from the Workday integration (with holidays). Without a sensor Mon–Fri are workdays."
+        }
+      },
+      "co2": {
+        "title": "CO2",
+        "description": "The CO2 automation is off after setup. Disable an existing CO2 automation first so they do not both switch.",
+        "data": {
+          "co2": "CO2 plug",
+          "co2_zaehler": "CO2 energy meter",
+          "co2_watt": "CO2 power",
+          "co2_modus": "Schedule",
+          "ph_sensor": "pH sensor"
+        },
+        "data_description": {
+          "co2": "Switchable plug of the CO2 solenoid valve.",
+          "co2_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "co2_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "co2_modus": "Coupled to the light times (e.g. 1 h before light on until 1 h before light off) or own times.",
+          "ph_sensor": "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."
+        }
+      },
+      "filterpumpe": {
+        "title": "Filter pump",
+        "data": {
+          "filterpumpe": "Filter pump plug",
+          "filterpumpe_zaehler": "Filter pump energy meter",
+          "filterpumpe_watt": "Filter pump power",
+          "filterpumpe_stufe": "Pump speed",
+          "filterpumpe_stoerungen": "Fault sensors",
+          "pumpe_warnung_nach": "Warn when off for",
+          "pumpe_wieder_an": "Switch on again automatically",
+          "wartung_pumpe_aus": "Switch off during maintenance"
+        },
+        "data_description": {
+          "filterpumpe": "Switch of the filter pump, e.g. from the Jebao integration.",
+          "filterpumpe_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
+          "filterpumpe_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
+          "filterpumpe_stufe": "Optional, e.g. the speed of the Jebao pump – shown in the dashboard.",
+          "filterpumpe_stoerungen": "Optional. Binary sensors of the pump (e.g. motor stall) – every fault is reported.",
+          "pumpe_warnung_nach": "Reports when the pump has been off this long (except feeding pause and maintenance). 0 = no warning.",
+          "pumpe_wieder_an": "Switch the pump on again after the warning.",
+          "wartung_pumpe_aus": "Switch the pump off during maintenance (water change) and on again afterwards."
+        }
+      },
+      "nachfuellen": {
+        "title": "Auto top-off",
+        "description": "Starts switched off. First check that the sensor really reports the configured state when water is low, then switch the automation on in the dashboard. Safeguards: maximum runtime, pause, daily maximum, overflow protection, leak – each locks until you unlock.",
+        "data": {
+          "nf_pumpe": "Top-off pump",
+          "nf_sensor": "Water level sensor",
+          "nf_niedrig_bei": "Water is low when the sensor reports",
+          "nf_sensor_hoch": "Overflow protection (second sensor)",
+          "nf_hoch_bei": "Too high when the overflow sensor reports",
+          "nf_foerdermenge": "Pump flow rate",
+          "nf_menge": "Maximum amount per top-off",
+          "nf_max_laufzeit": "Maximum runtime per top-off",
+          "nf_verzoegerung": "Delay",
+          "nf_nachlauf": "Overrun",
+          "nf_pause": "Pause between top-offs",
+          "nf_max_laeufe": "Maximum top-offs per day",
+          "nf_max_liter": "Maximum litres per day",
+          "nf_vorrat": "Reservoir"
+        },
+        "data_description": {
+          "nf_pumpe": "Plug of the mini pump.",
+          "nf_sensor": "Float switch or optical sensor at the desired water level.",
+          "nf_niedrig_bei": "Please test before enabling.",
+          "nf_sensor_hoch": "Optional, slightly above the target level. When it reports “too high” the pump stops immediately.",
+          "nf_hoch_bei": "Please test before enabling.",
+          "nf_foerdermenge": "Litres per hour, used to calculate the topped-off amount. 0 = unknown.",
+          "nf_menge": "Litres. Together with the flow rate this gives a runtime limit. 0 = maximum runtime only.",
+          "nf_max_laufzeit": "Seconds. If the sensor still reports low water afterwards, the top-off is locked (reservoir empty? sensor broken?).",
+          "nf_verzoegerung": "Seconds the sensor must report “low” without interruption (filters waves).",
+          "nf_nachlauf": "Seconds the pump keeps running after the sensor reports enough again. 0 = stop immediately.",
+          "nf_pause": "Minutes.",
+          "nf_max_laeufe": "More locks the top-off (leak?). 0 = unlimited.",
+          "nf_max_liter": "Only with flow rate. 0 = unlimited.",
+          "nf_vorrat": "Litres in the reservoir – warning at 20 %. 0 = do not monitor."
+        }
+      },
+      "leckage": {
+        "title": "Leak sensors",
+        "description": "When a sensor detects water you get a notification immediately, the top-off is locked and the selected devices switch off – until you acknowledge the alarm.",
+        "data": {
+          "leck_sensoren": "Leak sensors",
+          "leck_ausschalten": "Switch off on leak"
+        },
+        "data_description": {
+          "leck_sensoren": "Binary sensors that report “on” when wet.",
+          "leck_ausschalten": "E.g. the filter pump with an external filter so no more water leaks."
+        }
+      },
+      "duenger": {
+        "title": "Fertilizer",
+        "description": "Up to four fertilizers. With a remaining-amount sensor (e.g. from the dosing pump) its value is used; otherwise the integration calculates the level from container size and dosed amount.",
+        "sections": {
+          "kanal_1": {
+            "name": "Fertilizer 1",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_2": {
+            "name": "Fertilizer 2",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_3": {
+            "name": "Fertilizer 3",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          },
+          "kanal_4": {
+            "name": "Fertilizer 4",
+            "data": {
+              "name": "Name",
+              "rest": "Remaining amount (sensor)",
+              "menge": "Dosed amount (counter)",
+              "behaelter": "Container size",
+              "warnung": "Refill notice below"
+            },
+            "data_description": {
+              "name": "E.g. iron, NPK, potassium.",
+              "rest": "Optional, e.g. “Pump 1 remaining” of the dosing pump.",
+              "menge": "Optional. Counter of the dosed amount in ml (total or today) – for daily use, last dose and charts.",
+              "behaelter": "Millilitres. For the level in % and the calculation without a remaining-amount sensor. 0 = unknown.",
+              "warnung": "Percent level."
+            }
+          }
+        }
+      },
+      "sicherheit": {
+        "title": "Plausibility and safety",
+        "data": {
+          "plausibel_min": "Plausible from",
+          "plausibel_max": "Plausible up to",
+          "max_sprung": "Largest jump without confirmation",
+          "ausfall_nach": "Sensor failure after",
+          "veraltet_nach": "Reading stale after",
+          "max_abweichung": "Largest difference between both sensors",
+          "raum_abweichung": "Largest difference to room temperature",
+          "sperrzeit": "Changeover lock",
+          "alarm_abstand": "Alarm distance",
+          "erreichbar_melden_nach": "Report unreachable after"
+        },
+        "data_description": {
+          "plausibel_min": "Lower readings are discarded (e.g. 0 °C on sensor errors).",
+          "plausibel_max": "Higher readings are discarded (e.g. 45 °C or 85 °C).",
+          "max_sprung": "If the temperature jumps further, a new reading is requested and the jump is only accepted when a second reading confirms it or it persists for 10 minutes.",
+          "ausfall_nach": "If no sensor delivers a valid reading for this long, heater and cooling are switched off (log entry and notification).",
+          "veraltet_nach": "If no new reading arrives for this long the sensor counts as failed. 0 = off – recommended for sensors that only report changes (e.g. Tuya).",
+          "max_abweichung": "Only with a second sensor: larger differences are reported.",
+          "raum_abweichung": "Only with a room sensor. 0 = do not check.",
+          "sperrzeit": "No cooling for this long after heating and vice versa (except beyond the alarm distance).",
+          "alarm_abstand": "Temperature alarm when the water is this far below the minimum or above the maximum.",
+          "erreichbar_melden_nach": "Notification when an involved device has been unreachable this long. 0 = do not report."
+        }
+      },
+      "benachrichtigung": {
+        "title": "Electricity price and notifications",
+        "data": {
+          "strompreis_entitaet": "Electricity price from entity",
+          "benachrichtigen": "Notify via",
+          "erinnerung_uhrzeit": "Time for reminders",
+          "vorwarnung_tage": "Filter: early warning days before"
+        },
+        "data_description": {
+          "strompreis_entitaet": "Optional, e.g. the price from the energy dashboard (€/kWh or ct/kWh). Without an entity the fixed price from the dashboard applies.",
+          "benachrichtigen": "Who receives alarms and reminders.",
+          "erinnerung_uhrzeit": "Filter cleaning reminders are sent at this time.",
+          "vorwarnung_tage": "0 = only on the due date."
+        }
+      },
+      "init": {
+        "title": "Settings",
+        "description": "Choose a page – “Save” applies all changes.",
+        "menu_options": {
+          "temperatur": "Water temperature",
+          "heizen_kuehlen": "Heater and cooling",
+          "beleuchtung": "Lighting and light schedule",
+          "co2": "CO2",
+          "filterpumpe": "Filter pump",
+          "nachfuellen": "Auto top-off",
+          "leckage": "Leak sensors",
+          "duenger": "Fertilizer",
+          "sicherheit": "Plausibility and safety",
+          "benachrichtigung": "Electricity price and notifications",
+          "speichern": "Save"
+        }
+      }
+    },
+    "error": {
+      "gleicher_sensor": "Please choose a different sensor.",
+      "gleiche_steckdose": "This plug is already assigned to another device.",
+      "schon_verwendet": "This plug already controls another aquarium.",
+      "gleicher_zaehler": "This energy meter is already assigned to another device – it would be counted twice.",
+      "sensor_fehlt": "Topping off needs a water level sensor.",
+      "bereich_ungueltig": "The range must be at least 5 K wide."
+    }
+  },
+  "selector": {
+    "zeitquelle": {
+      "options": {
+        "uhrzeit": "Fixed times (workday/weekend)",
+        "sonne": "Real sunrise and sunset"
+      }
+    },
+    "co2_modus": {
+      "options": {
+        "licht": "Coupled to the light times",
+        "zeitplan": "Own schedule"
+      }
+    },
+    "sensorzustand": {
+      "options": {
+        "an": "On",
+        "aus": "Off"
+      }
+    },
+    "geraete": {
+      "options": {
+        "heizstab": "Heater",
+        "kuehlung": "Cooling",
+        "filterpumpe": "Filter pump",
+        "beleuchtung": "Lighting",
+        "co2": "CO2"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "wassertemperatur": {
+        "name": "Water temperature"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "sensorstoerung": "Sensor failure",
+          "wartung": "Maintenance",
+          "leckage": "Leak",
+          "pruefung": "Checking reading",
+          "heizt": "Heating",
+          "kuehlt": "Cooling",
+          "wartet": "Waiting (changeover lock)",
+          "zu_kalt": "Too cold",
+          "zu_warm": "Too warm",
+          "ok": "In range"
+        },
+        "state_attributes": {
+          "grund": {
+            "name": "Reason",
+            "state": {
+              "sensorausfall": "Sensor failure",
+              "wartung": "Maintenance",
+              "leckage": "Leak",
+              "messwert_fehlt": "Reading missing",
+              "unter_min": "Below minimum",
+              "ueber_max": "Above maximum",
+              "ziel_erreicht": "Target reached",
+              "wechselsperre": "Changeover lock",
+              "hoechsttemperatur": "Maximum reached",
+              "mindesttemperatur": "Minimum reached",
+              "manuell_ein": "Manually on",
+              "manuell_aus": "Manually off",
+              "im_bereich": "In range",
+              "nicht_eingerichtet": "Not set up"
+            }
+          },
+          "grund_heizstab": {
+            "name": "Reason heater",
+            "state": {
+              "sensorausfall": "Sensor failure",
+              "wartung": "Maintenance",
+              "leckage": "Leak",
+              "messwert_fehlt": "Reading missing",
+              "unter_min": "Below minimum",
+              "ueber_max": "Above maximum",
+              "ziel_erreicht": "Target reached",
+              "wechselsperre": "Changeover lock",
+              "hoechsttemperatur": "Maximum reached",
+              "mindesttemperatur": "Minimum reached",
+              "manuell_ein": "Manually on",
+              "manuell_aus": "Manually off",
+              "im_bereich": "In range",
+              "nicht_eingerichtet": "Not set up"
+            }
+          },
+          "grund_kuehlung": {
+            "name": "Reason cooling",
+            "state": {
+              "sensorausfall": "Sensor failure",
+              "wartung": "Maintenance",
+              "leckage": "Leak",
+              "messwert_fehlt": "Reading missing",
+              "unter_min": "Below minimum",
+              "ueber_max": "Above maximum",
+              "ziel_erreicht": "Target reached",
+              "wechselsperre": "Changeover lock",
+              "hoechsttemperatur": "Maximum reached",
+              "mindesttemperatur": "Minimum reached",
+              "manuell_ein": "Manually on",
+              "manuell_aus": "Manually off",
+              "im_bereich": "In range",
+              "nicht_eingerichtet": "Not set up"
+            }
+          }
+        }
+      },
+      "aufheizprognose": {
+        "name": "Target temperature reached approx."
+      },
+      "aufheizrate": {
+        "name": "Heating rate"
+      },
+      "strompreis_aktuell": {
+        "name": "Current electricity price"
+      },
+      "filterreinigung": {
+        "name": "Filter cleaning"
+      },
+      "filterreinigung_naechste": {
+        "name": "Next filter cleaning"
+      },
+      "filterreinigung_in_tagen": {
+        "name": "Filter cleaning in days"
+      },
+      "licht_plan": {
+        "name": "Light schedule today"
+      },
+      "licht_helligkeit_soll": {
+        "name": "Target brightness"
+      },
+      "co2_plan": {
+        "name": "CO2 schedule today"
+      },
+      "nachfuellen_status": {
+        "name": "Top-off status",
+        "state": {
+          "aus": "Off",
+          "bereit": "Ready",
+          "wartet": "Waiting",
+          "pause": "Paused (maintenance)",
+          "laeuft": "Topping off",
+          "nachlauf": "Overrun",
+          "gesperrt": "Locked"
+        }
+      },
+      "nachfuellen_heute": {
+        "name": "Topped off today"
+      },
+      "nachfuellen_gesamt": {
+        "name": "Topped off total"
+      },
+      "nachfuellen_laeufe_heute": {
+        "name": "Top-offs today"
+      },
+      "nachfuellen_letzte": {
+        "name": "Last top-off"
+      },
+      "nachfuellen_vorrat": {
+        "name": "Top-off reservoir"
+      },
+      "duenger_rest": {
+        "name": "{name} remaining"
+      },
+      "duenger_fuellstand": {
+        "name": "{name} level"
+      },
+      "duenger_heute": {
+        "name": "{name} dosed today"
+      },
+      "duenger_gesamt": {
+        "name": "{name} dosed total"
+      },
+      "duenger_letzte_dosierung": {
+        "name": "{name} last dose"
+      },
+      "duenger_reicht_noch": {
+        "name": "{name} lasts"
+      },
+      "ausfaelle_heute": {
+        "name": "Outages today"
+      },
+      "ausfaelle_gesamt": {
+        "name": "Outages total"
+      },
+      "ausfalldauer_heute": {
+        "name": "Outage time today"
+      },
+      "ausfalldauer_gesamt": {
+        "name": "Outage time total"
+      },
+      "letzter_ausfall": {
+        "name": "Last outage"
+      },
+      "heizstab_leistung": {
+        "name": "Heater power"
+      },
+      "heizstab_energie": {
+        "name": "Heater energy meter"
+      },
+      "heizstab_kosten": {
+        "name": "Heater cost meter"
+      },
+      "heizstab_energie_stunde": {
+        "name": "Heater energy this hour"
+      },
+      "heizstab_kosten_stunde": {
+        "name": "Heater cost this hour"
+      },
+      "heizstab_energie_tag": {
+        "name": "Heater energy today"
+      },
+      "heizstab_kosten_tag": {
+        "name": "Heater cost today"
+      },
+      "heizstab_energie_monat": {
+        "name": "Heater energy this month"
+      },
+      "heizstab_kosten_monat": {
+        "name": "Heater cost this month"
+      },
+      "heizstab_energie_jahr": {
+        "name": "Heater energy this year"
+      },
+      "heizstab_kosten_jahr": {
+        "name": "Heater cost this year"
+      },
+      "heizstab_laufzeit_tag": {
+        "name": "Heater runtime today"
+      },
+      "kuehlung_leistung": {
+        "name": "Cooling power"
+      },
+      "kuehlung_energie": {
+        "name": "Cooling energy meter"
+      },
+      "kuehlung_kosten": {
+        "name": "Cooling cost meter"
+      },
+      "kuehlung_energie_stunde": {
+        "name": "Cooling energy this hour"
+      },
+      "kuehlung_kosten_stunde": {
+        "name": "Cooling cost this hour"
+      },
+      "kuehlung_energie_tag": {
+        "name": "Cooling energy today"
+      },
+      "kuehlung_kosten_tag": {
+        "name": "Cooling cost today"
+      },
+      "kuehlung_energie_monat": {
+        "name": "Cooling energy this month"
+      },
+      "kuehlung_kosten_monat": {
+        "name": "Cooling cost this month"
+      },
+      "kuehlung_energie_jahr": {
+        "name": "Cooling energy this year"
+      },
+      "kuehlung_kosten_jahr": {
+        "name": "Cooling cost this year"
+      },
+      "kuehlung_laufzeit_tag": {
+        "name": "Cooling runtime today"
+      },
+      "beleuchtung_leistung": {
+        "name": "Lighting power"
+      },
+      "beleuchtung_energie": {
+        "name": "Lighting energy meter"
+      },
+      "beleuchtung_kosten": {
+        "name": "Lighting cost meter"
+      },
+      "beleuchtung_energie_stunde": {
+        "name": "Lighting energy this hour"
+      },
+      "beleuchtung_kosten_stunde": {
+        "name": "Lighting cost this hour"
+      },
+      "beleuchtung_energie_tag": {
+        "name": "Lighting energy today"
+      },
+      "beleuchtung_kosten_tag": {
+        "name": "Lighting cost today"
+      },
+      "beleuchtung_energie_monat": {
+        "name": "Lighting energy this month"
+      },
+      "beleuchtung_kosten_monat": {
+        "name": "Lighting cost this month"
+      },
+      "beleuchtung_energie_jahr": {
+        "name": "Lighting energy this year"
+      },
+      "beleuchtung_kosten_jahr": {
+        "name": "Lighting cost this year"
+      },
+      "beleuchtung_laufzeit_tag": {
+        "name": "Lighting runtime today"
+      },
+      "filterpumpe_leistung": {
+        "name": "Filter pump power"
+      },
+      "filterpumpe_energie": {
+        "name": "Filter pump energy meter"
+      },
+      "filterpumpe_kosten": {
+        "name": "Filter pump cost meter"
+      },
+      "filterpumpe_energie_stunde": {
+        "name": "Filter pump energy this hour"
+      },
+      "filterpumpe_kosten_stunde": {
+        "name": "Filter pump cost this hour"
+      },
+      "filterpumpe_energie_tag": {
+        "name": "Filter pump energy today"
+      },
+      "filterpumpe_kosten_tag": {
+        "name": "Filter pump cost today"
+      },
+      "filterpumpe_energie_monat": {
+        "name": "Filter pump energy this month"
+      },
+      "filterpumpe_kosten_monat": {
+        "name": "Filter pump cost this month"
+      },
+      "filterpumpe_energie_jahr": {
+        "name": "Filter pump energy this year"
+      },
+      "filterpumpe_kosten_jahr": {
+        "name": "Filter pump cost this year"
+      },
+      "filterpumpe_laufzeit_tag": {
+        "name": "Filter pump runtime today"
+      },
+      "co2_leistung": {
+        "name": "CO2 power"
+      },
+      "co2_energie": {
+        "name": "CO2 energy meter"
+      },
+      "co2_kosten": {
+        "name": "CO2 cost meter"
+      },
+      "co2_energie_stunde": {
+        "name": "CO2 energy this hour"
+      },
+      "co2_kosten_stunde": {
+        "name": "CO2 cost this hour"
+      },
+      "co2_energie_tag": {
+        "name": "CO2 energy today"
+      },
+      "co2_kosten_tag": {
+        "name": "CO2 cost today"
+      },
+      "co2_energie_monat": {
+        "name": "CO2 energy this month"
+      },
+      "co2_kosten_monat": {
+        "name": "CO2 cost this month"
+      },
+      "co2_energie_jahr": {
+        "name": "CO2 energy this year"
+      },
+      "co2_kosten_jahr": {
+        "name": "CO2 cost this year"
+      },
+      "co2_laufzeit_tag": {
+        "name": "CO2 runtime today"
+      },
+      "gesamt_leistung": {
+        "name": "Total power"
+      },
+      "gesamt_energie": {
+        "name": "Total energy meter"
+      },
+      "gesamt_kosten": {
+        "name": "Total cost meter"
+      },
+      "gesamt_energie_stunde": {
+        "name": "Total energy this hour"
+      },
+      "gesamt_kosten_stunde": {
+        "name": "Total cost this hour"
+      },
+      "gesamt_energie_tag": {
+        "name": "Total energy today"
+      },
+      "gesamt_kosten_tag": {
+        "name": "Total cost today"
+      },
+      "gesamt_energie_monat": {
+        "name": "Total energy this month"
+      },
+      "gesamt_kosten_monat": {
+        "name": "Total cost this month"
+      },
+      "gesamt_energie_jahr": {
+        "name": "Total energy this year"
+      },
+      "gesamt_kosten_jahr": {
+        "name": "Total cost this year"
+      }
+    },
+    "binary_sensor": {
+      "heizstab_laeuft": {
+        "name": "Heater running"
+      },
+      "kuehlung_laeuft": {
+        "name": "Cooling running"
+      },
+      "sensorstoerung": {
+        "name": "Temperature sensor failure"
+      },
+      "sensoren_uneinig": {
+        "name": "Temperature sensors disagree"
+      },
+      "temperaturalarm": {
+        "name": "Temperature alarm"
+      },
+      "heizung_unwirksam": {
+        "name": "Heater ineffective"
+      },
+      "filterpumpe_stoerung": {
+        "name": "Filter pump fault"
+      },
+      "filterreinigung_faellig": {
+        "name": "Filter cleaning due"
+      },
+      "ph_alarm": {
+        "name": "pH alarm"
+      },
+      "nachfuellen_laeuft": {
+        "name": "Top-off running"
+      },
+      "nachfuellen_gesperrt": {
+        "name": "Top-off locked"
+      },
+      "wasserstand_niedrig": {
+        "name": "Water level low"
+      },
+      "leckage": {
+        "name": "Leak"
+      },
+      "nicht_erreichbar": {
+        "name": "Devices unreachable"
+      },
+      "duenger_nachfuellen": {
+        "name": "{name} refill"
+      }
+    },
+    "select": {
+      "heizstab_modus": {
+        "name": "Heater mode",
+        "state": {
+          "automatik": "Automatic",
+          "ein": "On",
+          "aus": "Off"
+        }
+      },
+      "kuehlung_modus": {
+        "name": "Cooling mode",
+        "state": {
+          "automatik": "Automatic",
+          "ein": "On",
+          "aus": "Off"
+        }
+      }
+    },
+    "number": {
+      "mindesttemperatur": {
+        "name": "Minimum temperature"
+      },
+      "hoechsttemperatur": {
+        "name": "Maximum temperature"
+      },
+      "hysterese_heizen": {
+        "name": "Heating hysteresis"
+      },
+      "hysterese_kuehlen": {
+        "name": "Cooling hysteresis"
+      },
+      "strompreis": {
+        "name": "Electricity price (fixed)"
+      },
+      "wartung_dauer": {
+        "name": "Maintenance duration"
+      },
+      "futterpause_dauer": {
+        "name": "Feeding pause duration"
+      },
+      "filter_intervall": {
+        "name": "Filter cleaning interval"
+      },
+      "licht_helligkeit": {
+        "name": "Brightness"
+      },
+      "licht_sonnenaufgang": {
+        "name": "Sunrise duration"
+      },
+      "licht_sonnenuntergang": {
+        "name": "Sunset duration"
+      },
+      "co2_vorlauf": {
+        "name": "CO2 before light on"
+      },
+      "co2_frueher_aus": {
+        "name": "CO2 off before light off"
+      },
+      "ph_ziel": {
+        "name": "pH target"
+      },
+      "ph_hysterese": {
+        "name": "pH hysteresis"
+      },
+      "ph_alarm_unter": {
+        "name": "pH alarm below"
+      }
+    },
+    "switch": {
+      "wartung": {
+        "name": "Maintenance (water change)"
+      },
+      "futterpause": {
+        "name": "Feeding pause"
+      },
+      "filterpumpe": {
+        "name": "Filter pump"
+      },
+      "beleuchtung": {
+        "name": "Lighting"
+      },
+      "co2": {
+        "name": "CO2"
+      },
+      "lichtautomatik": {
+        "name": "Light automation"
+      },
+      "co2_automatik": {
+        "name": "CO2 automation"
+      },
+      "nachfuellautomatik": {
+        "name": "Auto top-off"
+      }
+    },
+    "button": {
+      "filter_gereinigt": {
+        "name": "Filter cleaned"
+      },
+      "nachfuellen_jetzt": {
+        "name": "Top off now"
+      },
+      "nachfuellen_entsperren": {
+        "name": "Unlock top-off"
+      },
+      "nachfuellen_vorrat_aufgefuellt": {
+        "name": "Reservoir refilled"
+      },
+      "leckage_quittieren": {
+        "name": "Acknowledge leak alarm"
+      },
+      "duenger_aufgefuellt": {
+        "name": "{name} refilled"
+      }
+    },
+    "date": {
+      "filter_zuletzt_gereinigt": {
+        "name": "Filter last cleaned"
+      }
+    },
+    "time": {
+      "licht_an_werktag": {
+        "name": "Light on (workday)"
+      },
+      "licht_aus_werktag": {
+        "name": "Light off (workday)"
+      },
+      "licht_an_wochenende": {
+        "name": "Light on (weekend)"
+      },
+      "licht_aus_wochenende": {
+        "name": "Light off (weekend)"
+      },
+      "co2_an_werktag": {
+        "name": "CO2 on (workday)"
+      },
+      "co2_aus_werktag": {
+        "name": "CO2 off (workday)"
+      },
+      "co2_an_wochenende": {
+        "name": "CO2 on (weekend)"
+      },
+      "co2_aus_wochenende": {
+        "name": "CO2 off (weekend)"
+      }
+    }
+  },
+  "exceptions": {
+    "abstand_zu_klein": {
+      "message": "Not enough distance between minimum ({minimum} °C) and maximum ({maximum} °C): both hystereses plus a 0.5 K dead band must fit in between – the maximum must be at least {noetig} °C."
+    },
+    "nicht_eingerichtet": {
+      "message": "{geraet} is not set up."
+    },
+    "leck_noch_nass": {
+      "message": "Leak sensors still report water: {sensoren}."
+    },
+    "leck_aktiv": {
+      "message": "Please acknowledge the leak alarm first."
+    },
+    "nf_gesperrt": {
+      "message": "The top-off is locked – check and unlock it first."
+    }
+  }
+}
