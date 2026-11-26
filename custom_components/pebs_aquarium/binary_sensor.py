@@ -38,13 +38,11 @@ def _feste() -> list[AquariumBinaerBeschreibung]:
     return [
         AquariumBinaerBeschreibung(
             key="heizstab_laeuft",
-            device_class=BinarySensorDeviceClass.HEAT,
             wert=lambda st: st.ist_an(st.temperatur.heizstab),
             vorhanden=lambda st: st.temperatur.heizstab is not None,
         ),
         AquariumBinaerBeschreibung(
             key="kuehlung_laeuft",
-            device_class=BinarySensorDeviceClass.COLD,
             wert=lambda st: st.ist_an(st.temperatur.kuehlung),
             vorhanden=lambda st: st.temperatur.kuehlung is not None,
         ),

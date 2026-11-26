@@ -679,3 +679,11 @@ async def test_alle_rollen_haben_texte() -> None:
     await einrichten(hass, optionen)
     for geraet in entitaet(hass, "sensor.aquarium_ausfaelle_heute").extra_state_attributes["geraete"]:
         assert "rolle_" not in geraet["name"], geraet["name"]
+
+
+async def test_heizt_kuehlt_zeigen_an_aus() -> None:
+    """Ohne Geräteklasse „Wärme“/„Kälte“ – sonst zeigt Home Assistant „Normal“ statt „Aus“."""
+    hass = aquarium(25.0)
+    await einrichten(hass)
+    for eid in ("binary_sensor.aquarium_heizstab_laeuft", "binary_sensor.aquarium_kuehlung_laeuft"):
+        assert entitaet(hass, eid).entity_description.device_class is None
