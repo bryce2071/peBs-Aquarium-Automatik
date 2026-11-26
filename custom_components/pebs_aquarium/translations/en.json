@@ -82,8 +82,11 @@
         }
       },
       "filterpumpe": {
-        "title": "Filter pump",
+        "title": "Filter and pump",
+        "description": "A sump has no feeding pause: when the pump stops, the overflow pulls the surface with the food into the sump until the emergency overflow level is reached.",
         "data": {
+          "filterart": "Filtration",
+          "filter_matten": "Filter mats or chambers",
           "filterpumpe": "Filter pump plug",
           "filterpumpe_zaehler": "Filter pump energy meter",
           "filterpumpe_watt": "Filter pump power",
@@ -94,6 +97,8 @@
           "wartung_pumpe_aus": "Switch off during maintenance"
         },
         "data_description": {
+          "filterart": "Decides what makes sense: a sump has no feeding pause; for a sump and a Hamburg mat filter the cleaning interval is set in months.",
+          "filter_matten": "With more than one, they are cleaned in turn: the integration shows which one is next and remembers the last cleaning date of each.",
           "filterpumpe": "Switch of the filter pump, e.g. from the Jebao integration.",
           "filterpumpe_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "filterpumpe_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
@@ -277,7 +282,7 @@
           "heizen_kuehlen": "Heater and cooling",
           "beleuchtung": "Lighting and light schedule",
           "co2": "CO2",
-          "filterpumpe": "Filter pump",
+          "filterpumpe": "Filter and pump",
           "nachfuellen": "Auto top-off",
           "leckage": "Leak sensors",
           "duenger": "Fertilizer",
@@ -376,8 +381,11 @@
         }
       },
       "filterpumpe": {
-        "title": "Filter pump",
+        "title": "Filter and pump",
+        "description": "A sump has no feeding pause: when the pump stops, the overflow pulls the surface with the food into the sump until the emergency overflow level is reached.",
         "data": {
+          "filterart": "Filtration",
+          "filter_matten": "Filter mats or chambers",
           "filterpumpe": "Filter pump plug",
           "filterpumpe_zaehler": "Filter pump energy meter",
           "filterpumpe_watt": "Filter pump power",
@@ -388,6 +396,8 @@
           "wartung_pumpe_aus": "Switch off during maintenance"
         },
         "data_description": {
+          "filterart": "Decides what makes sense: a sump has no feeding pause; for a sump and a Hamburg mat filter the cleaning interval is set in months.",
+          "filter_matten": "With more than one, they are cleaned in turn: the integration shows which one is next and remembers the last cleaning date of each.",
           "filterpumpe": "Switch of the filter pump, e.g. from the Jebao integration.",
           "filterpumpe_zaehler": "Optional. Energy meter (kWh) or power (W) of the plug. Without a meter the integration uses power × on-time.",
           "filterpumpe_watt": "Rated power in watts – used for estimates without a meter. 0 = unknown.",
@@ -572,7 +582,7 @@
           "heizen_kuehlen": "Heater and cooling",
           "beleuchtung": "Lighting and light schedule",
           "co2": "CO2",
-          "filterpumpe": "Filter pump",
+          "filterpumpe": "Filter and pump",
           "nachfuellen": "Auto top-off",
           "leckage": "Leak sensors",
           "duenger": "Fertilizer",
@@ -608,6 +618,16 @@
       "options": {
         "an": "On",
         "aus": "Off"
+      }
+    },
+    "filterart": {
+      "options": {
+        "aussenfilter": "Canister filter",
+        "innenfilter": "Internal filter",
+        "filterbecken": "Sump (with overflow)",
+        "rucksackfilter": "Hang-on filter",
+        "mattenfilter": "Hamburg mat filter",
+        "sonstiger": "Other filter"
       }
     },
     "geraete": {
@@ -1090,6 +1110,9 @@
       "filter_intervall": {
         "name": "Filter cleaning interval"
       },
+      "filter_intervall_monate": {
+        "name": "Filter cleaning interval (months)"
+      },
       "licht_helligkeit": {
         "name": "Brightness"
       },
@@ -1164,6 +1187,9 @@
     "date": {
       "filter_zuletzt_gereinigt": {
         "name": "Filter last cleaned"
+      },
+      "filtermatte_gereinigt": {
+        "name": "Filter mat {nummer} last cleaned"
       }
     },
     "time": {

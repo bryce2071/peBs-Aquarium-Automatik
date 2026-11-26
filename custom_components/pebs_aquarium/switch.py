@@ -47,7 +47,7 @@ BESCHREIBUNGEN: tuple[AquariumSchalterBeschreibung, ...] = (
         wert=lambda st: st.pumpe.futterpause_aktiv,
         setzen=lambda st, an: st.pumpe.async_futterpause(an),
         attribute=lambda st: _bis(st.pumpe.futterpause_bis if st.pumpe.futterpause_aktiv else None),
-        vorhanden=lambda st: st.pumpe.pumpe is not None,
+        vorhanden=lambda st: st.pumpe.futterpause_moeglich,
     ),
     AquariumSchalterBeschreibung(
         key="filterpumpe",

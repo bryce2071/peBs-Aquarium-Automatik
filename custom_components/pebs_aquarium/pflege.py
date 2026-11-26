@@ -5,11 +5,29 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 
-def naechste_reinigung(zuletzt: date | None, intervall_tage: float) -> date | None:
-    """Fälligkeitsdatum der nächsten Filterreinigung."""
-    if zuletzt is None or intervall_tage <= 0:
+def naechste_reinigung(zuletzt: date | None, intervall_tage: float = 0, intervall_monate: float = 0) -> date | None:
+    """Fälligkeitsdatum der nächsten Filterreinigung (Zyklus in Tagen oder Monaten)."""
+    if zuletzt is None:
+        return None
+    if intervall_monate > 0:
+        return plus_monate(zuletzt, round(intervall_monate))
+    if intervall_tage <= 0:
         return None
     return zuletzt + timedelta(days=round(intervall_tage))
+
+
+def plus_monate(datum: date, monate: int) -> date:
+    """Datum plus ganze Monate (31. Januar + 1 Monat = 28./29. Februar)."""
+    jahr = datum.year + (datum.month - 1 + monate) // 12
+    monat = (datum.month - 1 + monate) % 12 + 1
+    return date(jahr, monat, min(datum.day, _letzter_tag(jahr, monat)))
+
+
+def naechste_matte(matten: dict[int, date | None]) -> int | None:
+    """Welche Filtermatte als Nächstes dran ist: nie gereinigte zuerst, sonst die am längsten nicht gereinigte."""
+    if not matten:
+        return None
+    return min(matten, key=lambda n: (matten[n] is not None, matten[n] or date.min, n))
 
 
 def tage_bis(ziel: date | None, heute: date) -> int | None:

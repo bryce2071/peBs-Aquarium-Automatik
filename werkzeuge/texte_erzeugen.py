@@ -146,6 +146,7 @@ ZAHLEN = {
     "wartung_dauer": ("Wartung Dauer", "Maintenance duration", "mdi:timer-cog-outline"),
     "futterpause_dauer": ("Fütterungspause Dauer", "Feeding pause duration", "mdi:timer-cog-outline"),
     "filter_intervall": ("Filter Reinigungsintervall", "Filter cleaning interval", "mdi:calendar-sync"),
+    "filter_intervall_monate": ("Filter Reinigungsintervall (Monate)", "Filter cleaning interval (months)", "mdi:calendar-sync"),
     "licht_helligkeit": ("Helligkeit", "Brightness", "mdi:brightness-6"),
     "licht_sonnenaufgang": ("Sonnenaufgang Dauer", "Sunrise duration", "mdi:weather-sunset-up"),
     "licht_sonnenuntergang": ("Sonnenuntergang Dauer", "Sunset duration", "mdi:weather-sunset-down"),
@@ -176,7 +177,10 @@ TASTEN = {
     "duenger_aufgefuellt": ("{name} aufgefüllt", "{name} refilled", "mdi:bottle-tonic-plus-outline"),
 }
 
-DATEN = {"filter_zuletzt_gereinigt": ("Filter zuletzt gereinigt", "Filter last cleaned", "mdi:calendar-check")}
+DATEN = {
+    "filter_zuletzt_gereinigt": ("Filter zuletzt gereinigt", "Filter last cleaned", "mdi:calendar-check"),
+    "filtermatte_gereinigt": ("Filtermatte {nummer} zuletzt gereinigt", "Filter mat {nummer} last cleaned", "mdi:calendar-check"),
+}
 
 ZEITEN = {
     "licht_an_werktag": ("Licht an (Werktag)", "Light on (workday)", "mdi:lightbulb-on-outline"),
@@ -235,6 +239,8 @@ FELDER: dict[str, dict[str, tuple[str, str, str, str]]] = {
         "ph_sensor": ("pH-Sensor", "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet.", "pH sensor", "Optional. CO2 then only runs while the pH is above the target; below the alarm limit CO2 is switched off and reported."),
     },
     "filterpumpe": {
+        "filterart": ("Filterung mit", "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.", "Filtration", "Decides what makes sense: a sump has no feeding pause; for a sump and a Hamburg mat filter the cleaning interval is set in months."),
+        "filter_matten": ("Filtermatten bzw. -kammern", "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.", "Filter mats or chambers", "With more than one, they are cleaned in turn: the integration shows which one is next and remembers the last cleaning date of each."),
         **_geraet_felder("filterpumpe", "Filterpumpe", "Filter pump", "Schalter der Filterpumpe, z. B. von der Jebao-Integration.", "Switch of the filter pump, e.g. from the Jebao integration."),
         "filterpumpe_stufe": ("Pumpenleistung", "Optional, z. B. Geschwindigkeit der Jebao-Pumpe – wird im Dashboard angezeigt.", "Pump speed", "Optional, e.g. the speed of the Jebao pump – shown in the dashboard."),
         "filterpumpe_stoerungen": ("Störungsmelder", "Optional. Binärsensoren der Pumpe (z. B. Motor blockiert) – jede Störung wird gemeldet.", "Fault sensors", "Optional. Binary sensors of the pump (e.g. motor stall) – every fault is reported."),
@@ -308,7 +314,11 @@ SEITEN = {
         "Die CO2-Automatik ist nach dem Einrichten aus. Schalte eine bestehende CO2-Automation vorher ab, damit nicht beide schalten.",
         "The CO2 automation is off after setup. Disable an existing CO2 automation first so they do not both switch.",
     ),
-    "filterpumpe": ("Filterpumpe", "Filter pump", "", ""),
+    "filterpumpe": (
+        "Filter und Pumpe", "Filter and pump",
+        "Beim Filterbecken entfällt die Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche samt Futter ins Becken, bis der Notüberlauf erreicht ist.",
+        "A sump has no feeding pause: when the pump stops, the overflow pulls the surface with the food into the sump until the emergency overflow level is reached.",
+    ),
     "nachfuellen": (
         "Nachfüllautomatik", "Auto top-off",
         "Startet ausgeschaltet. Prüfe zuerst, ob der Sensor bei fehlendem Wasser wirklich den eingestellten Zustand meldet, und schalte die Automatik dann im Dashboard ein. Sicherungen: Höchstlaufzeit, Pause, Tageshöchstmenge, Überlaufschutz, Leckage – jede sperrt, bis du entsperrst.",
@@ -333,7 +343,7 @@ MENU = {
     "heizen_kuehlen": ("Heizstab und Kühlung", "Heater and cooling"),
     "beleuchtung": ("Beleuchtung und Lichtplanung", "Lighting and light schedule"),
     "co2": ("CO2", "CO2"),
-    "filterpumpe": ("Filterpumpe", "Filter pump"),
+    "filterpumpe": ("Filter und Pumpe", "Filter and pump"),
     "nachfuellen": ("Nachfüllautomatik", "Auto top-off"),
     "leckage": ("Leckagemelder", "Leak sensors"),
     "duenger": ("Dünger", "Fertilizer"),
@@ -371,6 +381,14 @@ SELEKTOREN = {
         "zeitplan": ("Eigener Zeitplan", "Own schedule"),
     },
     "sensorzustand": {"an": ("Ein", "On"), "aus": ("Aus", "Off")},
+    "filterart": {
+        "aussenfilter": ("Außenfilter", "Canister filter"),
+        "innenfilter": ("Innenfilter", "Internal filter"),
+        "filterbecken": ("Filterbecken (mit Überlaufschacht)", "Sump (with overflow)"),
+        "rucksackfilter": ("Rucksackfilter", "Hang-on filter"),
+        "mattenfilter": ("Hamburger Mattenfilter", "Hamburg mat filter"),
+        "sonstiger": ("Anderer Filter", "Other filter"),
+    },
     "geraete": {
         "heizstab": ("Heizstab", "Heater"),
         "kuehlung": ("Kühlung", "Cooling"),

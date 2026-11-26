@@ -245,14 +245,21 @@ def _filter() -> list[AquariumSensorBeschreibung]:
 def _filter_attribute(st: AquariumSteuerung) -> dict[str, Any]:
     tage = st.pumpe.filter_in_tagen()
     naechste: date | None = st.pumpe.filter_naechste
-    return {
-        "zuletzt": st.pumpe.filter_zuletzt.isoformat() if st.pumpe.filter_zuletzt else None,
+    p = st.pumpe
+    attribute: dict[str, Any] = {
+        "filterart": p.filterart,
+        "zuletzt": p.filter_zuletzt.isoformat() if p.filter_zuletzt else None,
         "naechste": naechste.isoformat() if naechste else None,
-        "intervall_tage": round(st.einstellungen["filter_intervall"]),
+        "intervall_tage": None if p.in_monaten else round(st.einstellungen["filter_intervall"]),
+        "intervall_monate": round(st.einstellungen["filter_intervall_monate"]) if p.in_monaten else None,
         "tage": tage,
         "wochen": None if tage is None else round(tage / 7, 1),
         "monate": None if tage is None else round(tage / 30.44, 1),
     }
+    if p.matten:
+        attribute["naechste_matte"] = p.matte_naechste
+        attribute["matten"] = [{"matte": n, "zuletzt": d.isoformat() if d else None} for n, d in p.matten.items()]
+    return attribute
 
 
 def _licht() -> list[AquariumSensorBeschreibung]:

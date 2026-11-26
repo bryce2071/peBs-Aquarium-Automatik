@@ -20,6 +20,8 @@ from .const import (
     CONF_BENACHRICHTIGEN,
     CONF_CO2_MODUS,
     CONF_ERINNERUNG_UHRZEIT,
+    CONF_FILTER_MATTEN,
+    CONF_FILTERART,
     CONF_ERREICHBAR_MELDEN,
     CONF_ALARM_ABSTAND,
     CONF_AUSFALL_NACH,
@@ -73,6 +75,8 @@ from .const import (
     KUEHLUNG,
     LECK_GERAETE,
     LICHT,
+    FILTERARTEN,
+    MAX_FILTERMATTEN,
     PUMPE,
     SEITEN,
     SENSOR_AN,
@@ -233,9 +237,11 @@ def schema_co2(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
 
 
 def schema_filterpumpe(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
-    """Seite Filterpumpe."""
+    """Seite Filter und Pumpe."""
     return vol.Schema(
         {
+            _pflicht(w, CONF_FILTERART): _auswahl(list(FILTERARTEN), "filterart"),
+            _pflicht(w, CONF_FILTER_MATTEN): _zahl(1, MAX_FILTERMATTEN, 1),
             **_geraet(w, PUMPE),
             _optional(w, CONF_PUMPE_STUFE): _entitaet(["number", "input_number"]),
             _optional(w, CONF_PUMPE_STOERUNGEN): _entitaet("binary_sensor", mehrere=True),

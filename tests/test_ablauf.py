@@ -349,6 +349,54 @@ async def test_filterreinigung_erinnerung() -> None:
     assert attribute["tage"] == 28 and attribute["wochen"] == 4.0
 
 
+async def test_filterbecken_ohne_futterpause_mit_matten_reihum() -> None:
+    hass = aquarium(25.0)
+    optionen = {**GRUND_OPTIONEN, "filterpumpe": PUMPE, "filterart": "filterbecken", "filter_matten": 4}
+    await einrichten(hass, optionen)
+    # Keine Fütterungspause beim Filterbecken, Zyklus in Monaten, ein Datum je Matte
+    assert "switch.aquarium_futterpause" not in hass.entitaeten
+    assert "number.aquarium_futterpause_dauer" not in hass.entitaeten
+    assert "number.aquarium_filter_intervall" not in hass.entitaeten
+    assert "date.aquarium_filter_zuletzt_gereinigt" not in hass.entitaeten
+    await entitaet(hass, "number.aquarium_filter_intervall_monate").async_set_native_value(10)
+    await entitaet(hass, "date.aquarium_filtermatte_1_gereinigt").async_set_value(date(2025, 2, 1))
+    await entitaet(hass, "date.aquarium_filtermatte_2_gereinigt").async_set_value(date(2025, 12, 1))
+    await entitaet(hass, "date.aquarium_filtermatte_3_gereinigt").async_set_value(date(2024, 3, 1))
+    await entitaet(hass, "date.aquarium_filtermatte_4_gereinigt").async_set_value(date(2024, 6, 1))
+    # Letzte Reinigung 1.12.2025 + 10 Monate; dran ist die am längsten nicht gereinigte Matte 3
+    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == date(2026, 10, 1)
+    assert zustand(hass, "sensor.aquarium_filterreinigung").startswith("Matte 3 seit")
+    attribute = entitaet(hass, "sensor.aquarium_filterreinigung").extra_state_attributes
+    assert attribute["naechste_matte"] == 3 and attribute["intervall_monate"] == 10
+    ha_attrappe.UHR.stellen(ortszeit(26, 18, 0, 30))
+    hass.minute()
+    await laufen_lassen()
+    assert any("überfällig" in m and "Dran ist Matte 3" in m for m in meldungen(hass))
+    await entitaet(hass, "button.aquarium_filter_gereinigt").async_press()
+    assert zustand(hass, "date.aquarium_filtermatte_3_gereinigt") == date(2026, 11, 26)
+    assert zustand(hass, "sensor.aquarium_filterreinigung") == "Matte 4 in 10 Monaten"
+    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == date(2027, 9, 26)
+    # Pumpe aus → keine Fütterungspause, nach der Warnzeit Meldung wie immer
+    await setzen(hass, PUMPE, "off")
+    await warten(hass, minutes=31)
+    assert any("Filterpumpe ist seit" in m for m in meldungen(hass))
+
+
+async def test_von_einer_auf_mehrere_matten() -> None:
+    hass = aquarium(25.0)
+    entry = await einrichten(hass)
+    await entitaet(hass, "date.aquarium_filter_zuletzt_gereinigt").async_set_value(date(2026, 11, 1))
+    from custom_components import pebs_aquarium
+
+    assert await pebs_aquarium.async_unload_entry(hass, entry)
+    gespeichert = ha_attrappe.Store.daten["pebs_aquarium.eintrag1"]
+    hass2 = aquarium(25.0)
+    await einrichten(hass2, {**GRUND_OPTIONEN, "filter_matten": 3}, gespeichert)
+    assert zustand(hass2, "date.aquarium_filtermatte_1_gereinigt") == date(2026, 11, 1)
+    assert zustand(hass2, "sensor.aquarium_filterreinigung") == "Matte 2 in 3 Tagen"
+    assert "switch.aquarium_futterpause" not in hass2.entitaeten  # ohne Pumpe keine Fütterungspause
+
+
 # ---------------------------------------------------------------- Licht und CO2
 
 

@@ -13,6 +13,7 @@ from .const import (
     E_CO2_FRUEHER_AUS,
     E_CO2_VORLAUF,
     E_FILTER_INTERVALL,
+    E_FILTER_INTERVALL_MONATE,
     E_FUTTERPAUSE_DAUER,
     E_HYST_HEIZEN,
     E_HYST_KUEHLEN,
@@ -76,12 +77,18 @@ BESCHREIBUNGEN: tuple[AquariumZahlBeschreibung, ...] = (
     AquariumZahlBeschreibung(
         key=E_FUTTERPAUSE_DAUER, native_min_value=1, native_max_value=60, native_step=1,
         native_unit_of_measurement="min", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
-        gruppe="pumpe", vorhanden=lambda st: st.pumpe.pumpe is not None,
+        gruppe="pumpe", vorhanden=lambda st: st.pumpe.futterpause_moeglich,
     ),
     AquariumZahlBeschreibung(
         key=E_FILTER_INTERVALL, native_min_value=1, native_max_value=365, native_step=1,
         native_unit_of_measurement="d", mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
-        gruppe="filter",
+        gruppe="filter", vorhanden=lambda st: not st.pumpe.in_monaten,
+    ),
+    AquariumZahlBeschreibung(
+        # Filterbecken und Mattenfilter: lange Standzeit, Zyklus in Monaten (Einheit steht im Namen)
+        key=E_FILTER_INTERVALL_MONATE, native_min_value=1, native_max_value=48, native_step=1,
+        mode=NumberMode.BOX, entity_category=EntityCategory.CONFIG,
+        gruppe="filter", vorhanden=lambda st: st.pumpe.in_monaten,
     ),
     AquariumZahlBeschreibung(
         key=E_LICHT_HELLIGKEIT, native_min_value=1, native_max_value=100, native_step=1,

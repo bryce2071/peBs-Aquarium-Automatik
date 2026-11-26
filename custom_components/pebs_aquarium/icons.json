@@ -455,6 +455,9 @@
       "filter_intervall": {
         "default": "mdi:calendar-sync"
       },
+      "filter_intervall_monate": {
+        "default": "mdi:calendar-sync"
+      },
       "licht_helligkeit": {
         "default": "mdi:brightness-6"
       },
@@ -552,6 +555,9 @@
     },
     "date": {
       "filter_zuletzt_gereinigt": {
+        "default": "mdi:calendar-check"
+      },
+      "filtermatte_gereinigt": {
         "default": "mdi:calendar-check"
       }
     },

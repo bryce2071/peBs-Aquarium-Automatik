@@ -10,6 +10,8 @@ from homeassistant.core import State
 
 from .const import (
     CONF_ERINNERUNG_UHRZEIT,
+    CONF_FILTER_MATTEN,
+    CONF_FILTERART,
     CONF_PUMPE_STOERUNGEN,
     CONF_PUMPE_STUFE,
     CONF_PUMPE_WARNUNG_NACH,
@@ -17,11 +19,16 @@ from .const import (
     CONF_VORWARNUNG_TAGE,
     CONF_WARTUNG_PUMPE_AUS,
     E_FILTER_INTERVALL,
+    E_FILTER_INTERVALL_MONATE,
     E_FUTTERPAUSE_DAUER,
+    FILTER_AUSSEN,
+    FILTER_IN_MONATEN,
+    MAX_FILTERMATTEN,
+    OHNE_FUTTERPAUSE,
     PUMPE,
 )
 from .hilfen import zeit_aus_text
-from .pflege import faelligkeit_text, naechste_reinigung, tage_bis
+from .pflege import faelligkeit_text, naechste_matte, naechste_reinigung, tage_bis
 from .steuerung import Baustein
 
 if TYPE_CHECKING:
@@ -44,6 +51,12 @@ class PumpenBaustein(Baustein):
         self.pumpe_in_wartung_aus = bool(o.get(CONF_WARTUNG_PUMPE_AUS)) and self.pumpe is not None
         self.erinnerung = zeit_aus_text(o.get(CONF_ERINNERUNG_UHRZEIT), time(18, 0))
         self.vorwarnung_tage = int(float(o.get(CONF_VORWARNUNG_TAGE) or 0))
+        self.filterart: str = o.get(CONF_FILTERART) or FILTER_AUSSEN
+        #: Lange Standzeit (Filterbecken, Mattenfilter): Reinigungszyklus in Monaten
+        self.in_monaten = self.filterart in FILTER_IN_MONATEN
+        anzahl = max(1, min(MAX_FILTERMATTEN, int(float(o.get(CONF_FILTER_MATTEN) or 1))))
+        #: Mehrere Filtermatten/-kammern werden reihum gereinigt: letztes Datum je Matte
+        self.matten: dict[int, date | None] = {n: None for n in range(1, anzahl + 1)} if anzahl > 1 else {}
 
         self.futterpause_bis: datetime | None = None
         self.von_uns_aus = False
@@ -68,14 +81,19 @@ class PumpenBaustein(Baustein):
         return ergebnis
 
     def laden(self, daten: dict[str, Any]) -> None:
-        """Fütterungspause, Merker und Filterdatum."""
-        self.futterpause_bis = _zeitpunkt(daten.get("futterpause_bis"))
+        """Fütterungspause, Merker und Filterdaten."""
+        self.futterpause_bis = _zeitpunkt(daten.get("futterpause_bis")) if self.futterpause_moeglich else None
         self.von_uns_aus = bool(daten.get("von_uns_aus"))
-        try:
-            self.filter_zuletzt = date.fromisoformat(daten["filter_zuletzt"]) if daten.get("filter_zuletzt") else None
-        except (TypeError, ValueError):
-            self.filter_zuletzt = None
+        self.filter_zuletzt = _datum(daten.get("filter_zuletzt"))
         self.filter_gemeldet = dict(daten.get("filter_gemeldet") or {})
+        gespeichert = daten.get("filter_matten") or {}
+        for nummer in self.matten:
+            self.matten[nummer] = _datum(gespeichert.get(str(nummer)))
+        if self.matten and not any(self.matten.values()) and self.filter_zuletzt:
+            # Von einer auf mehrere Matten umgestellt: die letzte Reinigung gilt für Matte 1.
+            self.matten[1] = self.filter_zuletzt
+        if self.matten:
+            self.filter_zuletzt = max((d for d in self.matten.values() if d), default=None)
 
     def speichern(self) -> dict[str, Any]:
         """Fütterungspause, Merker und Filterdatum."""
@@ -84,6 +102,7 @@ class PumpenBaustein(Baustein):
             "von_uns_aus": self.von_uns_aus,
             "filter_zuletzt": self.filter_zuletzt.isoformat() if self.filter_zuletzt else None,
             "filter_gemeldet": self.filter_gemeldet,
+            "filter_matten": {str(n): d.isoformat() if d else None for n, d in self.matten.items()},
         }
 
     def starten(self, jetzt: datetime) -> None:
@@ -101,6 +120,11 @@ class PumpenBaustein(Baustein):
         self._filter_erinnern(jetzt)
 
     # ------------------------------------------------------------------ Pumpe
+
+    @property
+    def futterpause_moeglich(self) -> bool:
+        """Fütterungspause nur mit Pumpe – und nicht beim Filterbecken (der Überlauf zöge das Futter ab)."""
+        return self.pumpe is not None and self.filterart not in OHNE_FUTTERPAUSE
 
     @property
     def futterpause_aktiv(self) -> bool:
@@ -204,8 +228,8 @@ class PumpenBaustein(Baustein):
     async def async_futterpause(self, an: bool) -> None:
         """Fütterungspause starten oder beenden."""
         st = self.st
-        if self.pumpe is None:
-            raise st.fehler("nicht_eingerichtet", geraet=st.t("rolle_filterpumpe"))
+        if not self.futterpause_moeglich:
+            raise st.fehler("nicht_eingerichtet", geraet=st.t("futterpause"))
         jetzt = st.utc()
         if an:
             self.futterpause_bis = jetzt + timedelta(minutes=st.einstellungen[E_FUTTERPAUSE_DAUER])
@@ -232,15 +256,31 @@ class PumpenBaustein(Baustein):
     @property
     def filter_naechste(self) -> date | None:
         """Nächste Filterreinigung."""
-        return naechste_reinigung(self.filter_zuletzt, self.st.einstellungen[E_FILTER_INTERVALL])
+        e = self.st.einstellungen
+        if self.in_monaten:
+            return naechste_reinigung(self.filter_zuletzt, intervall_monate=e[E_FILTER_INTERVALL_MONATE])
+        return naechste_reinigung(self.filter_zuletzt, e[E_FILTER_INTERVALL])
+
+    @property
+    def matte_naechste(self) -> int | None:
+        """Welche Filtermatte als Nächstes dran ist (nur bei mehreren)."""
+        return naechste_matte(self.matten) if self.matten else None
+
+    def _matte_zusatz(self) -> str:
+        matte = self.matte_naechste
+        return self.st.t("filter_matte_dran", matte=matte) if matte is not None else ""
 
     def filter_in_tagen(self) -> int | None:
         """Tage bis zur nächsten Reinigung (negativ = überfällig)."""
         return tage_bis(self.filter_naechste, self.st.heute())
 
     def filter_text(self) -> str | None:
-        """„in 2 Wochen und 3 Tagen“ usw."""
-        return faelligkeit_text(self.filter_naechste, self.st.heute(), self.st.sprache)
+        """„in 2 Wochen und 3 Tagen“ usw. – bei mehreren Matten „Matte 3 in 4 Monaten“."""
+        text = faelligkeit_text(self.filter_naechste, self.st.heute(), self.st.sprache)
+        matte = self.matte_naechste
+        if text and matte is not None:
+            return self.st.t("filter_matte_text", matte=matte, wann=text)
+        return text
 
     @property
     def filter_faellig(self) -> bool:
@@ -248,16 +288,26 @@ class PumpenBaustein(Baustein):
         tage = self.filter_in_tagen()
         return tage is not None and tage <= 0
 
-    async def async_filter_gereinigt(self, tag: date | None = None) -> None:
-        """Reinigung erledigt (Taste) oder Datum eingetragen."""
+    async def async_filter_gereinigt(self, tag: date | None = None, matte: int | None = None) -> None:
+        """Reinigung erledigt (Taste) oder Datum eingetragen – bei mehreren Matten für die nächste (oder gewählte)."""
         st = self.st
-        self.filter_zuletzt = tag or st.heute()
+        tag = tag or st.heute()
+        nummer: int | None = None
+        if self.matten:
+            nummer = matte if matte in self.matten else self.matte_naechste
+            assert nummer is not None
+            self.matten[nummer] = tag
+            self.filter_zuletzt = max(d for d in self.matten.values() if d)
+        else:
+            self.filter_zuletzt = tag
         self.filter_gemeldet = {}
         naechste = self.filter_naechste
-        st.ereignis(
-            st.t("filter_gereinigt", datum=naechste.strftime("%d.%m.%Y") if naechste else "–"),
-            schluessel="filterreinigung",
-        )
+        datum = naechste.strftime("%d.%m.%Y") if naechste else "–"
+        if nummer is None:
+            text = st.t("filter_gereinigt", datum=datum)
+        else:
+            text = st.t("filtermatte_gereinigt", matte=nummer, naechste=self.matte_naechste, datum=datum)
+        st.ereignis(text, schluessel="filterreinigung")
         st.speichern_spaeter()
         st.aktualisieren("filter")
 
@@ -279,18 +329,29 @@ class PumpenBaustein(Baustein):
         ):
             self.filter_gemeldet["vorwarnung"] = naechste.isoformat()
             st.ereignis(
-                st.t("filter_vorwarnung", wann=faelligkeit_text(naechste, heute, st.sprache), datum=datum),
+                st.t("filter_vorwarnung", wann=faelligkeit_text(naechste, heute, st.sprache), datum=datum)
+                + self._matte_zusatz(),
                 titel=st.t("filter_vorwarnung_titel"), melden=True, schluessel="filterreinigung",
             )
             st.speichern_spaeter()
         if heute >= naechste and self.filter_gemeldet.get("faellig") != heute.isoformat():
             self.filter_gemeldet["faellig"] = heute.isoformat()
             st.ereignis(
-                st.t("filter_faellig", wann=faelligkeit_text(naechste, heute, st.sprache), datum=datum),
+                st.t("filter_faellig", wann=faelligkeit_text(naechste, heute, st.sprache), datum=datum)
+                + self._matte_zusatz(),
                 titel=st.t("filter_faellig_titel"), melden=True, schluessel="filterreinigung",
             )
             st.speichern_spaeter()
         st.aktualisieren("filter")
+
+
+def _datum(wert: Any) -> date | None:
+    if not wert:
+        return None
+    try:
+        return date.fromisoformat(str(wert))
+    except ValueError:
+        return None
 
 
 def _zeitpunkt(wert: Any) -> datetime | None:

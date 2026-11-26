@@ -82,8 +82,11 @@
         }
       },
       "filterpumpe": {
-        "title": "Filterpumpe",
+        "title": "Filter und Pumpe",
+        "description": "Beim Filterbecken entfällt die Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche samt Futter ins Becken, bis der Notüberlauf erreicht ist.",
         "data": {
+          "filterart": "Filterung mit",
+          "filter_matten": "Filtermatten bzw. -kammern",
           "filterpumpe": "Steckdose Filterpumpe",
           "filterpumpe_zaehler": "Stromzähler Filterpumpe",
           "filterpumpe_watt": "Leistung Filterpumpe",
@@ -94,6 +97,8 @@
           "wartung_pumpe_aus": "Bei Wartung ausschalten"
         },
         "data_description": {
+          "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
+          "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
           "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
           "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
@@ -277,7 +282,7 @@
           "heizen_kuehlen": "Heizstab und Kühlung",
           "beleuchtung": "Beleuchtung und Lichtplanung",
           "co2": "CO2",
-          "filterpumpe": "Filterpumpe",
+          "filterpumpe": "Filter und Pumpe",
           "nachfuellen": "Nachfüllautomatik",
           "leckage": "Leckagemelder",
           "duenger": "Dünger",
@@ -376,8 +381,11 @@
         }
       },
       "filterpumpe": {
-        "title": "Filterpumpe",
+        "title": "Filter und Pumpe",
+        "description": "Beim Filterbecken entfällt die Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche samt Futter ins Becken, bis der Notüberlauf erreicht ist.",
         "data": {
+          "filterart": "Filterung mit",
+          "filter_matten": "Filtermatten bzw. -kammern",
           "filterpumpe": "Steckdose Filterpumpe",
           "filterpumpe_zaehler": "Stromzähler Filterpumpe",
           "filterpumpe_watt": "Leistung Filterpumpe",
@@ -388,6 +396,8 @@
           "wartung_pumpe_aus": "Bei Wartung ausschalten"
         },
         "data_description": {
+          "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
+          "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
           "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
           "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
           "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
@@ -572,7 +582,7 @@
           "heizen_kuehlen": "Heizstab und Kühlung",
           "beleuchtung": "Beleuchtung und Lichtplanung",
           "co2": "CO2",
-          "filterpumpe": "Filterpumpe",
+          "filterpumpe": "Filter und Pumpe",
           "nachfuellen": "Nachfüllautomatik",
           "leckage": "Leckagemelder",
           "duenger": "Dünger",
@@ -608,6 +618,16 @@
       "options": {
         "an": "Ein",
         "aus": "Aus"
+      }
+    },
+    "filterart": {
+      "options": {
+        "aussenfilter": "Außenfilter",
+        "innenfilter": "Innenfilter",
+        "filterbecken": "Filterbecken (mit Überlaufschacht)",
+        "rucksackfilter": "Rucksackfilter",
+        "mattenfilter": "Hamburger Mattenfilter",
+        "sonstiger": "Anderer Filter"
       }
     },
     "geraete": {
@@ -1090,6 +1110,9 @@
       "filter_intervall": {
         "name": "Filter Reinigungsintervall"
       },
+      "filter_intervall_monate": {
+        "name": "Filter Reinigungsintervall (Monate)"
+      },
       "licht_helligkeit": {
         "name": "Helligkeit"
       },
@@ -1164,6 +1187,9 @@
     "date": {
       "filter_zuletzt_gereinigt": {
         "name": "Filter zuletzt gereinigt"
+      },
+      "filtermatte_gereinigt": {
+        "name": "Filtermatte {nummer} zuletzt gereinigt"
       }
     },
     "time": {

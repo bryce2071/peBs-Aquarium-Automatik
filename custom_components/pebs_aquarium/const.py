@@ -68,7 +68,22 @@ CONF_PH_SENSOR: Final = "ph_sensor"
 CO2_MODUS_LICHT: Final = "licht"
 CO2_MODUS_ZEITPLAN: Final = "zeitplan"
 
-# Filterpumpe
+# Filter und Filterpumpe
+CONF_FILTERART: Final = "filterart"
+CONF_FILTER_MATTEN: Final = "filter_matten"
+FILTER_AUSSEN: Final = "aussenfilter"
+FILTER_INNEN: Final = "innenfilter"
+FILTER_BECKEN: Final = "filterbecken"
+FILTER_RUCKSACK: Final = "rucksackfilter"
+FILTER_MATTE: Final = "mattenfilter"
+FILTER_SONSTIGER: Final = "sonstiger"
+FILTERARTEN: Final = (FILTER_AUSSEN, FILTER_INNEN, FILTER_BECKEN, FILTER_RUCKSACK, FILTER_MATTE, FILTER_SONSTIGER)
+#: Keine Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche
+#: samt Futter ins Filterbecken, bis der Notüberlauf erreicht ist.
+OHNE_FUTTERPAUSE: Final = (FILTER_BECKEN,)
+#: Lange Standzeit – Reinigungszyklus in Monaten statt Tagen.
+FILTER_IN_MONATEN: Final = (FILTER_BECKEN, FILTER_MATTE)
+MAX_FILTERMATTEN: Final = 12
 CONF_PUMPE_STUFE: Final = "filterpumpe_stufe"
 CONF_PUMPE_STOERUNGEN: Final = "filterpumpe_stoerungen"
 CONF_PUMPE_WARNUNG_NACH: Final = "pumpe_warnung_nach"
@@ -131,6 +146,7 @@ SEITEN: Final[dict[str, tuple[str, ...]]] = {
     ),
     "co2": (CO2, conf_zaehler(CO2), conf_watt(CO2), CONF_CO2_MODUS, CONF_PH_SENSOR),
     "filterpumpe": (
+        CONF_FILTERART, CONF_FILTER_MATTEN,
         PUMPE, conf_zaehler(PUMPE), conf_watt(PUMPE), CONF_PUMPE_STUFE, CONF_PUMPE_STOERUNGEN,
         CONF_PUMPE_WARNUNG_NACH, CONF_PUMPE_WIEDER_AN, CONF_WARTUNG_PUMPE_AUS,
     ),
@@ -159,6 +175,8 @@ STANDARDWERTE: Final[dict[str, Any]] = {
     CONF_LICHT_VERSATZ_AN: 0.0,
     CONF_LICHT_VERSATZ_AUS: 0.0,
     CONF_CO2_MODUS: CO2_MODUS_LICHT,
+    CONF_FILTERART: FILTER_AUSSEN,
+    CONF_FILTER_MATTEN: 1.0,
     CONF_PUMPE_WARNUNG_NACH: 30.0,
     CONF_PUMPE_WIEDER_AN: False,
     CONF_WARTUNG_PUMPE_AUS: False,
@@ -201,6 +219,7 @@ E_STROMPREIS: Final = "strompreis"
 E_WARTUNG_DAUER: Final = "wartung_dauer"
 E_FUTTERPAUSE_DAUER: Final = "futterpause_dauer"
 E_FILTER_INTERVALL: Final = "filter_intervall"
+E_FILTER_INTERVALL_MONATE: Final = "filter_intervall_monate"
 E_LICHT_HELLIGKEIT: Final = "licht_helligkeit"
 E_LICHT_AUFGANG: Final = "licht_sonnenaufgang"
 E_LICHT_UNTERGANG: Final = "licht_sonnenuntergang"
@@ -219,6 +238,7 @@ EINSTELLUNGEN_STANDARD: Final[dict[str, float]] = {
     E_WARTUNG_DAUER: 60.0,
     E_FUTTERPAUSE_DAUER: 10.0,
     E_FILTER_INTERVALL: 28.0,
+    E_FILTER_INTERVALL_MONATE: 6.0,
     E_LICHT_HELLIGKEIT: 100.0,
     E_LICHT_AUFGANG: 30.0,
     E_LICHT_UNTERGANG: 30.0,
