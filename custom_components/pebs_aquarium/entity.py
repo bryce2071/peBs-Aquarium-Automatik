@@ -6,6 +6,7 @@ from typing import Any
 
 from homeassistant.helpers.entity import Entity
 
+from .bereiche import HAUPTENTITAETEN, bereich_fuer
 from .steuerung import AquariumSteuerung
 
 
@@ -35,7 +36,12 @@ class AquariumEntitaet(Entity):
         self._attr_translation_key = uebersetzung or schluessel
         if platzhalter:
             self._attr_translation_placeholders = platzhalter
-        self._attr_device_info = st.device_info
+        #: Untergerät (Temperatur, Heizen, Beleuchtung …) – dort nach Steuerung, Sensoren, Konfiguration geordnet
+        self.bereich = bereich_fuer(schluessel)
+        self._attr_device_info = st.geraet_info(self.bereich)
+        if (plattform, schluessel) in HAUPTENTITAETEN:
+            # Stellt das Untergerät selbst dar: Name = Gerätename (z. B. „Aquarium Beleuchtung“)
+            self._attr_name = None
         self.entity_id = f"{plattform}.{st.praefix}_{schluessel}"
         st.unique_ids.add(self._attr_unique_id)
 

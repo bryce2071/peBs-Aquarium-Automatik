@@ -31,8 +31,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: AquariumConfigEntry) -> 
     steuerung = AquariumSteuerung(hass, entry)
     await steuerung.async_laden()
     entry.runtime_data = steuerung
+    steuerung.hauptgeraet_anlegen()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     steuerung.registry_aufraeumen()
+    steuerung.untergeraete_einrichten()
     steuerung.async_starten()
     if not NEU_LADEN_EINGEBAUT:
         # Ältere Home-Assistant-Versionen laden nach geänderten Optionen nicht selbst neu.

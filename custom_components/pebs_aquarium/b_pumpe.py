@@ -302,7 +302,7 @@ class PumpenBaustein(Baustein):
             self.filter_zuletzt = tag
         self.filter_gemeldet = {}
         naechste = self.filter_naechste
-        datum = naechste.strftime("%d.%m.%Y") if naechste else "–"
+        datum = st.datum_text(naechste) or "–"
         if nummer is None:
             text = st.t("filter_gereinigt", datum=datum)
         else:
@@ -321,7 +321,7 @@ class PumpenBaustein(Baustein):
             st.aktualisieren("filter")
             return
         heute = lokal.date()
-        datum = naechste.strftime("%d.%m.%Y")
+        datum = st.datum_text(naechste)
         if (
             self.vorwarnung_tage > 0
             and heute == naechste - timedelta(days=self.vorwarnung_tage)

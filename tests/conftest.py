@@ -136,12 +136,15 @@ async def warten(hass: ha_attrappe.FakeHass, **dauer: float) -> None:
     while ha_attrappe.UHR.jetzt < ende:
         schritt = min(timedelta(minutes=1), ende - ha_attrappe.UHR.jetzt)
         ziel = ha_attrappe.UHR.jetzt + schritt
-        # Timer, die vor dem nächsten Takt fällig werden, zu ihrer Zeit auslösen
-        for timer in sorted(list(hass.timer), key=lambda t: t.faellig):
-            if timer.faellig <= ziel.astimezone(ha_attrappe.UTC):
-                ha_attrappe.UHR.stellen(max(ha_attrappe.UHR.jetzt, timer.faellig.astimezone(ha_attrappe.ZEITZONE)))
-                hass.timer_ausloesen()
-                await laufen_lassen()
+        # Timer, die vor dem nächsten Takt fällig werden, zu ihrer Zeit auslösen – auch neu geplante
+        for _ in range(1000):
+            faellig = [t for t in hass.timer if t.faellig <= ziel.astimezone(ha_attrappe.UTC)]
+            if not faellig:
+                break
+            erster = min(faellig, key=lambda t: t.faellig)
+            ha_attrappe.UHR.stellen(max(ha_attrappe.UHR.jetzt, erster.faellig.astimezone(ha_attrappe.ZEITZONE)))
+            hass.timer_ausloesen()
+            await laufen_lassen()
         ha_attrappe.UHR.stellen(ziel)
         if schritt == timedelta(minutes=1):
             hass.minute()

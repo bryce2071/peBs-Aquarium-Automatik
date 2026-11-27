@@ -64,8 +64,17 @@
       "licht_dauer": {
         "default": "mdi:sun-clock-outline"
       },
-      "licht_an_heute": {
+      "beleuchtungsdauer_tag": {
         "default": "mdi:lightbulb-on-outline"
+      },
+      "beleuchtungsdauer_woche": {
+        "default": "mdi:calendar-week"
+      },
+      "beleuchtungsdauer_monat": {
+        "default": "mdi:calendar-month"
+      },
+      "beleuchtungsdauer_jahr": {
+        "default": "mdi:calendar-blank"
       },
       "licht_helligkeit_soll": {
         "default": "mdi:brightness-6"

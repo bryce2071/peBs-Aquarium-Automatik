@@ -208,6 +208,20 @@ class Dienste:
 class Konfiguration:
     language = "de"
     components = {"logbook", "recorder"}
+    config_dir = "/nicht/vorhanden"
+
+    def path(self, *teile: str) -> str:
+        return "/".join([self.config_dir, *teile])
+
+
+class Anmeldung:
+    """hass.auth: nur der Besitzer (für das Profil mit dem Datumsformat)."""
+
+    def __init__(self) -> None:
+        self.besitzer: Any = None
+
+    async def async_get_owner(self) -> Any:
+        return self.besitzer
 
 
 class Eintraege:
@@ -233,6 +247,12 @@ class Eintraege:
                 await entitaet.async_added_to_hass()
                 hass.entitaeten[entitaet.entity_id] = entitaet
                 hass.registry[(plattform, entitaet.unique_id)] = entitaet.entity_id
+                info = entitaet._attr_device_info
+                if info is not None:  # wie Home Assistant: Gerät der Entität anlegen
+                    DeviceRegistry(hass).async_get_or_create(
+                        config_entry_id=entry.entry_id, identifiers=info.identifiers, name=info.name,
+                        via_device=info.via_device,
+                    )
 
     async def async_unload_platforms(self, entry: ConfigEntry, plattformen: list[str]) -> bool:
         hass = entry.hass
@@ -265,6 +285,10 @@ class FakeHass:
         self.registry: dict[tuple[str, str], str] = {}
         self.registry_eintraege: dict[str, Any] = {}
         self.geraete: dict[str, Any] = {}
+        self.auth = Anmeldung()
+
+    async def async_add_executor_job(self, funktion: Callable[..., Any], *argumente: Any) -> Any:
+        return funktion(*argumente)
 
     def minute(self) -> None:
         """Einen Minutentakt auslösen."""
@@ -569,6 +593,7 @@ class DeviceInfo:
     manufacturer: str | None = None
     model: str | None = None
     sw_version: str | None = None
+    via_device: tuple[str, str] | None = None
 
 
 @dataclass
@@ -618,6 +643,11 @@ class Geraet:
     id: str
     name: str
     name_by_user: str | None = None
+    identifiers: set[tuple[str, str]] = field(default_factory=set)
+    area_id: str | None = None
+    labels: set[str] = field(default_factory=set)
+    via_device_id: str | None = None
+    config_entry_id: str | None = None
 
 
 class DeviceRegistry:
@@ -626,6 +656,34 @@ class DeviceRegistry:
 
     def async_get(self, device_id: str) -> Geraet | None:
         return self._hass.geraete.get(device_id)
+
+    def async_get_device(self, identifiers: set[tuple[str, str]] | None = None, connections: Any = None) -> Geraet | None:
+        for geraet in self._hass.geraete.values():
+            if identifiers and geraet.identifiers & set(identifiers):
+                return geraet
+        return None
+
+    def async_get_or_create(
+        self, *, config_entry_id: str, identifiers: set[tuple[str, str]], name: str | None = None,
+        via_device: tuple[str, str] | None = None, **_weitere: Any,
+    ) -> Geraet:
+        geraet = self.async_get_device(identifiers=identifiers)
+        if geraet is None:
+            geraet = Geraet(id=f"geraet{len(self._hass.geraete) + 1}", name=name or "", identifiers=set(identifiers),
+                            config_entry_id=config_entry_id)
+            self._hass.geraete[geraet.id] = geraet
+        if name:
+            geraet.name = name
+        if via_device:
+            oben = self.async_get_device(identifiers={via_device})
+            geraet.via_device_id = oben.id if oben else None
+        return geraet
+
+    def async_update_device(self, device_id: str, **aenderungen: Any) -> Geraet:
+        geraet = self._hass.geraete[device_id]
+        for schluessel, wert in aenderungen.items():
+            setattr(geraet, schluessel, wert)
+        return geraet
 
 
 def dr_async_get(hass: FakeHass) -> DeviceRegistry:

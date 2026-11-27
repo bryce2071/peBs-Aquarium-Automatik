@@ -18,21 +18,29 @@ MAX_LUECKE = timedelta(minutes=15)
 
 
 def periodenschluessel(art: str, jetzt: datetime) -> str:
-    """Schlüssel der laufenden Periode in Ortszeit, z. B. ``2026-11-26`` für „tag“."""
+    """Schlüssel der laufenden Periode in Ortszeit, z. B. ``2026-11-26`` für „tag“, ``2026-W48`` für „woche“.
+
+    Die Schlüssel lassen sich als Text vergleichen: ein späterer Zeitraum ist immer „größer“.
+    """
     if art == "stunde":
         return jetzt.strftime("%Y-%m-%dT%H")
     if art == "tag":
         return jetzt.strftime("%Y-%m-%d")
+    if art == "woche":
+        jahr, woche, _ = jetzt.isocalendar()
+        return f"{jahr}-W{woche:02d}"
     if art == "monat":
         return jetzt.strftime("%Y-%m")
     return jetzt.strftime("%Y")
 
 
 def periodenbeginn(art: str, jetzt: datetime) -> datetime:
-    """Beginn der laufenden Periode in Ortszeit."""
+    """Beginn der laufenden Periode in Ortszeit (die Woche beginnt am Montag)."""
     beginn = jetzt.replace(minute=0, second=0, microsecond=0)
-    if art in ("tag", "monat", "jahr"):
+    if art in ("tag", "woche", "monat", "jahr"):
         beginn = beginn.replace(hour=0)
+    if art == "woche":
+        return beginn - timedelta(days=jetzt.weekday())
     if art in ("monat", "jahr"):
         beginn = beginn.replace(day=1)
     if art == "jahr":

@@ -18,6 +18,7 @@ from .const import (
     CONF_LICHT_DIMMBAR,
     CONF_LICHT_VERSATZ_AN,
     CONF_LICHT_VERSATZ_AUS,
+    CONF_LICHT_WIEDERHOLEN,
     CONF_LICHT_ZEITQUELLE,
     CONF_PH_SENSOR,
     CONF_WERKTAG_SENSOR,
@@ -39,10 +40,12 @@ from .const import (
     P_LICHT_WOCHENENDE,
     S_CO2_AUTOMATIK,
     S_LICHTAUTOMATIK,
+    SCHALT_WIEDERHOLUNG,
     ZEITQUELLE_SONNE,
 )
+from .dauer import Dauerzaehler
 from .hilfen import zahl_text
-from .steuerung import Baustein
+from .steuerung import NICHT_DA, Baustein
 from .zeitplan import (
     Tagesplan,
     braucht_sonne,
@@ -94,6 +97,8 @@ class LichtBaustein(Baustein):
         self.sonne = o.get(CONF_LICHT_ZEITQUELLE) == ZEITQUELLE_SONNE
         self.versatz_an = timedelta(minutes=float(o.get(CONF_LICHT_VERSATZ_AN) or 0))
         self.versatz_aus = timedelta(minutes=float(o.get(CONF_LICHT_VERSATZ_AUS) or 0))
+        #: Helligkeit regelmäßig neu senden (Lampen, die einen Befehl nur kurz übernehmen, z. B. Sunriser)
+        self.wiederholen = timedelta(seconds=float(o.get(CONF_LICHT_WIEDERHOLEN) or 0))
         self.werktag_sensor: str | None = o.get(CONF_WERKTAG_SENSOR) or None
         self.co2: str | None = o.get(CO2) or None
         self.co2_nach_licht = (o.get(CONF_CO2_MODUS) or CO2_MODUS_LICHT) == CO2_MODUS_LICHT
@@ -101,6 +106,8 @@ class LichtBaustein(Baustein):
 
         self.licht_soll: float | None = None
         self._licht_befohlen: float | None = None
+        #: Wann zuletzt ein Lichtbefehl rausging (danach eine Weile kein Nachholen, bis die Lampen gemeldet haben)
+        self._befohlen_um: datetime | None = None
         self.licht_vor_leck: bool | None = None
         self.co2_soll: bool | None = None
         self.ph_alarm = False
@@ -109,8 +116,8 @@ class LichtBaustein(Baustein):
         self.uebergang: tuple[datetime, float] | None = None
         self._feintakt: Callable[[], None] | None = None
         self._automatik_vorher: bool | None = None
-        self.an_heute_tag: str | None = None
-        self.an_heute_s = 0.0
+        #: Beleuchtungsdauer: Sekunden je Tag, Woche, Monat und Jahr (mit Vorperiode)
+        self.lichtzeit = Dauerzaehler()
         self._an_seit: datetime | None = None
 
     # ------------------------------------------------------------------ Baustein
@@ -136,7 +143,7 @@ class LichtBaustein(Baustein):
         return ergebnis
 
     def laden(self, daten: dict[str, Any]) -> None:
-        """Lichtzustand vor einem Leckalarm, Handbetrieb, Licht-an-Zeit von heute."""
+        """Lichtzustand vor einem Leckalarm, Handbetrieb, Beleuchtungsdauer."""
         wert = daten.get("licht_vor_leck")
         self.licht_vor_leck = wert if isinstance(wert, bool) else None
         hand = daten.get("hand")
@@ -145,11 +152,14 @@ class LichtBaustein(Baustein):
                 bool(hand.get("an")), start, float(hand.get("von") or 0), _zeitpunkt(hand.get("bis")),
                 float(hand.get("ziel") or 0),
             )
-        self.an_heute_tag = daten.get("an_heute_tag")
-        self.an_heute_s = float(daten.get("an_heute_s") or 0)
+        if isinstance(daten.get("lichtzeit"), dict):
+            self.lichtzeit = Dauerzaehler.aus_dict(daten["lichtzeit"])
+        elif daten.get("an_heute_tag"):
+            # Version 1.2 kannte nur die Licht-an-Zeit von heute – damit beginnen die Summen.
+            self.lichtzeit = Dauerzaehler.aus_tageswert(daten["an_heute_tag"], float(daten.get("an_heute_s") or 0))
 
     def speichern(self) -> dict[str, Any]:
-        """Lichtzustand vor einem Leckalarm, Handbetrieb, Licht-an-Zeit von heute."""
+        """Lichtzustand vor einem Leckalarm, Handbetrieb, Beleuchtungsdauer."""
         hand = None
         if self.hand is not None:
             hand = {
@@ -162,8 +172,7 @@ class LichtBaustein(Baustein):
         return {
             "licht_vor_leck": self.licht_vor_leck,
             "hand": hand,
-            "an_heute_tag": self.an_heute_tag,
-            "an_heute_s": round(self.an_heute_s),
+            "lichtzeit": self.lichtzeit.als_dict(),
         }
 
     def starten(self, jetzt: datetime) -> None:
@@ -184,6 +193,10 @@ class LichtBaustein(Baustein):
         """pH, Werktag, Lampen oder Steckdosen geändert."""
         if entity_id in (self.steckdose, *self.dimmbar):
             self._an_zaehlen(jetzt)
+            if _nicht_da(alt) and not _nicht_da(neu):
+                # Lampe wieder erreichbar: Ein Befehl in der Zwischenzeit ging verloren – erneut senden.
+                self._licht_befohlen = None
+                self._befohlen_um = None
         if entity_id in (self.ph_sensor, self.werktag_sensor, self.co2, self.steckdose) or entity_id in self.dimmbar:
             self.pruefen(jetzt)
 
@@ -346,25 +359,47 @@ class LichtBaustein(Baustein):
             st.speichern_spaeter()
         self._feintakt_planen(soll, maximum)
 
+    def _wiederholen_faellig(self, soll: float) -> bool:
+        """Soll die Helligkeit jetzt erneut gesendet werden (Einstellung „Befehl wiederholen“)?"""
+        if self.wiederholen <= timedelta(0) or soll <= 0 or not self.dimmbar or self._befohlen_um is None:
+            return False
+        return self.st.utc() - self._befohlen_um >= self.wiederholen - timedelta(seconds=1)
+
+    def _weicht_ab(self, soll: float) -> bool:
+        """Passt An/Aus der Lampen nicht zum letzten Befehl (verloren gegangen, Programm der Lampe)?"""
+        jetzt = self.st.utc()
+        if self._befohlen_um is not None and jetzt - self._befohlen_um < SCHALT_WIEDERHOLUNG:
+            return False
+        an = soll > 0
+        lampen = self.dimmbar or ([self.steckdose] if self.steckdose else [])
+        return any((ist := self.st.ist_an(eid)) is not None and ist != an for eid in lampen)
+
     def _befehlen(self, soll: float) -> None:
         st = self.st
         befohlen = self._licht_befohlen
-        if befohlen is not None and abs(soll - befohlen) < HELLIGKEIT_SCHRITT and (soll > 0) == (befohlen > 0):
-            return
+        gleich = befohlen is not None and abs(soll - befohlen) < HELLIGKEIT_SCHRITT and (soll > 0) == (befohlen > 0)
+        if gleich:
+            if self._wiederholen_faellig(soll):
+                pass  # regelmäßig neu senden, damit die Lampe nicht zu ihrem eigenen Programm zurückkehrt
+            elif self._weicht_ab(soll):
+                st.ereignis(st.t("licht_nachgeholt"), logbuch=False)
+            else:
+                return
         if self.dimmbar:
             for eid in self.dimmbar:
                 st.licht_setzen(eid, soll, uebergang=FEINTAKT_S - 1)
         elif self.steckdose:
-            st.schalten(self.steckdose, soll > 0, erzwingen=befohlen is None or (soll > 0) != (befohlen > 0))
+            st.schalten(self.steckdose, soll > 0, erzwingen=befohlen is None or gleich or (soll > 0) != (befohlen > 0))
         if befohlen is None or (soll > 0) != (befohlen > 0):
             st.ereignis(
                 st.t("licht_an", helligkeit=round(soll)) if soll > 0 else st.t("licht_aus"),
                 logbuch=False,
             )
         self._licht_befohlen = soll
+        self._befohlen_um = st.utc()
 
     def _feintakt_planen(self, soll: float, maximum: float) -> None:
-        """Während einer Rampe alle 20 s nachstellen."""
+        """Während einer Rampe alle 20 s nachstellen – mit „Befehl wiederholen“ auch sonst, solange Licht an sein soll."""
         if not self.dimmbar or self._feintakt is not None:
             return
         in_rampe = (
@@ -372,26 +407,31 @@ class LichtBaustein(Baustein):
             or self.uebergang is not None
             or (self.hand is not None and soll != self.hand.ziel)
         )
-        if not in_rampe:
+        halten = self.wiederholen > timedelta(0) and soll > 0
+        if not in_rampe and not halten:
             return
+        verzoegerung = FEINTAKT_S if in_rampe else self.wiederholen.total_seconds()
 
         def weiter(_jetzt: datetime) -> None:
             self._feintakt = None
             if self.st.bereit:
                 self.pruefen(self.st.utc())
 
-        self._feintakt = async_call_later(self.st.hass, FEINTAKT_S, weiter)
+        self._feintakt = async_call_later(self.st.hass, verzoegerung, weiter)
 
     def _an_zaehlen(self, jetzt: datetime) -> None:
-        """Wie lange das Licht heute schon an ist."""
-        heute = self.st.lokal(jetzt).date().isoformat()
-        if self.an_heute_tag != heute:
-            self.an_heute_tag = heute
-            self.an_heute_s = 0.0
-            if self._an_seit is not None:
-                self._an_seit = max(self._an_seit, datetime.fromisoformat(heute).replace(tzinfo=self.st.lokal(jetzt).tzinfo))
-        if self._an_seit is not None:
-            self.an_heute_s += max(0.0, (jetzt - self._an_seit).total_seconds())
+        """Licht-an-Zeit in Tag, Woche, Monat und Jahr buchen – eine Spanne über Mitternacht wird geteilt."""
+        st = self.st
+        lokal = st.lokal(jetzt)
+        if self._an_seit is not None and jetzt > self._an_seit:
+            beginn = self._an_seit
+            mitternacht = lokal.replace(hour=0, minute=0, second=0, microsecond=0)
+            if beginn < mitternacht:
+                self.lichtzeit.buchen((mitternacht - beginn).total_seconds(), st.lokal(beginn))
+                beginn = mitternacht
+            self.lichtzeit.buchen((jetzt - beginn).total_seconds(), lokal)
+        else:
+            self.lichtzeit.weiterschalten(lokal)
         self._an_seit = jetzt if self.licht_an else None
 
     def _co2(self, jetzt: datetime) -> None:
@@ -459,10 +499,30 @@ class LichtBaustein(Baustein):
             "morgen": self._stunden(self.licht_fenster(heute + timedelta(days=1))),
         }
 
-    def licht_an_heute(self) -> float:
-        """Tatsächliche Licht-an-Zeit heute in Stunden."""
-        laufend = (self.st.utc() - self._an_seit).total_seconds() if self._an_seit is not None else 0.0
-        return round((self.an_heute_s + max(0.0, laufend)) / 3600, 2)
+    def lichtstunden(self, art: str) -> float:
+        """Beleuchtungsdauer der laufenden Periode (tag, woche, monat, jahr) in Stunden – gemessen."""
+        lokal = self.st.lokal()
+        self.lichtzeit.weiterschalten(lokal)
+        sekunden = self.lichtzeit.periode(art).sekunden
+        if self._an_seit is not None:
+            beginn = max(self._an_seit, lokal.replace(hour=0, minute=0, second=0, microsecond=0))
+            sekunden += max(0.0, (self.st.utc() - beginn).total_seconds())
+        return round(sekunden / 3600, 2)
+
+    def lichtstunden_attribute(self, art: str) -> dict[str, Any]:
+        """Vorperiode (gestern, letzte Woche …), Durchschnitt je Tag, beim Tag auch die Dauer laut Plan."""
+        periode = self.lichtzeit.periode(art)
+        attribute: dict[str, Any] = {
+            "vorperiode": None if periode.vor_sekunden is None else round(periode.vor_sekunden / 3600, 2),
+            "vorperiode_schluessel": periode.vor_schluessel,
+            "gezaehlt_seit": self.lichtzeit.seit,
+        }
+        if art == "tag":
+            attribute["laut_plan"] = self.lichtdauer_heute()
+        else:
+            schnitt = self.lichtzeit.schnitt_pro_tag(art, self.st.lokal())
+            attribute["schnitt_pro_tag"] = None if schnitt is None else round(schnitt / 3600, 2)
+        return attribute
 
     def licht_attribute(self) -> dict[str, Any]:
         """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit, Handbetrieb."""
@@ -537,3 +597,8 @@ class LichtBaustein(Baustein):
         if werte and all(wert is False for wert in werte):
             return False
         return None
+
+
+def _nicht_da(zustand: State | None) -> bool:
+    """Kein Zustand oder nicht erreichbar."""
+    return zustand is None or zustand.state in NICHT_DA

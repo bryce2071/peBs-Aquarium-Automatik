@@ -14,8 +14,8 @@ from custom_components.pebs_aquarium import binary_sensor, button, number, senso
 from custom_components.pebs_aquarium import text as plantext
 from custom_components.pebs_aquarium.config_flow import MENU_SEITEN, SCHEMAS
 from custom_components.pebs_aquarium.const import (
+    ABSCHNITTE,
     DUENGER_FELDER,
-    SEITEN,
     STANDARDWERTE,
     VERSION,
     PLAENE_STANDARD,
@@ -59,16 +59,20 @@ def test_seiten_vollstaendig_uebersetzt() -> None:
         assert set(sprache["options"]["step"]) == {"init", *MENU_SEITEN}
         assert set(sprache["options"]["step"]["init"]["menu_options"]) == {*MENU_SEITEN, "speichern"}
         for seite in MENU_SEITEN:
-            felder = {str(f) for f in SCHEMAS[seite](hass, {**STANDARDWERTE, "benachrichtigen": ["notify.x"]}).schema}
+            schema = SCHEMAS[seite](hass, {**STANDARDWERTE, "benachrichtigen": ["notify.x"]}).schema
             eintrag = sprache["options"]["step"][seite]
+            assert set(eintrag["sections"]) == {str(f) for f in schema}, seite
             if seite == "duenger":
-                assert set(eintrag["sections"]) == felder
                 for abschnitt in eintrag["sections"].values():
                     assert set(abschnitt["data"]) == set(DUENGER_FELDER)
                 continue
-            assert set(eintrag["data"]) == felder, seite
-            assert set(eintrag["data"]) == set(SEITEN[seite]), seite
-        assert set(sprache["config"]["step"]["user"]["data"]) == {"name", *SEITEN["temperatur"]}
+            for abschnitt, felder in ABSCHNITTE[seite].items():
+                assert set(eintrag["sections"][abschnitt]["data"]) == set(felder), (seite, abschnitt)
+                assert {str(f) for f in schema[abschnitt].schema.schema} == set(felder), (seite, abschnitt)
+                assert eintrag["sections"][abschnitt]["name"]
+        user = sprache["config"]["step"]["user"]
+        assert set(user["data"]) == {"name"}
+        assert set(user["sections"]) == set(ABSCHNITTE["temperatur"])
 
 
 def test_fehler_ausnahmen_und_auswahlen() -> None:

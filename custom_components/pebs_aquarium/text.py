@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.text import TextEntity, TextMode
+from homeassistant.const import EntityCategory
 
 from .const import P_CO2_WERKTAG, P_CO2_WOCHENENDE, P_LICHT_WERKTAG, P_LICHT_WOCHENENDE
 from .entity import AquariumEntitaet
@@ -44,6 +45,7 @@ class PlanText(AquariumEntitaet, TextEntity):
     """„06:00–13:00, 15:00–23:30“ – SA/SU für Sonnenauf- und -untergang, leer = aus."""
 
     _attr_mode = TextMode.TEXT
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_native_max = 255
 
     def __init__(self, st: AquariumSteuerung, schluessel: str) -> None:

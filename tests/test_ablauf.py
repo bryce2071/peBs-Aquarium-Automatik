@@ -332,7 +332,8 @@ async def test_filterreinigung_erinnerung() -> None:
     hass = aquarium(25.0)
     await einrichten(hass)
     await entitaet(hass, "date.aquarium_filter_zuletzt_gereinigt").async_set_value(date(2026, 10, 30))
-    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == date(2026, 11, 27)
+    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == "27.11.2026"
+    assert entitaet(hass, "sensor.aquarium_filterreinigung_naechste").extra_state_attributes["datum"] == "2026-11-27"
     assert zustand(hass, "sensor.aquarium_filterreinigung") == "morgen"
     ha_attrappe.UHR.stellen(ortszeit(26, 18, 0, 30))
     hass.minute()
@@ -364,7 +365,7 @@ async def test_filterbecken_ohne_futterpause_mit_matten_reihum() -> None:
     await entitaet(hass, "date.aquarium_filtermatte_3_gereinigt").async_set_value(date(2024, 3, 1))
     await entitaet(hass, "date.aquarium_filtermatte_4_gereinigt").async_set_value(date(2024, 6, 1))
     # Letzte Reinigung 1.12.2025 + 10 Monate; dran ist die am längsten nicht gereinigte Matte 3
-    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == date(2026, 10, 1)
+    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == "01.10.2026"
     assert zustand(hass, "sensor.aquarium_filterreinigung").startswith("Matte 3 seit")
     attribute = entitaet(hass, "sensor.aquarium_filterreinigung").extra_state_attributes
     assert attribute["naechste_matte"] == 3 and attribute["intervall_monate"] == 10
@@ -375,7 +376,7 @@ async def test_filterbecken_ohne_futterpause_mit_matten_reihum() -> None:
     await entitaet(hass, "button.aquarium_filter_gereinigt").async_press()
     assert zustand(hass, "date.aquarium_filtermatte_3_gereinigt") == date(2026, 11, 26)
     assert zustand(hass, "sensor.aquarium_filterreinigung") == "Matte 4 in 10 Monaten"
-    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == date(2027, 9, 26)
+    assert zustand(hass, "sensor.aquarium_filterreinigung_naechste") == "26.09.2027"
     # Pumpe aus → keine Fütterungspause, nach der Warnzeit Meldung wie immer
     await setzen(hass, PUMPE, "off")
     await warten(hass, minutes=31)
@@ -753,7 +754,7 @@ async def test_wasserwechsel_liste_mit_formular() -> None:
     await entitaet(hass, "button.aquarium_wasserwechsel_speichern").async_press()
     await entitaet(hass, "number.aquarium_wasserwechsel_prozent").async_set_native_value(25)
     await entitaet(hass, "button.aquarium_wasserwechsel_speichern").async_press()  # heute
-    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == date(2026, 11, 26)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == "26.11.2026"
     assert zustand(hass, "sensor.aquarium_wasserwechsel_30_tage") == 60
     attribute = entitaet(hass, "sensor.aquarium_wasserwechsel_letzter").extra_state_attributes
     assert attribute["liter"] == 200 and [e["prozent"] for e in attribute["eintraege"]] == [25, 35]
@@ -771,11 +772,12 @@ async def test_wasserwechsel_liste_mit_formular() -> None:
         await entitaet(hass, "button.aquarium_wasserwechsel_loeschen").async_press()
     await auswahl.async_select_option("26.11.2026 – 25 %")
     await entitaet(hass, "button.aquarium_wasserwechsel_loeschen").async_press()
-    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == date(2026, 11, 20)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_letzter") == "20.11.2026"
     assert zustand(hass, "sensor.aquarium_wasserwechsel_tage_seit") == 6
     # Erinnerung, wenn ein Intervall gesetzt ist
     await entitaet(hass, "number.aquarium_wasserwechsel_intervall").async_set_native_value(7)
-    assert zustand(hass, "sensor.aquarium_wasserwechsel_naechster") == date(2026, 11, 27)
+    assert zustand(hass, "sensor.aquarium_wasserwechsel_naechster") == "27.11.2026"
+    assert entitaet(hass, "sensor.aquarium_wasserwechsel_naechster").extra_state_attributes["datumsformat"] == "%d.%m.%Y"
     ha_attrappe.UHR.stellen(ortszeit(27, 18, 0, 30))
     hass.minute()
     await laufen_lassen()
@@ -825,7 +827,7 @@ async def test_licht_von_hand_gedimmt_mit_helligkeit_und_rueckkehr_zum_plan() ->
     await warten(hass, minutes=40)  # 22:00 Handbetrieb vorbei → in 10 min herunter
     await warten(hass, minutes=12)
     assert hass.states.get(LAMPE).state == "off"
-    assert zustand(hass, "sensor.aquarium_licht_an_heute") > 1.0
+    assert zustand(hass, "sensor.aquarium_beleuchtungsdauer_tag") > 1.0
 
 
 async def test_licht_von_hand_ohne_automatik() -> None:

@@ -154,11 +154,11 @@ class WasserwechselBaustein(Baustein):
         return self.st.t("ww_neu")
 
     def _texte(self) -> dict[int, str]:
-        """Eindeutige Auswahl-Texte je Eintrag: „26.11.2026 – 35 %“."""
+        """Eindeutige Auswahl-Texte je Eintrag: „26.11.2026 – 35 %“ (Datum im Format aus den Einstellungen)."""
         texte: dict[int, str] = {}
         vergeben: set[str] = set()
         for e in self.sortiert():
-            text = f"{e.datum:%d.%m.%Y} – {prozent_text(e.prozent, self.st.sprache)} %"
+            text = f"{self.st.datum_text(e.datum)} – {prozent_text(e.prozent, self.st.sprache)} %"
             basis, zaehler = text, 2
             while text in vergeben:
                 text = f"{basis} ({zaehler})"
@@ -221,7 +221,7 @@ class WasserwechselBaustein(Baustein):
             vorlage = "ww_geaendert"
         liter = self.liter_von(prozent)
         st.ereignis(
-            st.t(vorlage, datum=f"{datum:%d.%m.%Y}", prozent=prozent_text(prozent, st.sprache),
+            st.t(vorlage, datum=st.datum_text(datum), prozent=prozent_text(prozent, st.sprache),
                  liter=f" ({zahl_text(liter, st.sprache, 0)} l)" if liter is not None else ""),
             schluessel="wasserwechsel_letzter",
         )
@@ -239,7 +239,7 @@ class WasserwechselBaustein(Baustein):
             raise st.fehler("ww_nichts_gewaehlt")
         self.eintraege.remove(eintrag)
         st.ereignis(
-            st.t("ww_geloescht", datum=f"{eintrag.datum:%d.%m.%Y}", prozent=prozent_text(eintrag.prozent, st.sprache)),
+            st.t("ww_geloescht", datum=st.datum_text(eintrag.datum), prozent=prozent_text(eintrag.prozent, st.sprache)),
             schluessel="wasserwechsel_letzter",
         )
         self.auswahl = None

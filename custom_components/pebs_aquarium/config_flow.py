@@ -14,6 +14,8 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 from .const import (
+    ABSCHNITT_NAMEN,
+    ABSCHNITTE,
     CO2,
     CO2_MODUS_LICHT,
     CO2_MODUS_ZEITPLAN,
@@ -30,6 +32,7 @@ from .const import (
     CONF_LICHT_DIMMBAR,
     CONF_LICHT_VERSATZ_AN,
     CONF_LICHT_VERSATZ_AUS,
+    CONF_LICHT_WIEDERHOLEN,
     CONF_LICHT_ZEITQUELLE,
     CONF_LITER,
     CONF_MAX_ABWEICHUNG,
@@ -100,17 +103,19 @@ except ImportError:  # pragma: no cover – ältere Versionen
 
 
 #: Reihenfolge der Seiten im Menü (die Temperatur-Seite ist bei der Einrichtung die erste Seite).
+#: Jede Seite ist eine Gruppe; darin Abschnitte Steuerung, Sensoren, Konfiguration (Dünger: je Kanal).
 MENU_SEITEN: tuple[str, ...] = (
     "temperatur",
-    "heizen_kuehlen",
+    "heizen",
+    "kuehlen",
     "beleuchtung",
     "co2",
     "filterpumpe",
+    "wartung",
+    "duenger",
     "nachfuellen",
     "leckage",
-    "duenger",
-    "sicherheit",
-    "benachrichtigung",
+    "system",
 )
 #: Schaltbare Geräte, die nicht doppelt vergeben werden dürfen.
 STECKDOSEN: tuple[str, ...] = (*GERAETE, CONF_NF_PUMPE)
@@ -191,8 +196,25 @@ def _geraet(werte: Mapping[str, Any], geraet: str) -> dict[vol.Marker, Any]:
     }
 
 
+def _abschnitte(
+    seite: str, felder: dict[vol.Marker, Any], *, eingeklappt: tuple[str, ...] = ()
+) -> vol.Schema:
+    """Felder einer Seite in die Abschnitte Steuerung, Sensoren und Konfiguration packen.
+
+    Felder, die zu keinem Abschnitt gehören (der Name bei der Einrichtung), bleiben oben.
+    """
+    nach_name = {str(marker): (marker, wert) for marker, wert in felder.items()}
+    alle = {f for teil in ABSCHNITTE[seite].values() for f in teil}
+    ergebnis: dict[vol.Marker, Any] = {m: w for name, (m, w) in nach_name.items() if name not in alle}
+    for abschnitt, namen in ABSCHNITTE[seite].items():
+        innen = {nach_name[n][0]: nach_name[n][1] for n in namen if n in nach_name}
+        if innen:
+            ergebnis[vol.Required(abschnitt)] = section(vol.Schema(innen), {"collapsed": abschnitt in eingeklappt})
+    return vol.Schema(ergebnis)
+
+
 def schema_temperatur(hass: HomeAssistant, w: Mapping[str, Any], mit_name: bool = False) -> vol.Schema:
-    """Seite Wassertemperatur."""
+    """Seite Temperatur: Sensoren, Becken, Plausibilität und Sicherheit."""
     felder: dict[vol.Marker, Any] = {}
     if mit_name:
         felder[vol.Required(CONF_NAME, default=w.get(CONF_NAME) or DEFAULT_NAME)] = selector.TextSelector()
@@ -203,59 +225,90 @@ def schema_temperatur(hass: HomeAssistant, w: Mapping[str, Any], mit_name: bool 
     felder[_optional(w, CONF_TEMPERATUR_2)] = _entitaet("sensor", klasse="temperature")
     felder[_optional(w, CONF_RAUMTEMPERATUR)] = _entitaet("sensor", klasse="temperature")
     felder[_pflicht(w, CONF_LITER)] = _zahl(0, 10000, 1, "L")
-    return vol.Schema(felder)
+    felder[_pflicht(w, CONF_SPERRZEIT)] = _zahl(0, 240, 1, "min")
+    felder[_pflicht(w, CONF_ALARM_ABSTAND)] = _zahl(0.2, 10, 0.1, "K")
+    felder[_pflicht(w, CONF_PLAUSIBEL_MIN)] = _zahl(0, 40, 0.5, "°C")
+    felder[_pflicht(w, CONF_PLAUSIBEL_MAX)] = _zahl(10, 50, 0.5, "°C")
+    felder[_pflicht(w, CONF_MAX_SPRUNG)] = _zahl(0.3, 10, 0.1, "K")
+    felder[_pflicht(w, CONF_AUSFALL_NACH)] = _zahl(0, 60, 0.5, "min")
+    felder[_pflicht(w, CONF_VERALTET_NACH)] = _zahl(0, 48, 0.5, "h")
+    felder[_pflicht(w, CONF_MAX_ABWEICHUNG)] = _zahl(0.2, 10, 0.1, "K")
+    felder[_pflicht(w, CONF_RAUM_ABWEICHUNG)] = _zahl(0, 30, 0.5, "K")
+    # Bei der Einrichtung reicht der Sensor – die Konfiguration ist zugeklappt (alles hat Standardwerte).
+    return _abschnitte("temperatur", felder, eingeklappt=("konfiguration",) if mit_name else ())
 
 
-def schema_heizen_kuehlen(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
-    """Seite Heizstab und Kühlung."""
-    return vol.Schema({**_geraet(w, HEIZSTAB), **_geraet(w, KUEHLUNG)})
+def schema_heizen(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
+    """Seite Heizen."""
+    return _abschnitte("heizen", _geraet(w, HEIZSTAB))
+
+
+def schema_kuehlen(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
+    """Seite Kühlen."""
+    return _abschnitte("kuehlen", _geraet(w, KUEHLUNG))
 
 
 def schema_beleuchtung(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     """Seite Beleuchtung und Lichtplanung."""
-    return vol.Schema(
+    return _abschnitte(
+        "beleuchtung",
         {
             **_geraet(w, LICHT),
             _optional(w, CONF_LICHT_DIMMBAR): _entitaet("light", mehrere=True),
             _pflicht(w, CONF_LICHT_ZEITQUELLE): _auswahl([ZEITQUELLE_UHRZEIT, ZEITQUELLE_SONNE], "zeitquelle"),
             _pflicht(w, CONF_LICHT_VERSATZ_AN): _zahl(-240, 240, 5, "min"),
             _pflicht(w, CONF_LICHT_VERSATZ_AUS): _zahl(-240, 240, 5, "min"),
+            _pflicht(w, CONF_LICHT_WIEDERHOLEN): _zahl(0, 55, 5, "s"),
             _optional(w, CONF_WERKTAG_SENSOR): _entitaet("binary_sensor"),
-        }
+        },
     )
 
 
 def schema_co2(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     """Seite CO2."""
-    return vol.Schema(
+    return _abschnitte(
+        "co2",
         {
             **_geraet(w, CO2),
             _pflicht(w, CONF_CO2_MODUS): _auswahl([CO2_MODUS_LICHT, CO2_MODUS_ZEITPLAN], "co2_modus"),
             _optional(w, CONF_PH_SENSOR): _entitaet("sensor"),
-        }
+        },
     )
 
 
 def schema_filterpumpe(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     """Seite Filter und Pumpe."""
-    return vol.Schema(
+    return _abschnitte(
+        "filterpumpe",
         {
             _pflicht(w, CONF_FILTERART): _auswahl(list(FILTERARTEN), "filterart"),
-            _pflicht(w, CONF_FILTER_MATTEN): _zahl(1, MAX_FILTERMATTEN, 1),
             **_geraet(w, PUMPE),
             _optional(w, CONF_PUMPE_STUFE): _entitaet(["number", "input_number"]),
             _optional(w, CONF_PUMPE_STOERUNGEN): _entitaet("binary_sensor", mehrere=True),
             _pflicht(w, CONF_PUMPE_WARNUNG_NACH): _zahl(0, 1440, 1, "min"),
             _pflicht(w, CONF_PUMPE_WIEDER_AN): _schalter(),
+        },
+    )
+
+
+def schema_wartung(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
+    """Seite Wartung: Filterreinigung reihum, Pumpe bei Wartung, Erinnerungen."""
+    return _abschnitte(
+        "wartung",
+        {
+            _pflicht(w, CONF_FILTER_MATTEN): _zahl(1, MAX_FILTERMATTEN, 1),
             _pflicht(w, CONF_WARTUNG_PUMPE_AUS): _schalter(),
-        }
+            _pflicht(w, CONF_ERINNERUNG_UHRZEIT): selector.TimeSelector(),
+            _pflicht(w, CONF_VORWARNUNG_TAGE): _zahl(0, 30, 1, "d"),
+        },
     )
 
 
 def schema_nachfuellen(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     """Seite Nachfüllautomatik."""
     zustand = [SENSOR_AN, SENSOR_AUS]
-    return vol.Schema(
+    return _abschnitte(
+        "nachfuellen",
         {
             _optional(w, CONF_NF_PUMPE): _entitaet(["switch", "input_boolean"]),
             _optional(w, CONF_NF_SENSOR): _entitaet("binary_sensor"),
@@ -271,24 +324,25 @@ def schema_nachfuellen(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
             _pflicht(w, CONF_NF_MAX_LAEUFE): _zahl(0, 100, 1),
             _pflicht(w, CONF_NF_MAX_LITER): _zahl(0, 200, 0.1, "L"),
             _pflicht(w, CONF_NF_VORRAT): _zahl(0, 500, 0.5, "L"),
-        }
+        },
     )
 
 
 def schema_leckage(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     """Seite Leckage."""
-    return vol.Schema(
+    return _abschnitte(
+        "leckage",
         {
             _optional(w, CONF_LECK_SENSOREN): _entitaet("binary_sensor", mehrere=True),
             vol.Optional(
                 CONF_LECK_AUSSCHALTEN, default=list(w.get(CONF_LECK_AUSSCHALTEN) or [])
             ): _auswahl(list(LECK_GERAETE), "geraete", mehrere=True),
-        }
+        },
     )
 
 
 def schema_duenger(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
-    """Seite Dünger: je Kanal ein aufklappbarer Abschnitt."""
+    """Seite Düngung: je Kanal ein aufklappbarer Abschnitt."""
     felder: dict[vol.Marker, Any] = {}
     for kanal in DUENGER_KANAELE:
         werte = {feld: w.get(conf_duenger(kanal, feld)) for feld in DUENGER_FELDER}
@@ -310,24 +364,6 @@ def schema_duenger(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema(felder)
 
 
-def schema_sicherheit(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
-    """Seite Plausibilität und Sicherheit."""
-    return vol.Schema(
-        {
-            _pflicht(w, CONF_PLAUSIBEL_MIN): _zahl(0, 40, 0.5, "°C"),
-            _pflicht(w, CONF_PLAUSIBEL_MAX): _zahl(10, 50, 0.5, "°C"),
-            _pflicht(w, CONF_MAX_SPRUNG): _zahl(0.3, 10, 0.1, "K"),
-            _pflicht(w, CONF_AUSFALL_NACH): _zahl(0, 60, 0.5, "min"),
-            _pflicht(w, CONF_VERALTET_NACH): _zahl(0, 48, 0.5, "h"),
-            _pflicht(w, CONF_MAX_ABWEICHUNG): _zahl(0.2, 10, 0.1, "K"),
-            _pflicht(w, CONF_RAUM_ABWEICHUNG): _zahl(0, 30, 0.5, "K"),
-            _pflicht(w, CONF_SPERRZEIT): _zahl(0, 240, 1, "min"),
-            _pflicht(w, CONF_ALARM_ABSTAND): _zahl(0.2, 10, 0.1, "K"),
-            _pflicht(w, CONF_ERREICHBAR_MELDEN): _zahl(0, 1440, 1, "min"),
-        }
-    )
-
-
 def _notify_auswahl(hass: HomeAssistant, gewaehlt: list[str]) -> list[selector.SelectOptionDict]:
     """Benachrichtigungsdienste (notify.*) zur Auswahl anbieten."""
     dienste = hass.services.async_services().get("notify", {})
@@ -336,11 +372,11 @@ def _notify_auswahl(hass: HomeAssistant, gewaehlt: list[str]) -> list[selector.S
     return [selector.SelectOptionDict(value=wert, label=wert.removeprefix("notify.")) for wert in werte]
 
 
-def schema_benachrichtigung(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
-    """Seite Strompreis und Benachrichtigung."""
+def schema_system(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Schema:
+    """Seite System: Strompreis, Zähler des ganzen Aquariums, Benachrichtigung, Erreichbarkeit."""
     felder: dict[vol.Marker, Any] = {
-        _optional(w, CONF_STROMPREIS_ENTITAET): _entitaet(["sensor", "input_number", "number"]),
         _optional(w, CONF_GESAMT_ZAEHLER): _entitaet("sensor", klasse=["energy", "power"]),
+        _optional(w, CONF_STROMPREIS_ENTITAET): _entitaet(["sensor", "input_number", "number"]),
     }
     gewaehlt = list(w.get(CONF_BENACHRICHTIGEN) or [])
     if auswahl := _notify_auswahl(hass, gewaehlt):
@@ -349,22 +385,22 @@ def schema_benachrichtigung(hass: HomeAssistant, w: Mapping[str, Any]) -> vol.Sc
                 options=auswahl, multiple=True, mode=selector.SelectSelectorMode.DROPDOWN, sort=True
             )
         )
-    felder[_pflicht(w, CONF_ERINNERUNG_UHRZEIT)] = selector.TimeSelector()
-    felder[_pflicht(w, CONF_VORWARNUNG_TAGE)] = _zahl(0, 30, 1, "d")
-    return vol.Schema(felder)
+    felder[_pflicht(w, CONF_ERREICHBAR_MELDEN)] = _zahl(0, 1440, 1, "min")
+    return _abschnitte("system", felder)
 
 
 SCHEMAS = {
     "temperatur": schema_temperatur,
-    "heizen_kuehlen": schema_heizen_kuehlen,
+    "heizen": schema_heizen,
+    "kuehlen": schema_kuehlen,
     "beleuchtung": schema_beleuchtung,
     "co2": schema_co2,
     "filterpumpe": schema_filterpumpe,
+    "wartung": schema_wartung,
+    "duenger": schema_duenger,
     "nachfuellen": schema_nachfuellen,
     "leckage": schema_leckage,
-    "duenger": schema_duenger,
-    "sicherheit": schema_sicherheit,
-    "benachrichtigung": schema_benachrichtigung,
+    "system": schema_system,
 }
 
 
@@ -373,16 +409,30 @@ SCHEMAS = {
 
 
 def entfalten(seite: str, eingabe: Mapping[str, Any]) -> dict[str, Any]:
-    """Abschnitte der Dünger-Seite in flache Optionen umwandeln."""
-    if seite != "duenger":
-        return dict(eingabe)
+    """Abschnitte in flache Optionen umwandeln (Dünger: je Kanal; sonst Steuerung, Sensoren, Konfiguration)."""
     flach: dict[str, Any] = {}
-    for kanal in DUENGER_KANAELE:
-        teil = eingabe.get(f"kanal_{kanal}") or {}
-        for feld in DUENGER_FELDER:
-            if feld in teil:
-                flach[conf_duenger(kanal, feld)] = teil[feld]
+    if seite == "duenger":
+        for kanal in DUENGER_KANAELE:
+            teil = eingabe.get(f"kanal_{kanal}") or {}
+            for feld in DUENGER_FELDER:
+                if feld in teil:
+                    flach[conf_duenger(kanal, feld)] = teil[feld]
+        return flach
+    for schluessel, wert in eingabe.items():
+        if schluessel in ABSCHNITT_NAMEN and isinstance(wert, Mapping):
+            flach.update(wert)
+        else:
+            flach[schluessel] = wert
     return flach
+
+
+def fehler_anzeigen(seite: str, fehler: Mapping[str, str]) -> dict[str, str]:
+    """Fehler eines Feldes am Abschnitt melden, in dem es steht – Home Assistant zeigt sie dort an."""
+    ergebnis: dict[str, str] = {}
+    for feld, code in fehler.items():
+        abschnitt = next((a for a, felder in ABSCHNITTE.get(seite, {}).items() if feld in felder), feld)
+        ergebnis.setdefault(abschnitt, code)
+    return ergebnis
 
 
 def pruefen(
@@ -440,8 +490,8 @@ def pruefen(
         if neu.get(CONF_NF_SENSOR) and neu.get(CONF_NF_SENSOR) == neu.get(CONF_NF_SENSOR_HOCH):
             fehler[CONF_NF_SENSOR_HOCH] = "gleicher_sensor"
 
-    if seite == "sicherheit":
-        if float(neu.get(CONF_PLAUSIBEL_MIN, 0)) + 5 > float(neu.get(CONF_PLAUSIBEL_MAX, 0)):
+    if seite == "temperatur" and CONF_PLAUSIBEL_MIN in neu and CONF_PLAUSIBEL_MAX in neu:
+        if float(neu[CONF_PLAUSIBEL_MIN]) + 5 > float(neu[CONF_PLAUSIBEL_MAX]):
             fehler[CONF_PLAUSIBEL_MAX] = "bereich_ungueltig"
     return fehler
 
@@ -503,7 +553,7 @@ class _Seiten:
     async def _seite(self, seite: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         fehler: dict[str, str] = {}
         werte: dict[str, Any] = {**STANDARDWERTE, **self._optionen}
-        if seite == "benachrichtigung" and not self._optionen.get(CONF_STROMPREIS_ENTITAET) and CONF_BENACHRICHTIGEN not in self._optionen:
+        if seite == "system" and not self._optionen.get(CONF_STROMPREIS_ENTITAET) and CONF_BENACHRICHTIGEN not in self._optionen:
             entitaet, _ = await async_strompreis_aus_energie(self.hass)
             if entitaet:
                 werte[CONF_STROMPREIS_ENTITAET] = entitaet
@@ -517,16 +567,20 @@ class _Seiten:
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id=seite,
             data_schema=SCHEMAS[seite](self.hass, werte),
-            errors=fehler,
+            errors=fehler_anzeigen(seite, fehler),
         )
 
     async def async_step_temperatur(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Wassertemperatur."""
+        """Temperatur."""
         return await self._seite("temperatur", user_input)
 
-    async def async_step_heizen_kuehlen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Heizstab und Kühlung."""
-        return await self._seite("heizen_kuehlen", user_input)
+    async def async_step_heizen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Heizen."""
+        return await self._seite("heizen", user_input)
+
+    async def async_step_kuehlen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Kühlen."""
+        return await self._seite("kuehlen", user_input)
 
     async def async_step_beleuchtung(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Beleuchtung."""
@@ -537,8 +591,16 @@ class _Seiten:
         return await self._seite("co2", user_input)
 
     async def async_step_filterpumpe(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Filterpumpe."""
+        """Filter und Pumpe."""
         return await self._seite("filterpumpe", user_input)
+
+    async def async_step_wartung(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Wartung."""
+        return await self._seite("wartung", user_input)
+
+    async def async_step_duenger(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Düngung."""
+        return await self._seite("duenger", user_input)
 
     async def async_step_nachfuellen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Nachfüllautomatik."""
@@ -548,17 +610,9 @@ class _Seiten:
         """Leckage."""
         return await self._seite("leckage", user_input)
 
-    async def async_step_duenger(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Dünger."""
-        return await self._seite("duenger", user_input)
-
-    async def async_step_sicherheit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Plausibilität und Sicherheit."""
-        return await self._seite("sicherheit", user_input)
-
-    async def async_step_benachrichtigung(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Strompreis und Benachrichtigung."""
-        return await self._seite("benachrichtigung", user_input)
+    async def async_step_system(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """System: Strompreis, Benachrichtigung, Erreichbarkeit."""
+        return await self._seite("system", user_input)
 
 
 class AquariumConfigFlow(_Seiten, ConfigFlow, domain=DOMAIN):
@@ -585,14 +639,17 @@ class AquariumConfigFlow(_Seiten, ConfigFlow, domain=DOMAIN):
         fehler: dict[str, str] = {}
         werte: dict[str, Any] = {**STANDARDWERTE}
         if user_input is not None:
-            fehler = pruefen(self.hass, "temperatur", user_input, self._optionen, None)
+            eingabe = entfalten("temperatur", user_input)
+            fehler = pruefen(self.hass, "temperatur", eingabe, self._optionen, None)
             if not fehler:
-                self._name = str(user_input.get(CONF_NAME) or DEFAULT_NAME).strip() or DEFAULT_NAME
-                uebernehmen(self._optionen, user_input, SEITEN["temperatur"])
+                self._name = str(eingabe.get(CONF_NAME) or DEFAULT_NAME).strip() or DEFAULT_NAME
+                uebernehmen(self._optionen, eingabe, SEITEN["temperatur"])
                 return await self.async_step_menu()
-            werte.update(user_input)
+            werte.update(eingabe)
         return self.async_show_form(
-            step_id="user", data_schema=schema_temperatur(self.hass, werte, mit_name=True), errors=fehler
+            step_id="user",
+            data_schema=schema_temperatur(self.hass, werte, mit_name=True),
+            errors=fehler_anzeigen("temperatur", fehler),
         )
 
     async def async_step_menu(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

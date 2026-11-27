@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import EntityCategory
 
 from .const import GERAETE, PERIODEN, VERBRAUCHER
+from .dauer import DAUER_PERIODEN
 from .energie import periodenbeginn
 from .entity import AquariumEntitaet
 from .hilfen import runden
@@ -250,10 +251,11 @@ def _filter() -> list[AquariumSensorBeschreibung]:
             attribute=lambda st: _filter_attribute(st),
         ),
         AquariumSensorBeschreibung(
+            # Datum als Text im Format aus den Einstellungen (Home Assistant zeigt Datums-Sensoren sonst als 2026-11-27)
             key="filterreinigung_naechste",
-            device_class=SensorDeviceClass.DATE,
             gruppe="filter",
-            wert=lambda st: st.pumpe.filter_naechste,
+            wert=lambda st: st.datum_text(st.pumpe.filter_naechste),
+            attribute=lambda st: _datum_attribute(st, st.pumpe.filter_naechste),
         ),
         AquariumSensorBeschreibung(
             key="filterreinigung_in_tagen",
@@ -277,6 +279,7 @@ def _filter_attribute(st: AquariumSteuerung) -> dict[str, Any]:
         "tage": tage,
         "wochen": None if tage is None else round(tage / 7, 1),
         "monate": None if tage is None else round(tage / 30.44, 1),
+        **st.datums_attribute(),
     }
     if p.matten:
         attribute["naechste_matte"] = p.matte_naechste
@@ -303,15 +306,21 @@ def _licht() -> list[AquariumSensorBeschreibung]:
             attribute=lambda st: st.licht.lichtdauer_attribute(),
             vorhanden=lambda st: st.licht.licht_vorhanden or (st.licht.co2 is not None and st.licht.co2_nach_licht),
         ),
-        AquariumSensorBeschreibung(
-            key="licht_an_heute",
-            device_class=SensorDeviceClass.DURATION,
-            native_unit_of_measurement="h",
-            state_class=SensorStateClass.TOTAL_INCREASING,
-            suggested_display_precision=2,
-            gruppe="licht",
-            wert=lambda st: st.licht.licht_an_heute(),
-            vorhanden=lambda st: st.licht.licht_vorhanden,
+        *(
+            AquariumSensorBeschreibung(
+                # Gemessene Beleuchtungsdauer (mindestens eine Lampe an) – heute, diese Woche, diesen Monat, dieses Jahr
+                key=f"beleuchtungsdauer_{art}",
+                device_class=SensorDeviceClass.DURATION,
+                native_unit_of_measurement="h",
+                state_class=SensorStateClass.TOTAL,
+                suggested_display_precision=1,
+                gruppe="licht",
+                wert=lambda st, art=art: st.licht.lichtstunden(art),
+                attribute=lambda st, art=art: st.licht.lichtstunden_attribute(art),
+                letzter_reset=lambda st, art=art: periodenbeginn(art, st.lokal()),
+                vorhanden=lambda st: st.licht.licht_vorhanden,
+            )
+            for art in DAUER_PERIODEN
         ),
         AquariumSensorBeschreibung(
             key="licht_helligkeit_soll",
@@ -473,10 +482,12 @@ def _wasserwechsel() -> list[AquariumSensorBeschreibung]:
     return [
         AquariumSensorBeschreibung(
             key="wasserwechsel_letzter",
-            device_class=SensorDeviceClass.DATE,
             gruppe="wasserwechsel",
-            wert=lambda st: st.wasserwechsel.letzter.datum if st.wasserwechsel.letzter else None,
-            attribute=lambda st: st.wasserwechsel.attribute(),
+            wert=lambda st: st.datum_text(st.wasserwechsel.letzter.datum if st.wasserwechsel.letzter else None),
+            attribute=lambda st: {
+                **st.wasserwechsel.attribute(),
+                **_datum_attribute(st, st.wasserwechsel.letzter.datum if st.wasserwechsel.letzter else None),
+            },
         ),
         AquariumSensorBeschreibung(
             key="wasserwechsel_tage_seit",
@@ -493,10 +504,9 @@ def _wasserwechsel() -> list[AquariumSensorBeschreibung]:
         ),
         AquariumSensorBeschreibung(
             key="wasserwechsel_naechster",
-            device_class=SensorDeviceClass.DATE,
             gruppe="wasserwechsel",
-            wert=lambda st: st.wasserwechsel.naechster,
-            attribute=lambda st: {"in_tagen": st.wasserwechsel.in_tagen()},
+            wert=lambda st: st.datum_text(st.wasserwechsel.naechster),
+            attribute=lambda st: {"in_tagen": st.wasserwechsel.in_tagen(), **_datum_attribute(st, st.wasserwechsel.naechster)},
         ),
     ]
 
@@ -609,6 +619,11 @@ class AquariumSensor(AquariumEntitaet, SensorEntity):
         if self.entity_description.letzter_reset is None:
             return None
         return self.entity_description.letzter_reset(self._st)
+
+
+def _datum_attribute(st: AquariumSteuerung, tag: date | None) -> dict[str, Any]:
+    """Datum maschinenlesbar (ISO) und die Formate aus den Einstellungen für Dashboard-Vorlagen."""
+    return {"datum": tag.isoformat() if tag else None, **st.datums_attribute()}
 
 
 def _iso(wert: Any) -> datetime | None:

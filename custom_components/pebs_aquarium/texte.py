@@ -69,6 +69,7 @@ TEXTE: dict[str, dict[str, str]] = {
         # Licht und CO2
         "licht_an": "Licht an ({helligkeit} %).",
         "licht_aus": "Licht aus.",
+        "licht_nachgeholt": "Lampe meldete einen anderen Zustand als geplant – Lichtbefehl erneut gesendet.",
         "co2_an": "CO2 an.",
         "co2_aus": "CO2 aus.",
         "ph_alarm_titel": "pH zu niedrig",
@@ -203,6 +204,7 @@ TEXTE: dict[str, dict[str, str]] = {
         "ww_faellig": "The next water change is due {wann}.",
         "licht_an": "Light on ({helligkeit} %).",
         "licht_aus": "Light off.",
+        "licht_nachgeholt": "Lamp reported a different state than planned – light command sent again.",
         "co2_an": "CO2 on.",
         "co2_aus": "CO2 off.",
         "ph_alarm_titel": "pH too low",

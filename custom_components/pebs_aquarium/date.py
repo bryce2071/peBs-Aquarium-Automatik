@@ -6,6 +6,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from homeassistant.components.date import DateEntity
+from homeassistant.const import EntityCategory
 
 from .entity import AquariumEntitaet
 from .steuerung import AquariumConfigEntry, AquariumSteuerung
@@ -42,6 +43,8 @@ async def async_setup_entry(
 class FilterDatum(AquariumEntitaet, DateEntity):
     """Wann der Filter zuletzt gereinigt wurde."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+
     def __init__(self, st: AquariumSteuerung) -> None:
         """Datum anlegen."""
         super().__init__(st, "date", "filter_zuletzt_gereinigt", gruppe="filter")
@@ -58,6 +61,8 @@ class FilterDatum(AquariumEntitaet, DateEntity):
 
 class FilterMatteDatum(AquariumEntitaet, DateEntity):
     """Wann eine Filtermatte zuletzt gereinigt wurde."""
+
+    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, st: AquariumSteuerung, nummer: int) -> None:
         """Datum der Matte anlegen."""

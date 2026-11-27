@@ -29,7 +29,8 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 - **Lichtplan als Text** mit beliebig vielen Ein-/Aus-Zeiten, getrennt für **Werktag und Wochenende** (optional Werktag-Sensor mit Feiertagen): „06:00–13:00, 15:00–23:30“. „SA“/„SU“ stehen für den echten Sonnenauf- und -untergang, z. B. „SA–13:00, 15:00–SU“.
 - **Immer gedimmt**: das erste Einschalten mit dem Sonnenaufgang, das letzte Ausschalten mit dem Sonnenuntergang, alle Schaltpunkte dazwischen mit der **Dimmzeit** (Standard 10 min). Ohne Übergangsfunktion der Lampe wird alle 20 s nachgestellt.
 - **Licht von Hand** jederzeit an und aus – gedimmt, mit eigener **Helligkeit von Hand**; mit Automatik gilt das bis zum nächsten Schaltpunkt, außerhalb der Lichtzeiten höchstens bis „zurück zum Plan nach“ (Standard 60 min).
-- **Lichtdauer heute** laut Plan (mit Werktag und Wochenende) und tatsächliche **Licht-an-Zeit** heute.
+- **Lichtdauer laut Plan** (mit Werktag und Wochenende) und gemessene **Beleuchtungsdauer** in Stunden – heute, diese Woche, diesen Monat und dieses Jahr, jeweils mit Vorperiode (gestern, letzte Woche …) und Durchschnitt je Tag. Gezählt wird, solange mindestens eine Lampe leuchtet.
+- **Befehl wiederholen** (optional): Für Lampensteuerungen wie den SunRiser, die eine Helligkeit aus Home Assistant nur kurz übernehmen, schickt die Lichtautomatik sie regelmäßig neu. Ein Befehl, der verloren ging (Lampe kurz nicht erreichbar), wird nachgeholt.
 - **CO2-Automatik** an die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus, z. B. 45 und 60 min) oder mit **eigenem Plan** – ebenfalls mit beliebig vielen Zeiten, getrennt von den Lichtzeiten; optional **pH-Regelung** mit Zielwert und **pH-Alarm** (CO2 aus).
 - Beide Automatiken starten **ausgeschaltet** – damit nichts mit einer vorhandenen Zeitschaltung kollidiert.
 
@@ -64,19 +65,29 @@ Den Ordner `custom_components/pebs_aquarium` nach `/config/custom_components/` k
 
 ## Einrichtung
 
-Auf der ersten Seite wählst du Namen, **Wassertemperatur-Sensor** und optional zweiten Sensor, Raumsensor und Literzahl. Danach führt ein Menü zu den übrigen Seiten – alle optional und später unter **Konfigurieren** änderbar:
+Auf der ersten Seite wählst du Namen und **Wassertemperatur-Sensor** (alles andere ist optional). Danach führt ein Menü zu den übrigen Seiten – alle optional und später unter **Konfigurieren** änderbar. Jede Seite ist eine Gruppe und darin in **Steuerung** (was geschaltet wird), **Sensoren** (was gelesen wird) und **Konfiguration** (wie gearbeitet wird) unterteilt:
 
-| Seite | Inhalt |
-|---|---|
-| Heizstab und Kühlung | Steckdosen, Stromzähler, Nennleistung |
-| Beleuchtung und Lichtplanung | Steckdose, dimmbare Lampen, Uhrzeit oder Sonnenstand, Werktag-Sensor |
-| CO2 | Steckdose des Magnetventils, Zeitplan (am Licht oder eigene Zeiten), pH-Sensor |
-| Filterpumpe | Schalter, Pumpenleistung, Störungsmelder, Pumpe-aus-Warnung, Wartung |
-| Nachfüllautomatik | Pumpe, Wasserstandssensor(en), Mengen, Zeiten, Grenzen, Vorrat |
-| Leckagemelder | Melder und was bei Leckage ausgeht |
-| Dünger | je Kanal Name, Restmengen-Sensor, Mengen-Zähler, Behälter, Warnschwelle |
-| Plausibilität und Sicherheit | Bereiche, Sprung, Ausfallfrist, Wechselsperre, Alarmabstand, Meldefrist |
-| Strompreis und Benachrichtigung | Preis-Entität, Zähler des ganzen Aquariums, notify-Dienste, Uhrzeit der Erinnerungen |
+| Seite | Steuerung | Sensoren | Konfiguration |
+|---|---|---|---|
+| Temperatur | – | Wassertemperatur, zweiter Sensor, Raumtemperatur | Liter, Wechselsperre, Alarmabstand, Plausibilität, Ausfall |
+| Heizen | Steckdose Heizstab | Stromzähler | Nennleistung |
+| Kühlen | Steckdose Kühllüfter | Stromzähler | Nennleistung |
+| Beleuchtung | Steckdose, dimmbare Lampen | Stromzähler, Werktag-Sensor | Nennleistung, Uhrzeit oder Sonnenstand, Versatz, Befehl wiederholen |
+| CO2 | Steckdose Magnetventil | Stromzähler, pH-Sensor | Nennleistung, Zeitplan (am Licht oder eigene Zeiten) |
+| Filter & Pumpe | Filterpumpe, Pumpenleistung | Stromzähler, Störungsmelder | Filterart, Nennleistung, Pumpe-aus-Warnung |
+| Wartung | – | – | Filtermatten reihum, Pumpe bei Wartung aus, Uhrzeit der Erinnerungen, Vorwarnung |
+| Düngung | je Kanal: Name, Restmengen-Sensor, Mengen-Zähler, Behälter, Warnschwelle | | |
+| Nachfüllautomatik | Pumpe | Wasserstandssensor(en) | Mengen, Zeiten, Grenzen, Vorrat |
+| Leckagemelder | – | Melder | was bei Leckage ausgeht |
+| System | – | Zähler des ganzen Aquariums, Strompreis-Entität | Benachrichtigung, Meldefrist für Erreichbarkeit |
+
+### Geräte
+
+Unter dem Gerät des Aquariums legt die Integration je Gruppe ein **Untergerät** an (Temperatur, Heizen, Kühlen, Beleuchtung, CO2, Filter & Pumpe, Wartung, Düngung, Nachfüllen, Leckage). Auf jeder Geräteseite stehen die Entitäten wie gewohnt nach **Steuerelementen**, **Sensoren** und **Konfiguration** geordnet. Am Aquarium selbst bleiben Erreichbarkeit, Strompreis und der Gesamtverbrauch. Neue Untergeräte übernehmen einmalig Raum und Labels des Aquariums.
+
+### Datumsformat
+
+Datumsangaben (nächste Filterreinigung, Wasserwechsel, Auswahlliste, Meldungen, Dashboard-Tabellen) erscheinen im Format aus deinen Einstellungen: Sprache und Datumsformat aus dem Profil des Besitzers, sonst die Sprache von Home Assistant – auf Deutsch z. B. 27.11.2026.
 
 ## Dashboard
 
@@ -85,6 +96,7 @@ Auf der ersten Seite wählst du Namen, **Wassertemperatur-Sensor** und optional 
 Mit dabei:
 
 - **Tagesablauf** – eine Zeitleiste für Licht und CO2 mit Markierung „jetzt“, darunter die Zeiten, die Dauer und die nächste Schaltung.
+- **Beleuchtungsdauer** – Stunden heute, diese Woche, diesen Monat und dieses Jahr mit Vorperiode und Durchschnitt je Tag; in der Übersicht „Licht heute“.
 - **Pflege** – Pflegeplan (Filtermatte, Wasserwechsel, Dünger, Nachfüllvorrat mit Fortschrittsbalken), Formular für Wasserwechsel und die Liste mit Abstand, Schnitt und Monatssummen.
 - **Abkühlung & Prognose** – Abkühlrate, Wärmebilanz zum Raum und wann ohne Heizung die Mindesttemperatur erreicht wäre.
 - **Einstellungen** – ein Knopf, der direkt zur Integration führt (dort *Konfigurieren*).
@@ -116,6 +128,7 @@ Die Entitäts-IDs beginnen mit dem Namen des Aquariums, z. B. `sensor.aquarium_w
 | `sensor.…_<gerät>_energie_tag`, `…_kosten_monat` … | Energie/Kosten je Stunde, Tag, Monat, Jahr |
 | `sensor.…_filterreinigung`, `button.…_filter_gereinigt` | Filterpflege |
 | `switch.…_lichtautomatik`, `switch.…_co2_automatik`, `text.…_lichtplan_werktag`, `text.…_co2_plan_werktag` … | Licht und CO2 |
+| `sensor.…_licht_dauer`, `sensor.…_beleuchtungsdauer_tag`, `…_woche`, `…_monat`, `…_jahr` | Lichtdauer laut Plan, gemessene Beleuchtungsdauer |
 | `select.…_wasserwechsel_eintrag`, `date.…_wasserwechsel_datum`, `number.…_wasserwechsel_prozent`, `button.…_wasserwechsel_speichern` | Wasserwechsel-Formular |
 | `sensor.…_duenger_1_fuellstand` … | Dünger |
 | `switch.…_nachfuellautomatik`, `binary_sensor.…_leckage` | Nachfüllen, Leckage |

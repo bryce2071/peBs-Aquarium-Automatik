@@ -6,14 +6,16 @@ import asyncio
 from collections import defaultdict
 from collections.abc import Callable, Coroutine
 from datetime import date, datetime, time, timedelta
+import json
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -46,6 +48,8 @@ from .const import (
     ZEITEN_STANDARD,
     ZEITQUELLE_SONNE,
 )
+from .bereiche import BEREICHE, SYSTEM, bereich_name
+from .datum import datum_text, datumsformat, kurzformat
 from .hilfen import als_zahl, kurzname, zeit_aus_text
 from .texte import sprache_von, text
 from .zeitplan import PlanFehler, plan_aus_zeiten, plan_lesen, plan_text
@@ -127,6 +131,13 @@ class AquariumSteuerung:
             model=MODELL,
             sw_version=VERSION,
         )
+        haupt = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        #: Name des Hauptgeräts, wie er in Home Assistant steht (auch umbenannt) – Basis der Untergeräte
+        self.geraetename: str = (haupt.name_by_user or haupt.name) if haupt is not None else entry.title
+        #: Untergeräte, die schon Raum und Labels des Hauptgeräts bekommen haben
+        self.untergeraete: set[str] = set()
+        #: Datumsformat aus den Einstellungen (wird beim Laden aus dem Profil ermittelt)
+        self.datumsformat: str = datumsformat(getattr(hass.config, "language", None))
         self._speicher: Store[dict[str, Any]] = Store(
             hass, SPEICHER_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
@@ -178,6 +189,73 @@ class AquariumSteuerung:
     def heute(self) -> date:
         """Heutiges Datum in Ortszeit."""
         return self.lokal().date()
+
+    def datum_text(self, wert: date | datetime | None) -> str | None:
+        """Datum im Format aus den Einstellungen, z. B. „27.11.2026“."""
+        return datum_text(wert, self.datumsformat)
+
+    @property
+    def datumsformat_kurz(self) -> str:
+        """Datumsformat ohne Jahr, z. B. „%d.%m.“."""
+        return kurzformat(self.datumsformat)
+
+    def datums_attribute(self) -> dict[str, str]:
+        """Formate für Dashboard-Vorlagen (``strftime``-Muster)."""
+        return {"datumsformat": self.datumsformat, "datumsformat_kurz": self.datumsformat_kurz}
+
+    # ------------------------------------------------------------------ Geräte
+
+    def geraet_info(self, bereich: str) -> DeviceInfo:
+        """Gerät eines Bereichs: Untergerät unter dem Aquarium; „system“ ist das Aquarium selbst."""
+        if bereich == SYSTEM:
+            return self.device_info
+        name = bereich_name(bereich, self.sprache)
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self.entry.entry_id}_{bereich}")},
+            name=f"{self.geraetename} {name}",
+            manufacturer=HERSTELLER,
+            model=f"{MODELL} – {name}",
+            sw_version=VERSION,
+            via_device=(DOMAIN, self.entry.entry_id),
+        )
+
+    @callback
+    def hauptgeraet_anlegen(self) -> None:
+        """Das Aquarium als Gerät anlegen, bevor die Untergeräte darauf verweisen."""
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            identifiers={(DOMAIN, self.entry.entry_id)},
+            name=self.entry.title,
+            manufacturer=HERSTELLER,
+            model=MODELL,
+            sw_version=VERSION,
+        )
+
+    @callback
+    def untergeraete_einrichten(self) -> None:
+        """Neue Untergeräte einmalig in den Raum des Aquariums legen und seine Labels übernehmen."""
+        registry = dr.async_get(self.hass)
+        haupt = registry.async_get_device(identifiers={(DOMAIN, self.entry.entry_id)})
+        if haupt is None:
+            return
+        neu = False
+        for bereich in BEREICHE:
+            if bereich in self.untergeraete:
+                continue
+            geraet = registry.async_get_device(identifiers={(DOMAIN, f"{self.entry.entry_id}_{bereich}")})
+            if geraet is None:
+                continue
+            aenderungen: dict[str, Any] = {}
+            if haupt.area_id and not geraet.area_id:
+                aenderungen["area_id"] = haupt.area_id
+            if haupt.labels and not geraet.labels:
+                aenderungen["labels"] = set(haupt.labels)
+            if aenderungen:
+                registry.async_update_device(geraet.id, **aenderungen)
+            self.untergeraete.add(bereich)
+            neu = True
+        if neu:
+            self.speichern_spaeter()
 
     # ------------------------------------------------------------------ Zustände
 
@@ -253,12 +331,38 @@ class AquariumSteuerung:
             self._plaene_uebernehmen()
         if "einstellungen" not in daten:
             await self._erstbelegung()
+        self.untergeraete = {b for b in daten.get("untergeraete") or [] if b in BEREICHE}
+        await self._async_datumsformat_ermitteln()
         for baustein in self.bausteine:
             name = type(baustein).__name__
             try:
                 baustein.laden(daten.get(name) or {})
             except Exception:  # noqa: BLE001 – ein defekter Speicherstand darf nichts blockieren
                 _LOGGER.warning("Gespeicherter Zustand von %s nicht lesbar", name, exc_info=True)
+
+    async def _async_datumsformat_ermitteln(self) -> None:
+        """Datumsformat aus dem Profil des Besitzers (Sprache, Datumsformat), sonst aus der Sprache von Home Assistant."""
+        sprache = getattr(self.hass.config, "language", None)
+        reihenfolge: str | None = None
+        profil = await self._async_profil_sprache()
+        if profil:
+            sprache = profil.get("language") or sprache
+            reihenfolge = profil.get("date_format")
+        self.datumsformat = datumsformat(sprache, reihenfolge)
+
+    async def _async_profil_sprache(self) -> dict[str, Any] | None:
+        """Sprach- und Formateinstellungen aus dem Profil des Besitzers (nur lesen)."""
+        try:
+            besitzer = await self.hass.auth.async_get_owner()
+            if besitzer is None:
+                return None
+            pfad = Path(self.hass.config.path(".storage", f"frontend.user_data_{besitzer.id}"))
+            inhalt = await self.hass.async_add_executor_job(_json_lesen, pfad)
+        except Exception:  # noqa: BLE001 – ohne Profil gilt die Sprache von Home Assistant
+            return None
+        daten = inhalt.get("data") if isinstance(inhalt, dict) else None
+        profil = daten.get("language") if isinstance(daten, dict) else None
+        return profil if isinstance(profil, dict) else None
 
     async def _erstbelegung(self) -> None:
         """Beim ersten Start den Strompreis aus dem Energie-Dashboard übernehmen."""
@@ -285,6 +389,7 @@ class AquariumSteuerung:
             "plaene": dict(self.plaene),
             "zeiten": dict(self.zeiten),
             "schalter": dict(self.schalter),
+            "untergeraete": sorted(self.untergeraete),
         }
         for baustein in self.bausteine:
             daten[type(baustein).__name__] = baustein.speichern()
@@ -579,3 +684,10 @@ class AquariumSteuerung:
     def update_anfordern(self, entity_id: str) -> None:
         """Neuen Messwert anfordern (wirkt bei abfragenden Integrationen)."""
         self.dienst("homeassistant", "update_entity", {"entity_id": [entity_id]})
+
+
+def _json_lesen(pfad: Path) -> Any:
+    """JSON-Datei lesen (fehlt sie, ``None``)."""
+    if not pfad.is_file():
+        return None
+    return json.loads(pfad.read_text(encoding="utf-8"))

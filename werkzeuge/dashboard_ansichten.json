@@ -204,6 +204,23 @@
    },
    {
     "type": "tile",
+    "entity": "sensor.aquarium_beleuchtungsdauer_tag",
+    "name": "Licht heute",
+    "icon": "mdi:sun-clock",
+    "visibility": [
+     {
+      "condition": "state",
+      "entity": "sensor.aquarium_beleuchtungsdauer_tag",
+      "state_not": "unavailable"
+     }
+    ],
+    "tap_action": {
+     "action": "navigate",
+     "navigation_path": "/dashboard-aquarium/licht-co2"
+    }
+   },
+   {
+    "type": "tile",
     "entity": "switch.aquarium_futterpause",
     "name": "Futterpause",
     "icon": "mdi:food-drumstick",
@@ -618,7 +635,7 @@
       },
       {
        "type": "markdown",
-       "content": "{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- set w = states('sensor.aquarium_wassertemperatur') | float(none) -%}{%- set a = 'sensor.aquarium_abkuehlrate' -%}{%- set r = state_attr(a, 'raumtemperatur') -%}{%- set ns = namespace(z=[]) -%}{%- if w is not none and r is not none -%}{%- set ns.z = ns.z + ['🌡️ Wasser **' ~ (w) | round(1) | string | replace('.', ',') ~ ' °C** · Raum ' ~ (r) | round(1) | string | replace('.', ',') ~ ' °C → ' ~ (w - r) | round(1) | string | replace('.', ',') ~ ' K Unterschied'] -%}{%- endif -%}{%- if states(a) not in leer -%}{%- set ns.z = ns.z + ['❄️ Ohne Heizung kühlt das Wasser um **' ~ (states(a) | float) | round(2) | string | replace('.', ',') ~ ' K/h** ab (gelernt aus ' ~ state_attr(a, 'messungen') ~ ' Messungen).'] -%}{%- set m = states('sensor.aquarium_minimum_erreicht') -%}{%- if m not in leer -%}{%- set ns.z = ns.z + ['⏱️ Fiele der Heizstab jetzt aus, wäre die Mindesttemperatur etwa **' ~ as_timestamp(m) | timestamp_custom('%d.%m. um %H:%M') ~ '** erreicht.'] -%}{%- endif -%}{%- else -%}{%- set ns.z = ns.z + ['❄️ Die **Abkühlrate** wird noch gelernt: Dazu müssen Heizstab und Kühlung mindestens eine Stunde aus sein und das Wasser dabei um mindestens 0,2 K fallen' ~ (' – eine Messung läuft gerade.' if state_attr(a, 'messung_laeuft') else '.')] -%}{%- endif -%}{%- set h = 'sensor.aquarium_heizstab_laufzeit_tag' -%}{%- if states(h) not in leer -%}{%- set seit = (now().hour * 60 + now().minute) / 60 -%}{%- set ns.z = ns.z + ['🔥 Heizstab heute **' ~ (states(h) | float) | round(1) | string | replace('.', ',') ~ ' h** an' ~ ((' (' ~ ((states(h) | float / seit) * 100) | round | int ~ ' % der Zeit seit Mitternacht)') if seit > 0 else '')] -%}{%- endif -%}{{ ns.z | join('\\n\\n') }}",
+       "content": "{%- set df = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat') or '%d.%m.%Y' -%}{%- set dk = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat_kurz') or '%d.%m.' -%}{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- set w = states('sensor.aquarium_wassertemperatur') | float(none) -%}{%- set a = 'sensor.aquarium_abkuehlrate' -%}{%- set r = state_attr(a, 'raumtemperatur') -%}{%- set ns = namespace(z=[]) -%}{%- if w is not none and r is not none -%}{%- set ns.z = ns.z + ['🌡️ Wasser **' ~ (w) | round(1) | string | replace('.', ',') ~ ' °C** · Raum ' ~ (r) | round(1) | string | replace('.', ',') ~ ' °C → ' ~ (w - r) | round(1) | string | replace('.', ',') ~ ' K Unterschied'] -%}{%- endif -%}{%- if states(a) not in leer -%}{%- set ns.z = ns.z + ['❄️ Ohne Heizung kühlt das Wasser um **' ~ (states(a) | float) | round(2) | string | replace('.', ',') ~ ' K/h** ab (gelernt aus ' ~ state_attr(a, 'messungen') ~ ' Messungen).'] -%}{%- set m = states('sensor.aquarium_minimum_erreicht') -%}{%- if m not in leer -%}{%- set ns.z = ns.z + ['⏱️ Fiele der Heizstab jetzt aus, wäre die Mindesttemperatur etwa **' ~ as_timestamp(m) | timestamp_custom(dk ~ ' um %H:%M') ~ '** erreicht.'] -%}{%- endif -%}{%- else -%}{%- set ns.z = ns.z + ['❄️ Die **Abkühlrate** wird noch gelernt: Dazu müssen Heizstab und Kühlung mindestens eine Stunde aus sein und das Wasser dabei um mindestens 0,2 K fallen' ~ (' – eine Messung läuft gerade.' if state_attr(a, 'messung_laeuft') else '.')] -%}{%- endif -%}{%- set h = 'sensor.aquarium_heizstab_laufzeit_tag' -%}{%- if states(h) not in leer -%}{%- set seit = (now().hour * 60 + now().minute) / 60 -%}{%- set ns.z = ns.z + ['🔥 Heizstab heute **' ~ (states(h) | float) | round(1) | string | replace('.', ',') ~ ' h** an' ~ ((' (' ~ ((states(h) | float / seit) * 100) | round | int ~ ' % der Zeit seit Mitternacht)') if seit > 0 else '')] -%}{%- endif -%}{{ ns.z | join('\\n\\n') }}",
        "grid_options": {
         "columns": "full"
        }
@@ -679,7 +696,7 @@
        "grid_options": {
         "columns": "full"
        },
-       "content": "{% set s = 'sensor.aquarium_status' %}{% set g = {'sensorausfall': 'Sensor ausgefallen', 'wartung': 'Wartung', 'leckage': 'Leckage', 'messwert_fehlt': 'kein Messwert', 'unter_min': 'unter Mindesttemperatur', 'ueber_max': 'über Höchsttemperatur', 'ziel_erreicht': 'Ziel erreicht', 'wechselsperre': 'Wechselsperre', 'hoechsttemperatur': 'Höchsttemperatur erreicht', 'mindesttemperatur': 'Mindesttemperatur erreicht', 'manuell_ein': 'von Hand ein', 'manuell_aus': 'von Hand aus', 'im_bereich': 'im Sollbereich', 'nicht_eingerichtet': 'nicht eingerichtet'} %}{% set v = {'nicht_verfuegbar': 'nicht verfügbar', 'ausserhalb': 'außerhalb des Bereichs', 'raum': 'zu weit von der Raumtemperatur', 'sprung': 'unplausibler Sprung', 'veraltet': 'veraltet'} %}**Regelung:** {{ g.get(state_attr(s, 'grund'), state_attr(s, 'grund')) }}  \nHeizen bis **{{ state_attr(s, 'heizen_bis') }} °C** · Kühlen ab **{{ state_attr(s, 'kuehlen_bis') }} °C**{% set w = state_attr(s, 'zuletzt_verworfen') %}{% if w %}  \nZuletzt verworfen: {{ w.wert }} °C – {{ v.get(w.grund, w.grund) }} ({{ as_timestamp(w.zeit) | timestamp_custom('%d.%m. %H:%M') }}){% endif %}"
+       "content": "{%- set df = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat') or '%d.%m.%Y' -%}{%- set dk = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat_kurz') or '%d.%m.' -%}{% set s = 'sensor.aquarium_status' %}{% set g = {'sensorausfall': 'Sensor ausgefallen', 'wartung': 'Wartung', 'leckage': 'Leckage', 'messwert_fehlt': 'kein Messwert', 'unter_min': 'unter Mindesttemperatur', 'ueber_max': 'über Höchsttemperatur', 'ziel_erreicht': 'Ziel erreicht', 'wechselsperre': 'Wechselsperre', 'hoechsttemperatur': 'Höchsttemperatur erreicht', 'mindesttemperatur': 'Mindesttemperatur erreicht', 'manuell_ein': 'von Hand ein', 'manuell_aus': 'von Hand aus', 'im_bereich': 'im Sollbereich', 'nicht_eingerichtet': 'nicht eingerichtet'} %}{% set v = {'nicht_verfuegbar': 'nicht verfügbar', 'ausserhalb': 'außerhalb des Bereichs', 'raum': 'zu weit von der Raumtemperatur', 'sprung': 'unplausibler Sprung', 'veraltet': 'veraltet'} %}**Regelung:** {{ g.get(state_attr(s, 'grund'), state_attr(s, 'grund')) }}  \nHeizen bis **{{ state_attr(s, 'heizen_bis') }} °C** · Kühlen ab **{{ state_attr(s, 'kuehlen_bis') }} °C**{% set w = state_attr(s, 'zuletzt_verworfen') %}{% if w %}  \nZuletzt verworfen: {{ w.wert }} °C – {{ v.get(w.grund, w.grund) }} ({{ as_timestamp(w.zeit) | timestamp_custom(dk ~ ' %H:%M') }}){% endif %}"
       }
      ]
     }
@@ -1951,13 +1968,13 @@
       },
       {
        "type": "tile",
-       "entity": "sensor.aquarium_licht_an_heute",
+       "entity": "sensor.aquarium_beleuchtungsdauer_tag",
        "name": "Heute an",
-       "icon": "mdi:timer-outline",
+       "icon": "mdi:lightbulb-on-outline",
        "visibility": [
         {
          "condition": "state",
-         "entity": "sensor.aquarium_licht_an_heute",
+         "entity": "sensor.aquarium_beleuchtungsdauer_tag",
          "state_not": "unavailable"
         }
        ]
@@ -2133,6 +2150,54 @@
          "state_not": "unavailable"
         }
        ]
+      }
+     ]
+    },
+    {
+     "type": "grid",
+     "cards": [
+      {
+       "type": "heading",
+       "heading": "Beleuchtungsdauer",
+       "icon": "mdi:sun-clock"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtungsdauer_tag",
+       "name": "Heute",
+       "icon": "mdi:lightbulb-on-outline"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtungsdauer_woche",
+       "name": "Diese Woche",
+       "icon": "mdi:calendar-week"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtungsdauer_monat",
+       "name": "Dieser Monat",
+       "icon": "mdi:calendar-month"
+      },
+      {
+       "type": "tile",
+       "entity": "sensor.aquarium_beleuchtungsdauer_jahr",
+       "name": "Dieses Jahr",
+       "icon": "mdi:calendar-blank"
+      },
+      {
+       "type": "markdown",
+       "content": "{%- macro h(x) -%}{{ '–' if x is none else ((x | float(0)) | round(1) | string | replace('.', ',') ~ ' h') }}{%- endmacro -%}{%- set zeilen = [('tag', 'Heute', 'gestern'), ('woche', 'Diese Woche', 'Vorwoche'), ('monat', 'Dieser Monat', 'Vormonat'), ('jahr', 'Dieses Jahr', 'Vorjahr')] -%}| | Stunden | davor | Ø pro Tag |\n|:--|--:|--:|--:|\n{%- for art, name, vor in zeilen -%}{%- set s = 'sensor.aquarium_beleuchtungsdauer_' ~ art -%}{%- if states(s) not in ['unknown', 'unavailable'] %}\n| {{ name }} | **{{ h(states(s)) }}** | {{ vor }} {{ h(state_attr(s, 'vorperiode')) }} | {{ ('Plan ' ~ h(state_attr(s, 'laut_plan'))) if art == 'tag' else h(state_attr(s, 'schnitt_pro_tag')) }} |{%- endif -%}{%- endfor %}\n\n<small>Gemessen: Zeit, in der mindestens ein Kanal leuchtet. Ø pro Tag zählt nur volle Tage.</small>",
+       "grid_options": {
+        "columns": "full"
+       }
+      }
+     ],
+     "visibility": [
+      {
+       "condition": "state",
+       "entity": "sensor.aquarium_beleuchtungsdauer_tag",
+       "state_not": "unavailable"
       }
      ]
     },
@@ -2409,7 +2474,7 @@
       },
       {
        "type": "markdown",
-       "content": "{%- set heute = now().date() -%}{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- macro balken(teil, ganz) -%}{%- set anteil = (teil / ganz) if ganz else 0 -%}{%- set n = [0, [(anteil * 10) | round(0, 'floor') | int, 10] | min] | max -%}{{- '█' * n ~ '░' * (10 - n) }} {{ [0, (anteil * 100) | round | int] | max }} %{%- endmacro -%}{%- macro tag(text) -%}{{ strptime(text, '%Y-%m-%d').strftime('%d.%m.%Y') if text else '–' }}{%- endmacro -%}{%- macro in_tagen(n) -%}{{ 'heute' if n == 0 else 'morgen' if n == 1 else ('vor ' ~ (-n) ~ ' Tagen') if n < 0 else 'in ' ~ n ~ ' Tagen' }}{%- endmacro -%}{%- set ns = namespace(zeilen=[]) -%}{%- set f = 'sensor.aquarium_filterreinigung' -%}{%- if states(f) not in leer and state_attr(f, 'naechste') -%}{%- set z = state_attr(f, 'zuletzt') -%}{%- set nd = strptime(state_attr(f, 'naechste'), '%Y-%m-%d').date() -%}{%- set zd = strptime(z, '%Y-%m-%d').date() if z else none -%}{%- set matte = state_attr(f, 'naechste_matte') -%}{%- set ns.zeilen = ns.zeilen + ['| 🧽 ' ~ ('Filtermatte ' ~ matte if matte else 'Filter') ~ ' | ' ~ (balken((heute - zd).days, (nd - zd).days) if zd else '–') ~ ' | ' ~ tag(state_attr(f, 'naechste')) ~ ' · ' ~ in_tagen((nd - heute).days) ~ ' |'] -%}{%- endif -%}{%- set w = 'sensor.aquarium_wasserwechsel_letzter' -%}{%- if states(w) != 'unavailable' -%}{%- set seit = state_attr(w, 'tage_seit') -%}{%- set nx = state_attr(w, 'naechster') -%}{%- set iv = states('number.aquarium_wasserwechsel_intervall') | float(0) -%}{%- set stand = ('zuletzt ' ~ in_tagen(-seit) ~ ' (' ~ ('%g' | format(state_attr(w, 'prozent') | float(0))) | replace('.', ',') ~ ' %)') if seit is not none else 'noch keiner eingetragen' -%}{%- set ns.zeilen = ns.zeilen + ['| 💧 Wasserwechsel | ' ~ (balken(seit, iv) ~ ' · ' if seit is not none and iv > 0 else '') ~ stand ~ ' | ' ~ ((tag(nx) ~ ' · ' ~ in_tagen((strptime(nx, '%Y-%m-%d').date() - heute).days)) if nx else '–') ~ ' |'] -%}{%- endif -%}{%- for n in range(1, 5) -%}{%- set s = 'sensor.aquarium_duenger_' ~ n ~ '_reicht_noch' -%}{%- if states(s) not in leer -%}{%- set name = state_attr(s, 'friendly_name') | replace(device_attr(device_id(s), 'name') ~ ' ', '') | replace(' reicht noch', '') -%}{%- set tage = states(s) | float(0) | round | int -%}{%- set ns.zeilen = ns.zeilen + ['| 🧪 ' ~ name ~ ' | reicht noch ' ~ tage ~ ' Tage | ' ~ (heute + timedelta(days=tage)).strftime('%d.%m.%Y') ~ ' |'] -%}{%- endif -%}{%- endfor -%}{%- set v = 'sensor.aquarium_nachfuellen_vorrat' -%}{%- if states(v) not in leer -%}{%- set ns.zeilen = ns.zeilen + ['| 🚰 Nachfüllvorrat | ' ~ states(v) ~ ' ' ~ (state_attr(v, 'unit_of_measurement') or '') ~ ' | – |'] -%}{%- endif -%}| Aufgabe | Stand | fällig |\n|:--|:--|:--|\n{{ ns.zeilen | join('\\n') }}",
+       "content": "{%- set df = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat') or '%d.%m.%Y' -%}{%- set dk = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat_kurz') or '%d.%m.' -%}{%- set heute = now().date() -%}{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}{%- macro balken(teil, ganz) -%}{%- set anteil = (teil / ganz) if ganz else 0 -%}{%- set n = [0, [(anteil * 10) | round(0, 'floor') | int, 10] | min] | max -%}{{- '█' * n ~ '░' * (10 - n) }} {{ [0, (anteil * 100) | round | int] | max }} %{%- endmacro -%}{%- macro tag(text) -%}{{ strptime(text, '%Y-%m-%d').strftime(df) if text else '–' }}{%- endmacro -%}{%- macro in_tagen(n) -%}{{ 'heute' if n == 0 else 'morgen' if n == 1 else ('vor ' ~ (-n) ~ ' Tagen') if n < 0 else 'in ' ~ n ~ ' Tagen' }}{%- endmacro -%}{%- set ns = namespace(zeilen=[]) -%}{%- set f = 'sensor.aquarium_filterreinigung' -%}{%- if states(f) not in leer and state_attr(f, 'naechste') -%}{%- set z = state_attr(f, 'zuletzt') -%}{%- set nd = strptime(state_attr(f, 'naechste'), '%Y-%m-%d').date() -%}{%- set zd = strptime(z, '%Y-%m-%d').date() if z else none -%}{%- set matte = state_attr(f, 'naechste_matte') -%}{%- set ns.zeilen = ns.zeilen + ['| 🧽 ' ~ ('Filtermatte ' ~ matte if matte else 'Filter') ~ ' | ' ~ (balken((heute - zd).days, (nd - zd).days) if zd else '–') ~ ' | ' ~ tag(state_attr(f, 'naechste')) ~ ' · ' ~ in_tagen((nd - heute).days) ~ ' |'] -%}{%- endif -%}{%- set w = 'sensor.aquarium_wasserwechsel_letzter' -%}{%- if states(w) != 'unavailable' -%}{%- set seit = state_attr(w, 'tage_seit') -%}{%- set nx = state_attr(w, 'naechster') -%}{%- set iv = states('number.aquarium_wasserwechsel_intervall') | float(0) -%}{%- set stand = ('zuletzt ' ~ in_tagen(-seit) ~ ' (' ~ ('%g' | format(state_attr(w, 'prozent') | float(0))) | replace('.', ',') ~ ' %)') if seit is not none else 'noch keiner eingetragen' -%}{%- set ns.zeilen = ns.zeilen + ['| 💧 Wasserwechsel | ' ~ (balken(seit, iv) ~ ' · ' if seit is not none and iv > 0 else '') ~ stand ~ ' | ' ~ ((tag(nx) ~ ' · ' ~ in_tagen((strptime(nx, '%Y-%m-%d').date() - heute).days)) if nx else '–') ~ ' |'] -%}{%- endif -%}{%- for n in range(1, 5) -%}{%- set s = 'sensor.aquarium_duenger_' ~ n ~ '_reicht_noch' -%}{%- if states(s) not in leer -%}{%- set name = state_attr(s, 'friendly_name') | replace(device_attr(device_id(s), 'name') ~ ' ', '') | replace(' reicht noch', '') -%}{%- set tage = states(s) | float(0) | round | int -%}{%- set ns.zeilen = ns.zeilen + ['| 🧪 ' ~ name ~ ' | reicht noch ' ~ tage ~ ' Tage | ' ~ (heute + timedelta(days=tage)).strftime(df) ~ ' |'] -%}{%- endif -%}{%- endfor -%}{%- set v = 'sensor.aquarium_nachfuellen_vorrat' -%}{%- if states(v) not in leer -%}{%- set ns.zeilen = ns.zeilen + ['| 🚰 Nachfüllvorrat | ' ~ states(v) ~ ' ' ~ (state_attr(v, 'unit_of_measurement') or '') ~ ' | – |'] -%}{%- endif -%}| Aufgabe | Stand | fällig |\n|:--|:--|:--|\n{{ ns.zeilen | join('\\n') }}",
        "grid_options": {
         "columns": "full"
        }
@@ -2605,7 +2670,7 @@
       },
       {
        "type": "markdown",
-       "content": "{%- set e = state_attr('sensor.aquarium_wasserwechsel_letzter', 'eintraege') or [] -%}{%- if e | count == 0 -%}Noch kein Wasserwechsel eingetragen – oben **Neuer Wasserwechsel** wählen, Datum und Menge einstellen und **Speichern** tippen.{%- else -%}{%- set ns = namespace(zeilen=[], abstaende=[], monate=[]) -%}{%- for x in e -%}{%- set d = strptime(x.datum, '%Y-%m-%d') -%}{%- set vor = e[loop.index] if loop.index < e | count else none -%}{%- set abstand = (d - strptime(vor.datum, '%Y-%m-%d')).days if vor else none -%}{%- if abstand is not none %}{% set ns.abstaende = ns.abstaende + [abstand] %}{% endif -%}{%- set ns.monate = ns.monate + [x.datum[:7]] -%}{%- set ns.zeilen = ns.zeilen + ['| ' ~ d.strftime('%d.%m.%Y') ~ ' | ' ~ ('%g' | format(x.prozent | float(0)) | replace('.', ',')) ~ ' % | ' ~ ((x.liter | round | int ~ ' l') if x.liter else '–') ~ ' | ' ~ ((abstand ~ ' Tage') if abstand is not none else '–') ~ ' |'] -%}{%- endfor -%}{%- set mn = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}{%- set ns2 = namespace(teile=[]) -%}{%- for m in (ns.monate | unique | list)[:6] -%}{%- set im = e | selectattr('datum', 'match', m) | list -%}{%- set ns2.teile = ns2.teile + [mn[(m[5:7] | int) - 1] ~ ' ' ~ m[2:4] ~ ': **' ~ im | count ~ '×** ' ~ (im | map(attribute='prozent') | sum | round | int) ~ ' %'] -%}{%- endfor -%}{%- if ns.abstaende %}Im Schnitt alle **{{ (ns.abstaende | sum / ns.abstaende | count) | round(1) | string | replace('.', ',') }} Tage** · {% endif -%}{{ ns2.teile | join(' · ') }}\n\n| Datum | Menge | Liter | Abstand |\n|:--|--:|--:|--:|\n{{ ns.zeilen | join('\\n') }}{%- endif -%}",
+       "content": "{%- set df = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat') or '%d.%m.%Y' -%}{%- set dk = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat_kurz') or '%d.%m.' -%}{%- set e = state_attr('sensor.aquarium_wasserwechsel_letzter', 'eintraege') or [] -%}{%- if e | count == 0 -%}Noch kein Wasserwechsel eingetragen – oben **Neuer Wasserwechsel** wählen, Datum und Menge einstellen und **Speichern** tippen.{%- else -%}{%- set ns = namespace(zeilen=[], abstaende=[], monate=[]) -%}{%- for x in e -%}{%- set d = strptime(x.datum, '%Y-%m-%d') -%}{%- set vor = e[loop.index] if loop.index < e | count else none -%}{%- set abstand = (d - strptime(vor.datum, '%Y-%m-%d')).days if vor else none -%}{%- if abstand is not none %}{% set ns.abstaende = ns.abstaende + [abstand] %}{% endif -%}{%- set ns.monate = ns.monate + [x.datum[:7]] -%}{%- set ns.zeilen = ns.zeilen + ['| ' ~ d.strftime(df) ~ ' | ' ~ ('%g' | format(x.prozent | float(0)) | replace('.', ',')) ~ ' % | ' ~ ((x.liter | round | int ~ ' l') if x.liter else '–') ~ ' | ' ~ ((abstand ~ ' Tage') if abstand is not none else '–') ~ ' |'] -%}{%- endfor -%}{%- set mn = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}{%- set ns2 = namespace(teile=[]) -%}{%- for m in (ns.monate | unique | list)[:6] -%}{%- set im = e | selectattr('datum', 'match', m) | list -%}{%- set ns2.teile = ns2.teile + [mn[(m[5:7] | int) - 1] ~ ' ' ~ m[2:4] ~ ': **' ~ im | count ~ '×** ' ~ (im | map(attribute='prozent') | sum | round | int) ~ ' %'] -%}{%- endfor -%}{%- if ns.abstaende %}Im Schnitt alle **{{ (ns.abstaende | sum / ns.abstaende | count) | round(1) | string | replace('.', ',') }} Tage** · {% endif -%}{{ ns2.teile | join(' · ') }}\n\n| Datum | Menge | Liter | Abstand |\n|:--|--:|--:|--:|\n{{ ns.zeilen | join('\\n') }}{%- endif -%}",
        "grid_options": {
         "columns": "full"
        }
@@ -3873,7 +3938,7 @@
        "grid_options": {
         "columns": "full"
        },
-       "content": "{% set s = 'sensor.aquarium_letzter_ausfall' %}{% if states(s) not in ['unknown', 'unavailable'] %}**Letzter Ausfall:** {{ state_attr(s, 'name') }} am {{ as_timestamp(states(s)) | timestamp_custom('%d.%m. um %H:%M') }}, Dauer {{ state_attr(s, 'dauer') }}{{ ' (läuft noch)' if state_attr(s, 'laeuft_noch') }}  \n_{{ state_attr(s, 'diagnose') or '' }}_{% else %}Bisher kein Ausfall erfasst.{% endif %}\n\n| Gerät | | heute | gesamt | zuletzt |\n|:--|:-:|--:|--:|:--|\n{% for d in (state_attr('sensor.aquarium_ausfaelle_heute', 'geraete') or []) | sort(attribute='name') %}| {{ d.name }} | {{ '✅' if d.erreichbar else '❌' }} | {{ d.heute }} | {{ d.gesamt }} | {{ d.letzte_dauer if d.letzter_beginn else '–' }} |\n{% endfor %}"
+       "content": "{%- set df = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat') or '%d.%m.%Y' -%}{%- set dk = state_attr('sensor.aquarium_wasserwechsel_letzter', 'datumsformat_kurz') or '%d.%m.' -%}{% set s = 'sensor.aquarium_letzter_ausfall' %}{% if states(s) not in ['unknown', 'unavailable'] %}**Letzter Ausfall:** {{ state_attr(s, 'name') }} am {{ as_timestamp(states(s)) | timestamp_custom(dk ~ ' um %H:%M') }}, Dauer {{ state_attr(s, 'dauer') }}{{ ' (läuft noch)' if state_attr(s, 'laeuft_noch') }}  \n_{{ state_attr(s, 'diagnose') or '' }}_{% else %}Bisher kein Ausfall erfasst.{% endif %}\n\n| Gerät | | heute | gesamt | zuletzt |\n|:--|:-:|--:|--:|:--|\n{% for d in (state_attr('sensor.aquarium_ausfaelle_heute', 'geraete') or []) | sort(attribute='name') %}| {{ d.name }} | {{ '✅' if d.erreichbar else '❌' }} | {{ d.heute }} | {{ d.gesamt }} | {{ d.letzte_dauer if d.letzter_beginn else '–' }} |\n{% endfor %}"
       }
      ],
      "column_span": 2

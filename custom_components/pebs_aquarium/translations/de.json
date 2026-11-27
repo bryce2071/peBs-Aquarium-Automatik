@@ -5,160 +5,286 @@
         "title": "Aquarium und Wassertemperatur",
         "description": "Im nächsten Schritt kannst du im Menü Steckdosen, Licht, CO2, Pumpe, Nachfüllung, Leckmelder und Dünger einrichten – alles außer dem Temperatursensor ist optional.",
         "data": {
-          "name": "Name",
-          "temperatur": "Wassertemperatur-Sensor",
-          "temperatur_2": "Zweiter Wassertemperatur-Sensor",
-          "raumtemperatur": "Raumtemperatur-Sensor",
-          "liter": "Wassermenge"
+          "name": "Name"
         },
         "data_description": {
-          "name": "Name des Geräts in Home Assistant, z. B. Aquarium.",
-          "temperatur": "Nach diesem Sensor werden Heizstab und Kühlung geregelt.",
-          "temperatur_2": "Optional. Gegenprobe und Ersatz, falls der erste ausfällt. Weichen beide ab, wird nur geheizt, wenn beide zu kalt melden, und nur gekühlt, wenn beide zu warm melden.",
-          "raumtemperatur": "Optional. Wasserwerte, die zu weit von der Raumtemperatur abweichen, gelten als unplausibel.",
-          "liter": "Netto-Liter. Mit der Leistung des Heizstabs ergibt sich, wie schnell das Wasser warm wird (Prognose, Defekterkennung). 0 = unbekannt."
+          "name": "Name des Geräts in Home Assistant, z. B. Aquarium."
+        },
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "temperatur": "Wassertemperatur-Sensor",
+              "temperatur_2": "Zweiter Wassertemperatur-Sensor",
+              "raumtemperatur": "Raumtemperatur-Sensor"
+            },
+            "data_description": {
+              "temperatur": "Nach diesem Sensor werden Heizstab und Kühlung geregelt.",
+              "temperatur_2": "Optional. Gegenprobe und Ersatz, falls der erste ausfällt. Weichen beide ab, wird nur geheizt, wenn beide zu kalt melden, und nur gekühlt, wenn beide zu warm melden.",
+              "raumtemperatur": "Optional. Wasserwerte, die zu weit von der Raumtemperatur abweichen, gelten als unplausibel."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "liter": "Wassermenge",
+              "sperrzeit": "Wechselsperre",
+              "alarm_abstand": "Alarm ab Abstand",
+              "plausibel_min": "Plausibel ab",
+              "plausibel_max": "Plausibel bis",
+              "max_sprung": "Größter Sprung ohne Bestätigung",
+              "ausfall_nach": "Sensorausfall nach",
+              "veraltet_nach": "Messwert veraltet nach",
+              "max_abweichung": "Größte Abweichung der beiden Sensoren",
+              "raum_abweichung": "Größte Abweichung zur Raumtemperatur"
+            },
+            "data_description": {
+              "liter": "Netto-Liter. Mit der Leistung des Heizstabs ergibt sich, wie schnell das Wasser warm wird (Prognose, Defekterkennung). 0 = unbekannt.",
+              "sperrzeit": "So lange nach dem Heizen wird nicht gekühlt und umgekehrt (außer jenseits des Alarmabstands).",
+              "alarm_abstand": "Temperaturalarm, wenn das Wasser so weit unter der Mindest- oder über der Höchsttemperatur liegt.",
+              "plausibel_min": "Werte darunter werden verworfen (z. B. 0 °C bei Sensorfehlern).",
+              "plausibel_max": "Werte darüber werden verworfen (z. B. 45 °C oder 85 °C).",
+              "max_sprung": "Springt die Temperatur weiter, wird ein neuer Wert angefordert und der Sprung erst übernommen, wenn ein zweiter Messwert ihn bestätigt oder er 10 Minuten bestehen bleibt.",
+              "ausfall_nach": "Liefert kein Sensor so lange einen gültigen Wert, werden Heizstab und Kühlung ausgeschaltet (Logeintrag und Benachrichtigung).",
+              "veraltet_nach": "Kommt so lange kein neuer Messwert, gilt der Sensor als ausgefallen. 0 = aus – empfohlen für Sensoren, die nur bei Änderungen melden (z. B. Tuya).",
+              "max_abweichung": "Nur mit zweitem Sensor: größere Abweichung wird gemeldet.",
+              "raum_abweichung": "Nur mit Raumsensor. 0 = nicht prüfen."
+            }
+          }
         }
       },
-      "heizen_kuehlen": {
-        "title": "Heizstab und Kühlung",
+      "heizen": {
+        "title": "Heizen",
         "description": "Die Regelung hält das Wasser zwischen Mindest- und Höchsttemperatur (im Dashboard einstellbar). Heizstab und Kühlung laufen nie gleichzeitig.",
-        "data": {
-          "heizstab": "Steckdose Heizstab",
-          "heizstab_zaehler": "Stromzähler Heizstab",
-          "heizstab_watt": "Leistung Heizstab",
-          "kuehlung": "Steckdose Kühllüfter",
-          "kuehlung_zaehler": "Stromzähler Kühllüfter",
-          "kuehlung_watt": "Leistung Kühllüfter"
-        },
-        "data_description": {
-          "heizstab": "Schaltbare Steckdose des Heizstabs.",
-          "heizstab_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "heizstab_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "kuehlung": "Schaltbare Steckdose des Kühllüfters.",
-          "kuehlung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "kuehlung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "heizstab": "Steckdose Heizstab"
+            },
+            "data_description": {
+              "heizstab": "Schaltbare Steckdose des Heizstabs."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "heizstab_zaehler": "Stromzähler Heizstab"
+            },
+            "data_description": {
+              "heizstab_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "heizstab_watt": "Leistung Heizstab"
+            },
+            "data_description": {
+              "heizstab_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+            }
+          }
+        }
+      },
+      "kuehlen": {
+        "title": "Kühlen",
+        "description": "Der Kühllüfter läuft, wenn das Wasser über der Höchsttemperatur liegt – nie zusammen mit dem Heizstab.",
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "kuehlung": "Steckdose Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung": "Schaltbare Steckdose des Kühllüfters."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "kuehlung_zaehler": "Stromzähler Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "kuehlung_watt": "Leistung Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+            }
+          }
         }
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
         "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Den Lichtplan trägst du im Dashboard ein, getrennt für Werktag und Wochenende, mit beliebig vielen Zeiten: „06:00–13:00, 15:00–23:30“. Gedimmt wird immer – morgens und abends mit Sonnenauf- und -untergang, dazwischen mit der Dimmzeit.",
-        "data": {
-          "beleuchtung": "Steckdose Beleuchtung",
-          "beleuchtung_zaehler": "Stromzähler Beleuchtung",
-          "beleuchtung_watt": "Leistung Beleuchtung",
-          "licht_dimmbar": "Dimmbare Lampen",
-          "licht_zeitquelle": "Lichtzeiten",
-          "licht_versatz_an": "Versatz Sonnenaufgang",
-          "licht_versatz_aus": "Versatz Sonnenuntergang",
-          "werktag_sensor": "Werktag-Sensor"
-        },
-        "data_description": {
-          "beleuchtung": "Schaltbare Steckdose der Beleuchtung.",
-          "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet.",
-          "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
-          "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
-          "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
-          "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "beleuchtung": "Steckdose Beleuchtung",
+              "licht_dimmbar": "Dimmbare Lampen"
+            },
+            "data_description": {
+              "beleuchtung": "Schaltbare Steckdose der Beleuchtung.",
+              "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "beleuchtung_zaehler": "Stromzähler Beleuchtung",
+              "werktag_sensor": "Werktag-Sensor"
+            },
+            "data_description": {
+              "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "beleuchtung_watt": "Leistung Beleuchtung",
+              "licht_zeitquelle": "Lichtzeiten",
+              "licht_versatz_an": "Versatz Sonnenaufgang",
+              "licht_versatz_aus": "Versatz Sonnenuntergang",
+              "licht_wiederholen": "Befehl wiederholen alle"
+            },
+            "data_description": {
+              "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
+              "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
+              "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
+              "licht_wiederholen": "Manche Lampensteuerungen (z. B. Sunriser) übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen."
+            }
+          }
         }
       },
       "co2": {
         "title": "CO2",
         "description": "Die CO2-Automatik ist nach dem Einrichten aus. Schalte eine bestehende CO2-Automation vorher ab, damit nicht beide schalten.",
-        "data": {
-          "co2": "Steckdose CO2",
-          "co2_zaehler": "Stromzähler CO2",
-          "co2_watt": "Leistung CO2",
-          "co2_modus": "Zeitplan",
-          "ph_sensor": "pH-Sensor"
-        },
-        "data_description": {
-          "co2": "Schaltbare Steckdose des CO2-Magnetventils.",
-          "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten.",
-          "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "co2": "Steckdose CO2"
+            },
+            "data_description": {
+              "co2": "Schaltbare Steckdose des CO2-Magnetventils."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "co2_zaehler": "Stromzähler CO2",
+              "ph_sensor": "pH-Sensor"
+            },
+            "data_description": {
+              "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "co2_watt": "Leistung CO2",
+              "co2_modus": "Zeitplan"
+            },
+            "data_description": {
+              "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten."
+            }
+          }
         }
       },
       "filterpumpe": {
-        "title": "Filter und Pumpe",
+        "title": "Filter & Pumpe",
         "description": "Beim Filterbecken entfällt die Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche samt Futter ins Becken, bis der Notüberlauf erreicht ist.",
-        "data": {
-          "filterart": "Filterung mit",
-          "filter_matten": "Filtermatten bzw. -kammern",
-          "filterpumpe": "Steckdose Filterpumpe",
-          "filterpumpe_zaehler": "Stromzähler Filterpumpe",
-          "filterpumpe_watt": "Leistung Filterpumpe",
-          "filterpumpe_stufe": "Pumpenleistung",
-          "filterpumpe_stoerungen": "Störungsmelder",
-          "pumpe_warnung_nach": "Warnung, wenn aus seit",
-          "pumpe_wieder_an": "Automatisch wieder einschalten",
-          "wartung_pumpe_aus": "Bei Wartung ausschalten"
-        },
-        "data_description": {
-          "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
-          "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
-          "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
-          "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "filterpumpe_stufe": "Optional, z. B. Geschwindigkeit der Jebao-Pumpe – wird im Dashboard angezeigt.",
-          "filterpumpe_stoerungen": "Optional. Binärsensoren der Pumpe (z. B. Motor blockiert) – jede Störung wird gemeldet.",
-          "pumpe_warnung_nach": "Meldet, wenn die Pumpe so lange aus ist (außer bei Fütterungspause und Wartung). 0 = keine Warnung.",
-          "pumpe_wieder_an": "Nach der Warnung die Pumpe selbst wieder einschalten.",
-          "wartung_pumpe_aus": "Die Pumpe während der Wartung (Wasserwechsel) aus- und danach wieder einschalten."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "filterpumpe": "Steckdose Filterpumpe",
+              "filterpumpe_stufe": "Pumpenleistung"
+            },
+            "data_description": {
+              "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
+              "filterpumpe_stufe": "Optional, z. B. Geschwindigkeit der Jebao-Pumpe – wird im Dashboard angezeigt."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "filterpumpe_zaehler": "Stromzähler Filterpumpe",
+              "filterpumpe_stoerungen": "Störungsmelder"
+            },
+            "data_description": {
+              "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "filterpumpe_stoerungen": "Optional. Binärsensoren der Pumpe (z. B. Motor blockiert) – jede Störung wird gemeldet."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "filterart": "Filterung mit",
+              "filterpumpe_watt": "Leistung Filterpumpe",
+              "pumpe_warnung_nach": "Warnung, wenn aus seit",
+              "pumpe_wieder_an": "Automatisch wieder einschalten"
+            },
+            "data_description": {
+              "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
+              "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "pumpe_warnung_nach": "Meldet, wenn die Pumpe so lange aus ist (außer bei Fütterungspause und Wartung). 0 = keine Warnung.",
+              "pumpe_wieder_an": "Nach der Warnung die Pumpe selbst wieder einschalten."
+            }
+          }
         }
       },
-      "nachfuellen": {
-        "title": "Nachfüllautomatik",
-        "description": "Startet ausgeschaltet. Prüfe zuerst, ob der Sensor bei fehlendem Wasser wirklich den eingestellten Zustand meldet, und schalte die Automatik dann im Dashboard ein. Sicherungen: Höchstlaufzeit, Pause, Tageshöchstmenge, Überlaufschutz, Leckage – jede sperrt, bis du entsperrst.",
-        "data": {
-          "nf_pumpe": "Nachfüllpumpe",
-          "nf_sensor": "Wasserstandssensor",
-          "nf_niedrig_bei": "Wasser fehlt, wenn der Sensor meldet",
-          "nf_sensor_hoch": "Überlaufschutz (zweiter Sensor)",
-          "nf_hoch_bei": "Zu hoch, wenn der Überlaufschutz meldet",
-          "nf_foerdermenge": "Fördermenge der Pumpe",
-          "nf_menge": "Höchstmenge je Nachfüllung",
-          "nf_max_laufzeit": "Höchstlaufzeit je Nachfüllung",
-          "nf_verzoegerung": "Verzögerung",
-          "nf_nachlauf": "Nachlauf",
-          "nf_pause": "Pause zwischen zwei Nachfüllungen",
-          "nf_max_laeufe": "Höchstens Nachfüllungen pro Tag",
-          "nf_max_liter": "Höchstens Liter pro Tag",
-          "nf_vorrat": "Vorratsbehälter"
-        },
-        "data_description": {
-          "nf_pumpe": "Steckdose der Mini-Pumpe.",
-          "nf_sensor": "Schwimmerschalter oder optischer Sensor am gewünschten Wasserstand.",
-          "nf_niedrig_bei": "Bitte vor dem Einschalten ausprobieren.",
-          "nf_sensor_hoch": "Optional, etwas über dem Sollstand. Meldet er „zu hoch“, stoppt die Pumpe sofort.",
-          "nf_hoch_bei": "Bitte vor dem Einschalten ausprobieren.",
-          "nf_foerdermenge": "Liter pro Stunde. Damit wird die nachgefüllte Menge berechnet. 0 = unbekannt.",
-          "nf_menge": "Liter. Ergibt mit der Fördermenge eine Laufzeitgrenze. 0 = nur Höchstlaufzeit.",
-          "nf_max_laufzeit": "Sekunden. Meldet der Sensor danach noch zu wenig Wasser, wird gesperrt (Vorrat leer? Sensor defekt?).",
-          "nf_verzoegerung": "Sekunden, die der Sensor ununterbrochen „zu wenig“ melden muss (filtert Wellen).",
-          "nf_nachlauf": "Sekunden, die die Pumpe weiterläuft, nachdem der Sensor wieder genug meldet. 0 = sofort aus.",
-          "nf_pause": "Minuten.",
-          "nf_max_laeufe": "Mehr sperrt die Automatik (Leck?). 0 = unbegrenzt.",
-          "nf_max_liter": "Nur mit Fördermenge. 0 = unbegrenzt.",
-          "nf_vorrat": "Liter im Vorratsbehälter – Warnung bei 20 %. 0 = nicht überwachen."
-        }
-      },
-      "leckage": {
-        "title": "Leckagemelder",
-        "description": "Meldet ein Melder Wasser, kommt sofort eine Benachrichtigung, die Nachfüllautomatik wird gesperrt und die gewählten Geräte gehen aus – bis du den Alarm quittierst.",
-        "data": {
-          "leck_sensoren": "Leckagemelder",
-          "leck_ausschalten": "Bei Leckage ausschalten"
-        },
-        "data_description": {
-          "leck_sensoren": "Binärsensoren, die bei Wasser „ein“ melden.",
-          "leck_ausschalten": "Z. B. die Filterpumpe bei einem Außenfilter, damit nicht weiter Wasser ausläuft."
+      "wartung": {
+        "title": "Wartung",
+        "description": "Filterreinigung (bei mehreren Matten reihum), was bei Wartung passiert und wann erinnert wird. Reinigungsintervall, Wasserwechsel und Wartungsdauer stellst du im Dashboard ein.",
+        "sections": {
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "filter_matten": "Filtermatten bzw. -kammern",
+              "wartung_pumpe_aus": "Bei Wartung ausschalten",
+              "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
+              "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
+            },
+            "data_description": {
+              "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
+              "wartung_pumpe_aus": "Die Pumpe während der Wartung (Wasserwechsel) aus- und danach wieder einschalten.",
+              "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zu Filterreinigung und Wasserwechsel.",
+              "vorwarnung_tage": "0 = nur am Fälligkeitstag."
+            }
+          }
         }
       },
       "duenger": {
-        "title": "Dünger",
+        "title": "Düngung",
         "description": "Bis zu vier Dünger. Mit Restmengen-Sensor (z. B. von der Dosierpumpe) wird dessen Wert genutzt; sonst berechnet die Integration den Füllstand aus Behältergröße und dosierter Menge.",
         "sections": {
           "kanal_1": {
@@ -231,63 +357,134 @@
           }
         }
       },
-      "sicherheit": {
-        "title": "Plausibilität und Sicherheit",
-        "data": {
-          "plausibel_min": "Plausibel ab",
-          "plausibel_max": "Plausibel bis",
-          "max_sprung": "Größter Sprung ohne Bestätigung",
-          "ausfall_nach": "Sensorausfall nach",
-          "veraltet_nach": "Messwert veraltet nach",
-          "max_abweichung": "Größte Abweichung der beiden Sensoren",
-          "raum_abweichung": "Größte Abweichung zur Raumtemperatur",
-          "sperrzeit": "Wechselsperre",
-          "alarm_abstand": "Alarm ab Abstand",
-          "erreichbar_melden_nach": "Nicht erreichbar melden nach"
-        },
-        "data_description": {
-          "plausibel_min": "Werte darunter werden verworfen (z. B. 0 °C bei Sensorfehlern).",
-          "plausibel_max": "Werte darüber werden verworfen (z. B. 45 °C oder 85 °C).",
-          "max_sprung": "Springt die Temperatur weiter, wird ein neuer Wert angefordert und der Sprung erst übernommen, wenn ein zweiter Messwert ihn bestätigt oder er 10 Minuten bestehen bleibt.",
-          "ausfall_nach": "Liefert kein Sensor so lange einen gültigen Wert, werden Heizstab und Kühlung ausgeschaltet (Logeintrag und Benachrichtigung).",
-          "veraltet_nach": "Kommt so lange kein neuer Messwert, gilt der Sensor als ausgefallen. 0 = aus – empfohlen für Sensoren, die nur bei Änderungen melden (z. B. Tuya).",
-          "max_abweichung": "Nur mit zweitem Sensor: größere Abweichung wird gemeldet.",
-          "raum_abweichung": "Nur mit Raumsensor. 0 = nicht prüfen.",
-          "sperrzeit": "So lange nach dem Heizen wird nicht gekühlt und umgekehrt (außer jenseits des Alarmabstands).",
-          "alarm_abstand": "Temperaturalarm, wenn das Wasser so weit unter der Mindest- oder über der Höchsttemperatur liegt.",
-          "erreichbar_melden_nach": "Benachrichtigung, wenn ein beteiligtes Gerät so lange nicht erreichbar ist. 0 = nicht melden."
+      "nachfuellen": {
+        "title": "Nachfüllautomatik",
+        "description": "Startet ausgeschaltet. Prüfe zuerst, ob der Sensor bei fehlendem Wasser wirklich den eingestellten Zustand meldet, und schalte die Automatik dann im Dashboard ein. Sicherungen: Höchstlaufzeit, Pause, Tageshöchstmenge, Überlaufschutz, Leckage – jede sperrt, bis du entsperrst.",
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "nf_pumpe": "Nachfüllpumpe"
+            },
+            "data_description": {
+              "nf_pumpe": "Steckdose der Mini-Pumpe."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "nf_sensor": "Wasserstandssensor",
+              "nf_niedrig_bei": "Wasser fehlt, wenn der Sensor meldet",
+              "nf_sensor_hoch": "Überlaufschutz (zweiter Sensor)",
+              "nf_hoch_bei": "Zu hoch, wenn der Überlaufschutz meldet"
+            },
+            "data_description": {
+              "nf_sensor": "Schwimmerschalter oder optischer Sensor am gewünschten Wasserstand.",
+              "nf_niedrig_bei": "Bitte vor dem Einschalten ausprobieren.",
+              "nf_sensor_hoch": "Optional, etwas über dem Sollstand. Meldet er „zu hoch“, stoppt die Pumpe sofort.",
+              "nf_hoch_bei": "Bitte vor dem Einschalten ausprobieren."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "nf_foerdermenge": "Fördermenge der Pumpe",
+              "nf_menge": "Höchstmenge je Nachfüllung",
+              "nf_max_laufzeit": "Höchstlaufzeit je Nachfüllung",
+              "nf_verzoegerung": "Verzögerung",
+              "nf_nachlauf": "Nachlauf",
+              "nf_pause": "Pause zwischen zwei Nachfüllungen",
+              "nf_max_laeufe": "Höchstens Nachfüllungen pro Tag",
+              "nf_max_liter": "Höchstens Liter pro Tag",
+              "nf_vorrat": "Vorratsbehälter"
+            },
+            "data_description": {
+              "nf_foerdermenge": "Liter pro Stunde. Damit wird die nachgefüllte Menge berechnet. 0 = unbekannt.",
+              "nf_menge": "Liter. Ergibt mit der Fördermenge eine Laufzeitgrenze. 0 = nur Höchstlaufzeit.",
+              "nf_max_laufzeit": "Sekunden. Meldet der Sensor danach noch zu wenig Wasser, wird gesperrt (Vorrat leer? Sensor defekt?).",
+              "nf_verzoegerung": "Sekunden, die der Sensor ununterbrochen „zu wenig“ melden muss (filtert Wellen).",
+              "nf_nachlauf": "Sekunden, die die Pumpe weiterläuft, nachdem der Sensor wieder genug meldet. 0 = sofort aus.",
+              "nf_pause": "Minuten.",
+              "nf_max_laeufe": "Mehr sperrt die Automatik (Leck?). 0 = unbegrenzt.",
+              "nf_max_liter": "Nur mit Fördermenge. 0 = unbegrenzt.",
+              "nf_vorrat": "Liter im Vorratsbehälter – Warnung bei 20 %. 0 = nicht überwachen."
+            }
+          }
         }
       },
-      "benachrichtigung": {
-        "title": "Strompreis und Benachrichtigung",
-        "data": {
-          "strompreis_entitaet": "Strompreis aus Entität",
-          "gesamt_zaehler": "Zähler des ganzen Aquariums",
-          "benachrichtigen": "Benachrichtigen über",
-          "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
-          "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
-        },
-        "data_description": {
-          "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard.",
-          "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
-          "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
-          "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zur Filterreinigung.",
-          "vorwarnung_tage": "0 = nur am Fälligkeitstag."
+      "leckage": {
+        "title": "Leckagemelder",
+        "description": "Meldet ein Melder Wasser, kommt sofort eine Benachrichtigung, die Nachfüllautomatik wird gesperrt und die gewählten Geräte gehen aus – bis du den Alarm quittierst.",
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "leck_sensoren": "Leckagemelder"
+            },
+            "data_description": {
+              "leck_sensoren": "Binärsensoren, die bei Wasser „ein“ melden."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "leck_ausschalten": "Bei Leckage ausschalten"
+            },
+            "data_description": {
+              "leck_ausschalten": "Z. B. die Filterpumpe bei einem Außenfilter, damit nicht weiter Wasser ausläuft."
+            }
+          }
+        }
+      },
+      "system": {
+        "title": "System",
+        "description": "Strompreis, Zähler des ganzen Aquariums, Benachrichtigungen und Erreichbarkeit der Geräte.",
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "gesamt_zaehler": "Zähler des ganzen Aquariums",
+              "strompreis_entitaet": "Strompreis aus Entität"
+            },
+            "data_description": {
+              "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
+              "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "benachrichtigen": "Benachrichtigen über",
+              "erreichbar_melden_nach": "Nicht erreichbar melden nach"
+            },
+            "data_description": {
+              "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
+              "erreichbar_melden_nach": "Benachrichtigung, wenn ein beteiligtes Gerät so lange nicht erreichbar ist. 0 = nicht melden."
+            }
+          }
         }
       },
       "menu": {
         "title": "Was möchtest du einrichten?",
         "description": "Alle Seiten sind optional und lassen sich später unter „Konfigurieren“ ändern.",
         "menu_options": {
-          "heizen_kuehlen": "Heizstab und Kühlung",
+          "heizen": "Heizen",
+          "kuehlen": "Kühlen",
           "beleuchtung": "Beleuchtung und Lichtplanung",
           "co2": "CO2",
-          "filterpumpe": "Filter und Pumpe",
+          "filterpumpe": "Filter & Pumpe",
+          "wartung": "Wartung",
+          "duenger": "Düngung",
           "nachfuellen": "Nachfüllautomatik",
           "leckage": "Leckagemelder",
-          "duenger": "Dünger",
-          "sicherheit": "Plausibilität und Sicherheit",
-          "benachrichtigung": "Strompreis und Benachrichtigung",
+          "system": "System (Strompreis, Benachrichtigung)",
           "fertig": "Fertig – Aquarium anlegen"
         }
       }
@@ -304,160 +501,283 @@
   "options": {
     "step": {
       "temperatur": {
-        "title": "Wassertemperatur",
-        "data": {
-          "temperatur": "Wassertemperatur-Sensor",
-          "temperatur_2": "Zweiter Wassertemperatur-Sensor",
-          "raumtemperatur": "Raumtemperatur-Sensor",
-          "liter": "Wassermenge"
-        },
-        "data_description": {
-          "temperatur": "Nach diesem Sensor werden Heizstab und Kühlung geregelt.",
-          "temperatur_2": "Optional. Gegenprobe und Ersatz, falls der erste ausfällt. Weichen beide ab, wird nur geheizt, wenn beide zu kalt melden, und nur gekühlt, wenn beide zu warm melden.",
-          "raumtemperatur": "Optional. Wasserwerte, die zu weit von der Raumtemperatur abweichen, gelten als unplausibel.",
-          "liter": "Netto-Liter. Mit der Leistung des Heizstabs ergibt sich, wie schnell das Wasser warm wird (Prognose, Defekterkennung). 0 = unbekannt."
+        "title": "Temperatur",
+        "description": "Wassertemperatur-Sensoren, Beckengröße und die Sicherheitsprüfungen der Messwerte.",
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "temperatur": "Wassertemperatur-Sensor",
+              "temperatur_2": "Zweiter Wassertemperatur-Sensor",
+              "raumtemperatur": "Raumtemperatur-Sensor"
+            },
+            "data_description": {
+              "temperatur": "Nach diesem Sensor werden Heizstab und Kühlung geregelt.",
+              "temperatur_2": "Optional. Gegenprobe und Ersatz, falls der erste ausfällt. Weichen beide ab, wird nur geheizt, wenn beide zu kalt melden, und nur gekühlt, wenn beide zu warm melden.",
+              "raumtemperatur": "Optional. Wasserwerte, die zu weit von der Raumtemperatur abweichen, gelten als unplausibel."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "liter": "Wassermenge",
+              "sperrzeit": "Wechselsperre",
+              "alarm_abstand": "Alarm ab Abstand",
+              "plausibel_min": "Plausibel ab",
+              "plausibel_max": "Plausibel bis",
+              "max_sprung": "Größter Sprung ohne Bestätigung",
+              "ausfall_nach": "Sensorausfall nach",
+              "veraltet_nach": "Messwert veraltet nach",
+              "max_abweichung": "Größte Abweichung der beiden Sensoren",
+              "raum_abweichung": "Größte Abweichung zur Raumtemperatur"
+            },
+            "data_description": {
+              "liter": "Netto-Liter. Mit der Leistung des Heizstabs ergibt sich, wie schnell das Wasser warm wird (Prognose, Defekterkennung). 0 = unbekannt.",
+              "sperrzeit": "So lange nach dem Heizen wird nicht gekühlt und umgekehrt (außer jenseits des Alarmabstands).",
+              "alarm_abstand": "Temperaturalarm, wenn das Wasser so weit unter der Mindest- oder über der Höchsttemperatur liegt.",
+              "plausibel_min": "Werte darunter werden verworfen (z. B. 0 °C bei Sensorfehlern).",
+              "plausibel_max": "Werte darüber werden verworfen (z. B. 45 °C oder 85 °C).",
+              "max_sprung": "Springt die Temperatur weiter, wird ein neuer Wert angefordert und der Sprung erst übernommen, wenn ein zweiter Messwert ihn bestätigt oder er 10 Minuten bestehen bleibt.",
+              "ausfall_nach": "Liefert kein Sensor so lange einen gültigen Wert, werden Heizstab und Kühlung ausgeschaltet (Logeintrag und Benachrichtigung).",
+              "veraltet_nach": "Kommt so lange kein neuer Messwert, gilt der Sensor als ausgefallen. 0 = aus – empfohlen für Sensoren, die nur bei Änderungen melden (z. B. Tuya).",
+              "max_abweichung": "Nur mit zweitem Sensor: größere Abweichung wird gemeldet.",
+              "raum_abweichung": "Nur mit Raumsensor. 0 = nicht prüfen."
+            }
+          }
         }
       },
-      "heizen_kuehlen": {
-        "title": "Heizstab und Kühlung",
+      "heizen": {
+        "title": "Heizen",
         "description": "Die Regelung hält das Wasser zwischen Mindest- und Höchsttemperatur (im Dashboard einstellbar). Heizstab und Kühlung laufen nie gleichzeitig.",
-        "data": {
-          "heizstab": "Steckdose Heizstab",
-          "heizstab_zaehler": "Stromzähler Heizstab",
-          "heizstab_watt": "Leistung Heizstab",
-          "kuehlung": "Steckdose Kühllüfter",
-          "kuehlung_zaehler": "Stromzähler Kühllüfter",
-          "kuehlung_watt": "Leistung Kühllüfter"
-        },
-        "data_description": {
-          "heizstab": "Schaltbare Steckdose des Heizstabs.",
-          "heizstab_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "heizstab_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "kuehlung": "Schaltbare Steckdose des Kühllüfters.",
-          "kuehlung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "kuehlung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "heizstab": "Steckdose Heizstab"
+            },
+            "data_description": {
+              "heizstab": "Schaltbare Steckdose des Heizstabs."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "heizstab_zaehler": "Stromzähler Heizstab"
+            },
+            "data_description": {
+              "heizstab_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "heizstab_watt": "Leistung Heizstab"
+            },
+            "data_description": {
+              "heizstab_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+            }
+          }
+        }
+      },
+      "kuehlen": {
+        "title": "Kühlen",
+        "description": "Der Kühllüfter läuft, wenn das Wasser über der Höchsttemperatur liegt – nie zusammen mit dem Heizstab.",
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "kuehlung": "Steckdose Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung": "Schaltbare Steckdose des Kühllüfters."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "kuehlung_zaehler": "Stromzähler Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "kuehlung_watt": "Leistung Kühllüfter"
+            },
+            "data_description": {
+              "kuehlung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt."
+            }
+          }
         }
       },
       "beleuchtung": {
         "title": "Beleuchtung und Lichtplanung",
         "description": "Die Lichtautomatik ist nach dem Einrichten aus – schalte sie im Dashboard ein, wenn die Integration das Licht steuern soll (z. B. statt der eingebauten Zeitschaltung). Den Lichtplan trägst du im Dashboard ein, getrennt für Werktag und Wochenende, mit beliebig vielen Zeiten: „06:00–13:00, 15:00–23:30“. Gedimmt wird immer – morgens und abends mit Sonnenauf- und -untergang, dazwischen mit der Dimmzeit.",
-        "data": {
-          "beleuchtung": "Steckdose Beleuchtung",
-          "beleuchtung_zaehler": "Stromzähler Beleuchtung",
-          "beleuchtung_watt": "Leistung Beleuchtung",
-          "licht_dimmbar": "Dimmbare Lampen",
-          "licht_zeitquelle": "Lichtzeiten",
-          "licht_versatz_an": "Versatz Sonnenaufgang",
-          "licht_versatz_aus": "Versatz Sonnenuntergang",
-          "werktag_sensor": "Werktag-Sensor"
-        },
-        "data_description": {
-          "beleuchtung": "Schaltbare Steckdose der Beleuchtung.",
-          "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet.",
-          "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
-          "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
-          "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
-          "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "beleuchtung": "Steckdose Beleuchtung",
+              "licht_dimmbar": "Dimmbare Lampen"
+            },
+            "data_description": {
+              "beleuchtung": "Schaltbare Steckdose der Beleuchtung.",
+              "licht_dimmbar": "Optional. Lampen mit Helligkeit – die Lichtautomatik dimmt sie mit Sonnenauf- und -untergang. Die Steckdose bleibt dann unangetastet."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "beleuchtung_zaehler": "Stromzähler Beleuchtung",
+              "werktag_sensor": "Werktag-Sensor"
+            },
+            "data_description": {
+              "beleuchtung_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "werktag_sensor": "Optional, z. B. aus der Integration „Arbeitstag“ (mit Feiertagen). Ohne Sensor gilt Mo–Fr als Werktag."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "beleuchtung_watt": "Leistung Beleuchtung",
+              "licht_zeitquelle": "Lichtzeiten",
+              "licht_versatz_an": "Versatz Sonnenaufgang",
+              "licht_versatz_aus": "Versatz Sonnenuntergang",
+              "licht_wiederholen": "Befehl wiederholen alle"
+            },
+            "data_description": {
+              "beleuchtung_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
+              "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
+              "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
+              "licht_wiederholen": "Manche Lampensteuerungen (z. B. Sunriser) übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen."
+            }
+          }
         }
       },
       "co2": {
         "title": "CO2",
         "description": "Die CO2-Automatik ist nach dem Einrichten aus. Schalte eine bestehende CO2-Automation vorher ab, damit nicht beide schalten.",
-        "data": {
-          "co2": "Steckdose CO2",
-          "co2_zaehler": "Stromzähler CO2",
-          "co2_watt": "Leistung CO2",
-          "co2_modus": "Zeitplan",
-          "ph_sensor": "pH-Sensor"
-        },
-        "data_description": {
-          "co2": "Schaltbare Steckdose des CO2-Magnetventils.",
-          "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten.",
-          "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "co2": "Steckdose CO2"
+            },
+            "data_description": {
+              "co2": "Schaltbare Steckdose des CO2-Magnetventils."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "co2_zaehler": "Stromzähler CO2",
+              "ph_sensor": "pH-Sensor"
+            },
+            "data_description": {
+              "co2_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "ph_sensor": "Optional. CO2 läuft dann nur, solange der pH über dem Zielwert liegt; unter der Alarmgrenze wird CO2 abgeschaltet und gemeldet."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "co2_watt": "Leistung CO2",
+              "co2_modus": "Zeitplan"
+            },
+            "data_description": {
+              "co2_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "co2_modus": "An die Lichtzeiten gekoppelt (vor jedem Licht an ein, vor jedem Licht aus aus) oder ein eigener Plan mit beliebig vielen Zeiten."
+            }
+          }
         }
       },
       "filterpumpe": {
-        "title": "Filter und Pumpe",
+        "title": "Filter & Pumpe",
         "description": "Beim Filterbecken entfällt die Fütterungspause: Steht die Pumpe, zieht der Überlaufschacht die Oberfläche samt Futter ins Becken, bis der Notüberlauf erreicht ist.",
-        "data": {
-          "filterart": "Filterung mit",
-          "filter_matten": "Filtermatten bzw. -kammern",
-          "filterpumpe": "Steckdose Filterpumpe",
-          "filterpumpe_zaehler": "Stromzähler Filterpumpe",
-          "filterpumpe_watt": "Leistung Filterpumpe",
-          "filterpumpe_stufe": "Pumpenleistung",
-          "filterpumpe_stoerungen": "Störungsmelder",
-          "pumpe_warnung_nach": "Warnung, wenn aus seit",
-          "pumpe_wieder_an": "Automatisch wieder einschalten",
-          "wartung_pumpe_aus": "Bei Wartung ausschalten"
-        },
-        "data_description": {
-          "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
-          "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
-          "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
-          "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
-          "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
-          "filterpumpe_stufe": "Optional, z. B. Geschwindigkeit der Jebao-Pumpe – wird im Dashboard angezeigt.",
-          "filterpumpe_stoerungen": "Optional. Binärsensoren der Pumpe (z. B. Motor blockiert) – jede Störung wird gemeldet.",
-          "pumpe_warnung_nach": "Meldet, wenn die Pumpe so lange aus ist (außer bei Fütterungspause und Wartung). 0 = keine Warnung.",
-          "pumpe_wieder_an": "Nach der Warnung die Pumpe selbst wieder einschalten.",
-          "wartung_pumpe_aus": "Die Pumpe während der Wartung (Wasserwechsel) aus- und danach wieder einschalten."
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "filterpumpe": "Steckdose Filterpumpe",
+              "filterpumpe_stufe": "Pumpenleistung"
+            },
+            "data_description": {
+              "filterpumpe": "Schalter der Filterpumpe, z. B. von der Jebao-Integration.",
+              "filterpumpe_stufe": "Optional, z. B. Geschwindigkeit der Jebao-Pumpe – wird im Dashboard angezeigt."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "filterpumpe_zaehler": "Stromzähler Filterpumpe",
+              "filterpumpe_stoerungen": "Störungsmelder"
+            },
+            "data_description": {
+              "filterpumpe_zaehler": "Optional. Energiezähler (kWh) oder Leistung (W) der Steckdose. Ohne Zähler rechnet die Integration mit Leistung × Einschaltdauer.",
+              "filterpumpe_stoerungen": "Optional. Binärsensoren der Pumpe (z. B. Motor blockiert) – jede Störung wird gemeldet."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "filterart": "Filterung mit",
+              "filterpumpe_watt": "Leistung Filterpumpe",
+              "pumpe_warnung_nach": "Warnung, wenn aus seit",
+              "pumpe_wieder_an": "Automatisch wieder einschalten"
+            },
+            "data_description": {
+              "filterart": "Bestimmt, was sinnvoll ist: Beim Filterbecken gibt es keine Fütterungspause, bei Filterbecken und Hamburger Mattenfilter wird der Reinigungszyklus in Monaten eingestellt.",
+              "filterpumpe_watt": "Leistung laut Typenschild in Watt – für die Schätzung ohne Zähler. 0 = unbekannt.",
+              "pumpe_warnung_nach": "Meldet, wenn die Pumpe so lange aus ist (außer bei Fütterungspause und Wartung). 0 = keine Warnung.",
+              "pumpe_wieder_an": "Nach der Warnung die Pumpe selbst wieder einschalten."
+            }
+          }
         }
       },
-      "nachfuellen": {
-        "title": "Nachfüllautomatik",
-        "description": "Startet ausgeschaltet. Prüfe zuerst, ob der Sensor bei fehlendem Wasser wirklich den eingestellten Zustand meldet, und schalte die Automatik dann im Dashboard ein. Sicherungen: Höchstlaufzeit, Pause, Tageshöchstmenge, Überlaufschutz, Leckage – jede sperrt, bis du entsperrst.",
-        "data": {
-          "nf_pumpe": "Nachfüllpumpe",
-          "nf_sensor": "Wasserstandssensor",
-          "nf_niedrig_bei": "Wasser fehlt, wenn der Sensor meldet",
-          "nf_sensor_hoch": "Überlaufschutz (zweiter Sensor)",
-          "nf_hoch_bei": "Zu hoch, wenn der Überlaufschutz meldet",
-          "nf_foerdermenge": "Fördermenge der Pumpe",
-          "nf_menge": "Höchstmenge je Nachfüllung",
-          "nf_max_laufzeit": "Höchstlaufzeit je Nachfüllung",
-          "nf_verzoegerung": "Verzögerung",
-          "nf_nachlauf": "Nachlauf",
-          "nf_pause": "Pause zwischen zwei Nachfüllungen",
-          "nf_max_laeufe": "Höchstens Nachfüllungen pro Tag",
-          "nf_max_liter": "Höchstens Liter pro Tag",
-          "nf_vorrat": "Vorratsbehälter"
-        },
-        "data_description": {
-          "nf_pumpe": "Steckdose der Mini-Pumpe.",
-          "nf_sensor": "Schwimmerschalter oder optischer Sensor am gewünschten Wasserstand.",
-          "nf_niedrig_bei": "Bitte vor dem Einschalten ausprobieren.",
-          "nf_sensor_hoch": "Optional, etwas über dem Sollstand. Meldet er „zu hoch“, stoppt die Pumpe sofort.",
-          "nf_hoch_bei": "Bitte vor dem Einschalten ausprobieren.",
-          "nf_foerdermenge": "Liter pro Stunde. Damit wird die nachgefüllte Menge berechnet. 0 = unbekannt.",
-          "nf_menge": "Liter. Ergibt mit der Fördermenge eine Laufzeitgrenze. 0 = nur Höchstlaufzeit.",
-          "nf_max_laufzeit": "Sekunden. Meldet der Sensor danach noch zu wenig Wasser, wird gesperrt (Vorrat leer? Sensor defekt?).",
-          "nf_verzoegerung": "Sekunden, die der Sensor ununterbrochen „zu wenig“ melden muss (filtert Wellen).",
-          "nf_nachlauf": "Sekunden, die die Pumpe weiterläuft, nachdem der Sensor wieder genug meldet. 0 = sofort aus.",
-          "nf_pause": "Minuten.",
-          "nf_max_laeufe": "Mehr sperrt die Automatik (Leck?). 0 = unbegrenzt.",
-          "nf_max_liter": "Nur mit Fördermenge. 0 = unbegrenzt.",
-          "nf_vorrat": "Liter im Vorratsbehälter – Warnung bei 20 %. 0 = nicht überwachen."
-        }
-      },
-      "leckage": {
-        "title": "Leckagemelder",
-        "description": "Meldet ein Melder Wasser, kommt sofort eine Benachrichtigung, die Nachfüllautomatik wird gesperrt und die gewählten Geräte gehen aus – bis du den Alarm quittierst.",
-        "data": {
-          "leck_sensoren": "Leckagemelder",
-          "leck_ausschalten": "Bei Leckage ausschalten"
-        },
-        "data_description": {
-          "leck_sensoren": "Binärsensoren, die bei Wasser „ein“ melden.",
-          "leck_ausschalten": "Z. B. die Filterpumpe bei einem Außenfilter, damit nicht weiter Wasser ausläuft."
+      "wartung": {
+        "title": "Wartung",
+        "description": "Filterreinigung (bei mehreren Matten reihum), was bei Wartung passiert und wann erinnert wird. Reinigungsintervall, Wasserwechsel und Wartungsdauer stellst du im Dashboard ein.",
+        "sections": {
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "filter_matten": "Filtermatten bzw. -kammern",
+              "wartung_pumpe_aus": "Bei Wartung ausschalten",
+              "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
+              "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
+            },
+            "data_description": {
+              "filter_matten": "Bei mehr als einer wird reihum je eine gereinigt: Die Integration zeigt, welche dran ist, und merkt sich für jede das letzte Reinigungsdatum.",
+              "wartung_pumpe_aus": "Die Pumpe während der Wartung (Wasserwechsel) aus- und danach wieder einschalten.",
+              "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zu Filterreinigung und Wasserwechsel.",
+              "vorwarnung_tage": "0 = nur am Fälligkeitstag."
+            }
+          }
         }
       },
       "duenger": {
-        "title": "Dünger",
+        "title": "Düngung",
         "description": "Bis zu vier Dünger. Mit Restmengen-Sensor (z. B. von der Dosierpumpe) wird dessen Wert genutzt; sonst berechnet die Integration den Füllstand aus Behältergröße und dosierter Menge.",
         "sections": {
           "kanal_1": {
@@ -530,64 +850,135 @@
           }
         }
       },
-      "sicherheit": {
-        "title": "Plausibilität und Sicherheit",
-        "data": {
-          "plausibel_min": "Plausibel ab",
-          "plausibel_max": "Plausibel bis",
-          "max_sprung": "Größter Sprung ohne Bestätigung",
-          "ausfall_nach": "Sensorausfall nach",
-          "veraltet_nach": "Messwert veraltet nach",
-          "max_abweichung": "Größte Abweichung der beiden Sensoren",
-          "raum_abweichung": "Größte Abweichung zur Raumtemperatur",
-          "sperrzeit": "Wechselsperre",
-          "alarm_abstand": "Alarm ab Abstand",
-          "erreichbar_melden_nach": "Nicht erreichbar melden nach"
-        },
-        "data_description": {
-          "plausibel_min": "Werte darunter werden verworfen (z. B. 0 °C bei Sensorfehlern).",
-          "plausibel_max": "Werte darüber werden verworfen (z. B. 45 °C oder 85 °C).",
-          "max_sprung": "Springt die Temperatur weiter, wird ein neuer Wert angefordert und der Sprung erst übernommen, wenn ein zweiter Messwert ihn bestätigt oder er 10 Minuten bestehen bleibt.",
-          "ausfall_nach": "Liefert kein Sensor so lange einen gültigen Wert, werden Heizstab und Kühlung ausgeschaltet (Logeintrag und Benachrichtigung).",
-          "veraltet_nach": "Kommt so lange kein neuer Messwert, gilt der Sensor als ausgefallen. 0 = aus – empfohlen für Sensoren, die nur bei Änderungen melden (z. B. Tuya).",
-          "max_abweichung": "Nur mit zweitem Sensor: größere Abweichung wird gemeldet.",
-          "raum_abweichung": "Nur mit Raumsensor. 0 = nicht prüfen.",
-          "sperrzeit": "So lange nach dem Heizen wird nicht gekühlt und umgekehrt (außer jenseits des Alarmabstands).",
-          "alarm_abstand": "Temperaturalarm, wenn das Wasser so weit unter der Mindest- oder über der Höchsttemperatur liegt.",
-          "erreichbar_melden_nach": "Benachrichtigung, wenn ein beteiligtes Gerät so lange nicht erreichbar ist. 0 = nicht melden."
+      "nachfuellen": {
+        "title": "Nachfüllautomatik",
+        "description": "Startet ausgeschaltet. Prüfe zuerst, ob der Sensor bei fehlendem Wasser wirklich den eingestellten Zustand meldet, und schalte die Automatik dann im Dashboard ein. Sicherungen: Höchstlaufzeit, Pause, Tageshöchstmenge, Überlaufschutz, Leckage – jede sperrt, bis du entsperrst.",
+        "sections": {
+          "steuerung": {
+            "name": "Steuerung",
+            "description": "Was die Integration schaltet.",
+            "data": {
+              "nf_pumpe": "Nachfüllpumpe"
+            },
+            "data_description": {
+              "nf_pumpe": "Steckdose der Mini-Pumpe."
+            }
+          },
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "nf_sensor": "Wasserstandssensor",
+              "nf_niedrig_bei": "Wasser fehlt, wenn der Sensor meldet",
+              "nf_sensor_hoch": "Überlaufschutz (zweiter Sensor)",
+              "nf_hoch_bei": "Zu hoch, wenn der Überlaufschutz meldet"
+            },
+            "data_description": {
+              "nf_sensor": "Schwimmerschalter oder optischer Sensor am gewünschten Wasserstand.",
+              "nf_niedrig_bei": "Bitte vor dem Einschalten ausprobieren.",
+              "nf_sensor_hoch": "Optional, etwas über dem Sollstand. Meldet er „zu hoch“, stoppt die Pumpe sofort.",
+              "nf_hoch_bei": "Bitte vor dem Einschalten ausprobieren."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "nf_foerdermenge": "Fördermenge der Pumpe",
+              "nf_menge": "Höchstmenge je Nachfüllung",
+              "nf_max_laufzeit": "Höchstlaufzeit je Nachfüllung",
+              "nf_verzoegerung": "Verzögerung",
+              "nf_nachlauf": "Nachlauf",
+              "nf_pause": "Pause zwischen zwei Nachfüllungen",
+              "nf_max_laeufe": "Höchstens Nachfüllungen pro Tag",
+              "nf_max_liter": "Höchstens Liter pro Tag",
+              "nf_vorrat": "Vorratsbehälter"
+            },
+            "data_description": {
+              "nf_foerdermenge": "Liter pro Stunde. Damit wird die nachgefüllte Menge berechnet. 0 = unbekannt.",
+              "nf_menge": "Liter. Ergibt mit der Fördermenge eine Laufzeitgrenze. 0 = nur Höchstlaufzeit.",
+              "nf_max_laufzeit": "Sekunden. Meldet der Sensor danach noch zu wenig Wasser, wird gesperrt (Vorrat leer? Sensor defekt?).",
+              "nf_verzoegerung": "Sekunden, die der Sensor ununterbrochen „zu wenig“ melden muss (filtert Wellen).",
+              "nf_nachlauf": "Sekunden, die die Pumpe weiterläuft, nachdem der Sensor wieder genug meldet. 0 = sofort aus.",
+              "nf_pause": "Minuten.",
+              "nf_max_laeufe": "Mehr sperrt die Automatik (Leck?). 0 = unbegrenzt.",
+              "nf_max_liter": "Nur mit Fördermenge. 0 = unbegrenzt.",
+              "nf_vorrat": "Liter im Vorratsbehälter – Warnung bei 20 %. 0 = nicht überwachen."
+            }
+          }
         }
       },
-      "benachrichtigung": {
-        "title": "Strompreis und Benachrichtigung",
-        "data": {
-          "strompreis_entitaet": "Strompreis aus Entität",
-          "gesamt_zaehler": "Zähler des ganzen Aquariums",
-          "benachrichtigen": "Benachrichtigen über",
-          "erinnerung_uhrzeit": "Uhrzeit für Erinnerungen",
-          "vorwarnung_tage": "Filter: Vorwarnung Tage vorher"
-        },
-        "data_description": {
-          "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard.",
-          "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
-          "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
-          "erinnerung_uhrzeit": "Zu dieser Uhrzeit kommen Erinnerungen zur Filterreinigung.",
-          "vorwarnung_tage": "0 = nur am Fälligkeitstag."
+      "leckage": {
+        "title": "Leckagemelder",
+        "description": "Meldet ein Melder Wasser, kommt sofort eine Benachrichtigung, die Nachfüllautomatik wird gesperrt und die gewählten Geräte gehen aus – bis du den Alarm quittierst.",
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "leck_sensoren": "Leckagemelder"
+            },
+            "data_description": {
+              "leck_sensoren": "Binärsensoren, die bei Wasser „ein“ melden."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "leck_ausschalten": "Bei Leckage ausschalten"
+            },
+            "data_description": {
+              "leck_ausschalten": "Z. B. die Filterpumpe bei einem Außenfilter, damit nicht weiter Wasser ausläuft."
+            }
+          }
+        }
+      },
+      "system": {
+        "title": "System",
+        "description": "Strompreis, Zähler des ganzen Aquariums, Benachrichtigungen und Erreichbarkeit der Geräte.",
+        "sections": {
+          "sensoren": {
+            "name": "Sensoren",
+            "description": "Was die Integration misst und liest.",
+            "data": {
+              "gesamt_zaehler": "Zähler des ganzen Aquariums",
+              "strompreis_entitaet": "Strompreis aus Entität"
+            },
+            "data_description": {
+              "gesamt_zaehler": "Optional, z. B. die Messsteckdose, an der das ganze Aquarium hängt (kWh oder W). Dann zählen „Gesamt“-Verbrauch und -Kosten diesen Zähler statt der Summe der einzelnen Geräte.",
+              "strompreis_entitaet": "Optional, z. B. der Preis aus dem Energie-Dashboard (€/kWh oder ct/kWh). Ohne Entität gilt der feste Preis aus dem Dashboard."
+            }
+          },
+          "konfiguration": {
+            "name": "Konfiguration",
+            "description": "Wie die Integration arbeitet.",
+            "data": {
+              "benachrichtigen": "Benachrichtigen über",
+              "erreichbar_melden_nach": "Nicht erreichbar melden nach"
+            },
+            "data_description": {
+              "benachrichtigen": "Wer Alarme und Erinnerungen bekommt.",
+              "erreichbar_melden_nach": "Benachrichtigung, wenn ein beteiligtes Gerät so lange nicht erreichbar ist. 0 = nicht melden."
+            }
+          }
         }
       },
       "init": {
         "title": "Einstellungen",
         "description": "Seite wählen – erst „Speichern“ übernimmt alle Änderungen.",
         "menu_options": {
-          "temperatur": "Wassertemperatur",
-          "heizen_kuehlen": "Heizstab und Kühlung",
+          "temperatur": "Temperatur",
+          "heizen": "Heizen",
+          "kuehlen": "Kühlen",
           "beleuchtung": "Beleuchtung und Lichtplanung",
           "co2": "CO2",
-          "filterpumpe": "Filter und Pumpe",
+          "filterpumpe": "Filter & Pumpe",
+          "wartung": "Wartung",
+          "duenger": "Düngung",
           "nachfuellen": "Nachfüllautomatik",
           "leckage": "Leckagemelder",
-          "duenger": "Dünger",
-          "sicherheit": "Plausibilität und Sicherheit",
-          "benachrichtigung": "Strompreis und Benachrichtigung",
+          "system": "System (Strompreis, Benachrichtigung)",
           "speichern": "Speichern"
         }
       }
@@ -762,10 +1153,19 @@
         "name": "Lichtplan heute"
       },
       "licht_dauer": {
-        "name": "Lichtdauer heute"
+        "name": "Lichtdauer laut Plan"
       },
-      "licht_an_heute": {
-        "name": "Licht an heute"
+      "beleuchtungsdauer_tag": {
+        "name": "Beleuchtungsdauer heute"
+      },
+      "beleuchtungsdauer_woche": {
+        "name": "Beleuchtungsdauer diese Woche"
+      },
+      "beleuchtungsdauer_monat": {
+        "name": "Beleuchtungsdauer dieser Monat"
+      },
+      "beleuchtungsdauer_jahr": {
+        "name": "Beleuchtungsdauer dieses Jahr"
       },
       "licht_helligkeit_soll": {
         "name": "Helligkeit Soll"
@@ -834,184 +1234,184 @@
         "name": "Letzter Ausfall"
       },
       "heizstab_leistung": {
-        "name": "Heizstab Leistung"
+        "name": "Leistung"
       },
       "heizstab_energie": {
-        "name": "Heizstab Energie Zählerstand"
+        "name": "Energie Zählerstand"
       },
       "heizstab_kosten": {
-        "name": "Heizstab Kosten Zählerstand"
+        "name": "Kosten Zählerstand"
       },
       "heizstab_energie_stunde": {
-        "name": "Heizstab Energie diese Stunde"
+        "name": "Energie diese Stunde"
       },
       "heizstab_kosten_stunde": {
-        "name": "Heizstab Kosten diese Stunde"
+        "name": "Kosten diese Stunde"
       },
       "heizstab_energie_tag": {
-        "name": "Heizstab Energie heute"
+        "name": "Energie heute"
       },
       "heizstab_kosten_tag": {
-        "name": "Heizstab Kosten heute"
+        "name": "Kosten heute"
       },
       "heizstab_energie_monat": {
-        "name": "Heizstab Energie dieser Monat"
+        "name": "Energie dieser Monat"
       },
       "heizstab_kosten_monat": {
-        "name": "Heizstab Kosten dieser Monat"
+        "name": "Kosten dieser Monat"
       },
       "heizstab_energie_jahr": {
-        "name": "Heizstab Energie dieses Jahr"
+        "name": "Energie dieses Jahr"
       },
       "heizstab_kosten_jahr": {
-        "name": "Heizstab Kosten dieses Jahr"
+        "name": "Kosten dieses Jahr"
       },
       "heizstab_laufzeit_tag": {
-        "name": "Heizstab Laufzeit heute"
+        "name": "Laufzeit heute"
       },
       "kuehlung_leistung": {
-        "name": "Kühlung Leistung"
+        "name": "Leistung"
       },
       "kuehlung_energie": {
-        "name": "Kühlung Energie Zählerstand"
+        "name": "Energie Zählerstand"
       },
       "kuehlung_kosten": {
-        "name": "Kühlung Kosten Zählerstand"
+        "name": "Kosten Zählerstand"
       },
       "kuehlung_energie_stunde": {
-        "name": "Kühlung Energie diese Stunde"
+        "name": "Energie diese Stunde"
       },
       "kuehlung_kosten_stunde": {
-        "name": "Kühlung Kosten diese Stunde"
+        "name": "Kosten diese Stunde"
       },
       "kuehlung_energie_tag": {
-        "name": "Kühlung Energie heute"
+        "name": "Energie heute"
       },
       "kuehlung_kosten_tag": {
-        "name": "Kühlung Kosten heute"
+        "name": "Kosten heute"
       },
       "kuehlung_energie_monat": {
-        "name": "Kühlung Energie dieser Monat"
+        "name": "Energie dieser Monat"
       },
       "kuehlung_kosten_monat": {
-        "name": "Kühlung Kosten dieser Monat"
+        "name": "Kosten dieser Monat"
       },
       "kuehlung_energie_jahr": {
-        "name": "Kühlung Energie dieses Jahr"
+        "name": "Energie dieses Jahr"
       },
       "kuehlung_kosten_jahr": {
-        "name": "Kühlung Kosten dieses Jahr"
+        "name": "Kosten dieses Jahr"
       },
       "kuehlung_laufzeit_tag": {
-        "name": "Kühlung Laufzeit heute"
+        "name": "Laufzeit heute"
       },
       "beleuchtung_leistung": {
-        "name": "Beleuchtung Leistung"
+        "name": "Leistung"
       },
       "beleuchtung_energie": {
-        "name": "Beleuchtung Energie Zählerstand"
+        "name": "Energie Zählerstand"
       },
       "beleuchtung_kosten": {
-        "name": "Beleuchtung Kosten Zählerstand"
+        "name": "Kosten Zählerstand"
       },
       "beleuchtung_energie_stunde": {
-        "name": "Beleuchtung Energie diese Stunde"
+        "name": "Energie diese Stunde"
       },
       "beleuchtung_kosten_stunde": {
-        "name": "Beleuchtung Kosten diese Stunde"
+        "name": "Kosten diese Stunde"
       },
       "beleuchtung_energie_tag": {
-        "name": "Beleuchtung Energie heute"
+        "name": "Energie heute"
       },
       "beleuchtung_kosten_tag": {
-        "name": "Beleuchtung Kosten heute"
+        "name": "Kosten heute"
       },
       "beleuchtung_energie_monat": {
-        "name": "Beleuchtung Energie dieser Monat"
+        "name": "Energie dieser Monat"
       },
       "beleuchtung_kosten_monat": {
-        "name": "Beleuchtung Kosten dieser Monat"
+        "name": "Kosten dieser Monat"
       },
       "beleuchtung_energie_jahr": {
-        "name": "Beleuchtung Energie dieses Jahr"
+        "name": "Energie dieses Jahr"
       },
       "beleuchtung_kosten_jahr": {
-        "name": "Beleuchtung Kosten dieses Jahr"
+        "name": "Kosten dieses Jahr"
       },
       "beleuchtung_laufzeit_tag": {
-        "name": "Beleuchtung Laufzeit heute"
+        "name": "Laufzeit heute"
       },
       "filterpumpe_leistung": {
-        "name": "Filterpumpe Leistung"
+        "name": "Leistung"
       },
       "filterpumpe_energie": {
-        "name": "Filterpumpe Energie Zählerstand"
+        "name": "Energie Zählerstand"
       },
       "filterpumpe_kosten": {
-        "name": "Filterpumpe Kosten Zählerstand"
+        "name": "Kosten Zählerstand"
       },
       "filterpumpe_energie_stunde": {
-        "name": "Filterpumpe Energie diese Stunde"
+        "name": "Energie diese Stunde"
       },
       "filterpumpe_kosten_stunde": {
-        "name": "Filterpumpe Kosten diese Stunde"
+        "name": "Kosten diese Stunde"
       },
       "filterpumpe_energie_tag": {
-        "name": "Filterpumpe Energie heute"
+        "name": "Energie heute"
       },
       "filterpumpe_kosten_tag": {
-        "name": "Filterpumpe Kosten heute"
+        "name": "Kosten heute"
       },
       "filterpumpe_energie_monat": {
-        "name": "Filterpumpe Energie dieser Monat"
+        "name": "Energie dieser Monat"
       },
       "filterpumpe_kosten_monat": {
-        "name": "Filterpumpe Kosten dieser Monat"
+        "name": "Kosten dieser Monat"
       },
       "filterpumpe_energie_jahr": {
-        "name": "Filterpumpe Energie dieses Jahr"
+        "name": "Energie dieses Jahr"
       },
       "filterpumpe_kosten_jahr": {
-        "name": "Filterpumpe Kosten dieses Jahr"
+        "name": "Kosten dieses Jahr"
       },
       "filterpumpe_laufzeit_tag": {
-        "name": "Filterpumpe Laufzeit heute"
+        "name": "Laufzeit heute"
       },
       "co2_leistung": {
-        "name": "CO2 Leistung"
+        "name": "Leistung"
       },
       "co2_energie": {
-        "name": "CO2 Energie Zählerstand"
+        "name": "Energie Zählerstand"
       },
       "co2_kosten": {
-        "name": "CO2 Kosten Zählerstand"
+        "name": "Kosten Zählerstand"
       },
       "co2_energie_stunde": {
-        "name": "CO2 Energie diese Stunde"
+        "name": "Energie diese Stunde"
       },
       "co2_kosten_stunde": {
-        "name": "CO2 Kosten diese Stunde"
+        "name": "Kosten diese Stunde"
       },
       "co2_energie_tag": {
-        "name": "CO2 Energie heute"
+        "name": "Energie heute"
       },
       "co2_kosten_tag": {
-        "name": "CO2 Kosten heute"
+        "name": "Kosten heute"
       },
       "co2_energie_monat": {
-        "name": "CO2 Energie dieser Monat"
+        "name": "Energie dieser Monat"
       },
       "co2_kosten_monat": {
-        "name": "CO2 Kosten dieser Monat"
+        "name": "Kosten dieser Monat"
       },
       "co2_energie_jahr": {
-        "name": "CO2 Energie dieses Jahr"
+        "name": "Energie dieses Jahr"
       },
       "co2_kosten_jahr": {
-        "name": "CO2 Kosten dieses Jahr"
+        "name": "Kosten dieses Jahr"
       },
       "co2_laufzeit_tag": {
-        "name": "CO2 Laufzeit heute"
+        "name": "Laufzeit heute"
       },
       "gesamt_leistung": {
         "name": "Gesamt Leistung"

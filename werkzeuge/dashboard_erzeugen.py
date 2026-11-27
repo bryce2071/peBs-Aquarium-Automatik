@@ -206,6 +206,12 @@ EINSTELLUNGEN_BADGE = {
 
 # ---------------------------------------------------------------------------- Vorlagen (Markdown mit Jinja)
 
+#: Datumsformate aus den Einstellungen – die Integration liefert sie als Attribut (Ersatz, solange sie fehlen)
+DATUMSFORMAT = (
+    f"{{%- set df = state_attr('{WW_LETZTER}', 'datumsformat') or '%d.%m.%Y' -%}}"
+    f"{{%- set dk = state_attr('{WW_LETZTER}', 'datumsformat_kurz') or '%d.%m.' -%}}"
+)
+
 def _dez(ausdruck: str, stellen: int = 1) -> str:
     """Zahl mit Komma statt Punkt."""
     return f"({ausdruck}) | round({stellen}) | string | replace('.', ',')"
@@ -270,7 +276,7 @@ TAGESABLAUF = _BALKEN + (
 )
 
 #: Pflegeplan: was steht wann an (Filter, Wasserwechsel, Dünger, Nachfüllvorrat)
-PFLEGEPLAN = (
+PFLEGEPLAN = DATUMSFORMAT + (
     "{%- set heute = now().date() -%}"
     "{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}"
     "{%- macro balken(teil, ganz) -%}"
@@ -278,7 +284,7 @@ PFLEGEPLAN = (
     "{%- set n = [0, [(anteil * 10) | round(0, 'floor') | int, 10] | min] | max -%}"
     "{{- '█' * n ~ '░' * (10 - n) }} {{ [0, (anteil * 100) | round | int] | max }} %"
     "{%- endmacro -%}"
-    "{%- macro tag(text) -%}{{ strptime(text, '%Y-%m-%d').strftime('%d.%m.%Y') if text else '–' }}{%- endmacro -%}"
+    "{%- macro tag(text) -%}{{ strptime(text, '%Y-%m-%d').strftime(df) if text else '–' }}{%- endmacro -%}"
     "{%- macro in_tagen(n) -%}"
     "{{ 'heute' if n == 0 else 'morgen' if n == 1 else ('vor ' ~ (-n) ~ ' Tagen') if n < 0 else 'in ' ~ n ~ ' Tagen' }}"
     "{%- endmacro -%}"
@@ -310,7 +316,7 @@ PFLEGEPLAN = (
     " | replace(' reicht noch', '') -%}"
     "{%- set tage = states(s) | float(0) | round | int -%}"
     "{%- set ns.zeilen = ns.zeilen + ['| 🧪 ' ~ name ~ ' | reicht noch ' ~ tage ~ ' Tage | '"
-    " ~ (heute + timedelta(days=tage)).strftime('%d.%m.%Y') ~ ' |'] -%}"
+    " ~ (heute + timedelta(days=tage)).strftime(df) ~ ' |'] -%}"
     "{%- endif -%}"
     "{%- endfor -%}"
     f"{{%- set v = '{e('sensor', 'nachfuellen_vorrat')}' -%}}"
@@ -323,7 +329,7 @@ PFLEGEPLAN = (
 )
 
 #: Liste der Wasserwechsel mit Abstand, Schnitt und Monatssummen
-WASSERWECHSEL_LISTE = (
+WASSERWECHSEL_LISTE = DATUMSFORMAT + (
     f"{{%- set e = state_attr('{WW_LETZTER}', 'eintraege') or [] -%}}"
     "{%- if e | count == 0 -%}"
     "Noch kein Wasserwechsel eingetragen – oben **Neuer Wasserwechsel** wählen, Datum und Menge einstellen "
@@ -336,7 +342,7 @@ WASSERWECHSEL_LISTE = (
     "{%- set abstand = (d - strptime(vor.datum, '%Y-%m-%d')).days if vor else none -%}"
     "{%- if abstand is not none %}{% set ns.abstaende = ns.abstaende + [abstand] %}{% endif -%}"
     "{%- set ns.monate = ns.monate + [x.datum[:7]] -%}"
-    "{%- set ns.zeilen = ns.zeilen + ['| ' ~ d.strftime('%d.%m.%Y') ~ ' | ' ~ ('%g' | format(x.prozent | float(0)) | replace('.', ','))"
+    "{%- set ns.zeilen = ns.zeilen + ['| ' ~ d.strftime(df) ~ ' | ' ~ ('%g' | format(x.prozent | float(0)) | replace('.', ','))"
     " ~ ' % | ' ~ ((x.liter | round | int ~ ' l') if x.liter else '–') ~ ' | '"
     " ~ ((abstand ~ ' Tage') if abstand is not none else '–') ~ ' |'] -%}"
     "{%- endfor -%}"
@@ -356,7 +362,7 @@ WASSERWECHSEL_LISTE = (
 )
 
 #: Wärmebilanz: Raum, Abkühlung, Prognose bei Heizungsausfall, Heizstab-Anteil
-WAERMEBILANZ = (
+WAERMEBILANZ = DATUMSFORMAT + (
     "{%- set leer = ['unknown', 'unavailable', 'none', ''] -%}"
     f"{{%- set w = states('{WASSER}') | float(none) -%}}"
     f"{{%- set a = '{e('sensor', 'abkuehlrate')}' -%}}"
@@ -372,7 +378,7 @@ WAERMEBILANZ = (
     f"{{%- set m = states('{e('sensor', 'minimum_erreicht')}') -%}}"
     "{%- if m not in leer -%}"
     "{%- set ns.z = ns.z + ['⏱️ Fiele der Heizstab jetzt aus, wäre die Mindesttemperatur etwa **'"
-    " ~ as_timestamp(m) | timestamp_custom('%d.%m. um %H:%M') ~ '** erreicht.'] -%}"
+    " ~ as_timestamp(m) | timestamp_custom(dk ~ ' um %H:%M') ~ '** erreicht.'] -%}"
     "{%- endif -%}"
     "{%- else -%}"
     "{%- set ns.z = ns.z + ['❄️ Die **Abkühlrate** wird noch gelernt: Dazu müssen Heizstab und Kühlung mindestens eine "
@@ -386,6 +392,22 @@ WAERMEBILANZ = (
     " ~ ((' (' ~ ((states(h) | float / seit) * 100) | round | int ~ ' % der Zeit seit Mitternacht)') if seit > 0 else '')] -%}"
     "{%- endif -%}"
     "{{ ns.z | join('\\n\\n') }}"
+)
+
+#: Beleuchtungsdauer: heute, Woche, Monat, Jahr – mit Vorperiode und Durchschnitt je Tag
+BELEUCHTUNGSDAUER = (
+    "{%- macro h(x) -%}{{ '–' if x is none else ((x | float(0)) | round(1) | string | replace('.', ',') ~ ' h') }}{%- endmacro -%}"
+    "{%- set zeilen = [('tag', 'Heute', 'gestern'), ('woche', 'Diese Woche', 'Vorwoche'), "
+    "('monat', 'Dieser Monat', 'Vormonat'), ('jahr', 'Dieses Jahr', 'Vorjahr')] -%}"
+    "| | Stunden | davor | Ø pro Tag |\n|:--|--:|--:|--:|\n"
+    "{%- for art, name, vor in zeilen -%}"
+    f"{{%- set s = 'sensor.{P}_beleuchtungsdauer_' ~ art -%}}"
+    "{%- if states(s) not in ['unknown', 'unavailable'] %}\n| {{ name }} | **{{ h(states(s)) }}** | "
+    "{{ vor }} {{ h(state_attr(s, 'vorperiode')) }} | "
+    "{{ ('Plan ' ~ h(state_attr(s, 'laut_plan'))) if art == 'tag' else h(state_attr(s, 'schnitt_pro_tag')) }} |"
+    "{%- endif -%}"
+    "{%- endfor %}\n\n"
+    "<small>Gemessen: Zeit, in der mindestens ein Kanal leuchtet. Ø pro Tag zählt nur volle Tage.</small>"
 )
 
 #: Hinweis zur Schreibweise der Pläne
@@ -443,6 +465,9 @@ def uebersicht_abschnitt() -> dict[str, Any]:
         kachel(PUMPE, "Filterpumpe", 6),
         kachel(CO2, "CO2", 6),
         kachel(LICHT, "Licht", 6, sichtbar=[da(LICHT)]),
+        kachel(e("sensor", "beleuchtungsdauer_tag"), "Licht heute", 6, icon="mdi:sun-clock",
+               sichtbar=[da(e("sensor", "beleuchtungsdauer_tag"))],
+               tap={"action": "navigate", "navigation_path": f"{DASHBOARD}/licht-co2"}),
         kachel(FUTTER, "Futterpause", 6, icon="mdi:food-drumstick", sichtbar=[da(FUTTER)]),
         kachel(WARTUNG, "Wartung", 6, icon="mdi:wrench"),
         kachel(FILTER, "Filter reinigen", 6, icon="mdi:air-filter"),
@@ -515,7 +540,8 @@ def ansicht_temperatur() -> dict[str, Any]:
             "type": "markdown",
             "grid_options": {"columns": "full"},
             "content": (
-                "{% set s = 'sensor.aquarium_status' %}"
+                DATUMSFORMAT
+                + "{% set s = 'sensor.aquarium_status' %}"
                 "{% set g = {'sensorausfall': 'Sensor ausgefallen', 'wartung': 'Wartung', 'leckage': 'Leckage', "
                 "'messwert_fehlt': 'kein Messwert', 'unter_min': 'unter Mindesttemperatur', "
                 "'ueber_max': 'über Höchsttemperatur', 'ziel_erreicht': 'Ziel erreicht', "
@@ -529,7 +555,7 @@ def ansicht_temperatur() -> dict[str, Any]:
                 "Heizen bis **{{ state_attr(s, 'heizen_bis') }} °C** · Kühlen ab **{{ state_attr(s, 'kuehlen_bis') }} °C**"
                 "{% set w = state_attr(s, 'zuletzt_verworfen') %}"
                 "{% if w %}  \nZuletzt verworfen: {{ w.wert }} °C – {{ v.get(w.grund, w.grund) }} "
-                "({{ as_timestamp(w.zeit) | timestamp_custom('%d.%m. %H:%M') }}){% endif %}"
+                "({{ as_timestamp(w.zeit) | timestamp_custom(dk ~ ' %H:%M') }}){% endif %}"
             ),
         },
     ])
@@ -733,8 +759,8 @@ def ansicht_licht_co2() -> dict[str, Any]:
         markdown(PLAN_HILFE, sichtbar=[da(plan_wt)]),
         kachel(e("sensor", "licht_dauer"), "Lichtdauer laut Plan", 6, icon="mdi:sun-clock-outline",
                sichtbar=[da(e("sensor", "licht_dauer"))]),
-        kachel(e("sensor", "licht_an_heute"), "Heute an", 6, icon="mdi:timer-outline",
-               sichtbar=[da(e("sensor", "licht_an_heute"))]),
+        kachel(e("sensor", "beleuchtungsdauer_tag"), "Heute an", 6, icon="mdi:lightbulb-on-outline",
+               sichtbar=[da(e("sensor", "beleuchtungsdauer_tag"))]),
         kachel(e("sensor", "licht_helligkeit_soll"), "Helligkeit soll", "full", sichtbar=[an(licht_da)]),
         n("licht_helligkeit", "Helligkeit laut Plan", "slider"),
         n("licht_hand_helligkeit", "Helligkeit von Hand", "slider"),
@@ -744,6 +770,15 @@ def ansicht_licht_co2() -> dict[str, Any]:
         n("licht_dimmzeit", "Dimmzeit bei Pausen"),
         markdown(LICHT_HINWEIS, sichtbar=[da(licht_da)]),
     ], sichtbar=[irgendeins(licht_da, plan_wt)])
+    dauer_tag = e("sensor", "beleuchtungsdauer_tag")
+    beleuchtungsdauer = abschnitt([
+        kopf("Beleuchtungsdauer", "mdi:sun-clock"),
+        kachel(dauer_tag, "Heute", 6, icon="mdi:lightbulb-on-outline"),
+        kachel(e("sensor", "beleuchtungsdauer_woche"), "Diese Woche", 6, icon="mdi:calendar-week"),
+        kachel(e("sensor", "beleuchtungsdauer_monat"), "Dieser Monat", 6, icon="mdi:calendar-month"),
+        kachel(e("sensor", "beleuchtungsdauer_jahr"), "Dieses Jahr", 6, icon="mdi:calendar-blank"),
+        markdown(BELEUCHTUNGSDAUER),
+    ], sichtbar=[da(dauer_tag)])
     licht_hinweis = abschnitt([
         kopf("Beleuchtung", "mdi:lightbulb-on-outline"),
         hinweis(
@@ -753,7 +788,7 @@ def ansicht_licht_co2() -> dict[str, Any]:
             [fehlt(licht_da), fehlt(plan_wt)],
         ),
     ], sichtbar=[fehlt(licht_da), fehlt(plan_wt)])
-    return ansicht("Licht & CO2", "licht-co2", "mdi:molecule-co2", [tagesablauf, licht, co2, licht_hinweis])
+    return ansicht("Licht & CO2", "licht-co2", "mdi:molecule-co2", [tagesablauf, licht, beleuchtungsdauer, co2, licht_hinweis])
 
 
 # ---------------------------------------------------------------------------- Pflege
@@ -884,10 +919,11 @@ def ansicht_system() -> dict[str, Any]:
             "type": "markdown",
             "grid_options": {"columns": "full"},
             "content": (
-                "{% set s = 'sensor.aquarium_letzter_ausfall' %}"
+                DATUMSFORMAT
+                + "{% set s = 'sensor.aquarium_letzter_ausfall' %}"
                 "{% if states(s) not in ['unknown', 'unavailable'] %}"
                 "**Letzter Ausfall:** {{ state_attr(s, 'name') }} am "
-                "{{ as_timestamp(states(s)) | timestamp_custom('%d.%m. um %H:%M') }}, "
+                "{{ as_timestamp(states(s)) | timestamp_custom(dk ~ ' um %H:%M') }}, "
                 "Dauer {{ state_attr(s, 'dauer') }}{{ ' (läuft noch)' if state_attr(s, 'laeuft_noch') }}  \n"
                 "_{{ state_attr(s, 'diagnose') or '' }}_"
                 "{% else %}Bisher kein Ausfall erfasst.{% endif %}\n\n"

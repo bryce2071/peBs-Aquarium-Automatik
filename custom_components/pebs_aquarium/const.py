@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.2.0"
+VERSION: Final = "1.3.0"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -59,6 +59,8 @@ CONF_LICHT_ZEITQUELLE: Final = "licht_zeitquelle"
 CONF_LICHT_VERSATZ_AN: Final = "licht_versatz_an"
 CONF_LICHT_VERSATZ_AUS: Final = "licht_versatz_aus"
 CONF_WERKTAG_SENSOR: Final = "werktag_sensor"
+#: Helligkeitsbefehl regelmäßig wiederholen (Sekunden, 0 = aus) – für Lampen, die ihn nur kurz übernehmen (Sunriser)
+CONF_LICHT_WIEDERHOLEN: Final = "licht_wiederholen"
 ZEITQUELLE_UHRZEIT: Final = "uhrzeit"
 ZEITQUELLE_SONNE: Final = "sonne"
 
@@ -133,39 +135,69 @@ CONF_VORWARNUNG_TAGE: Final = "vorwarnung_tage"
 
 DUENGER_FELDER: Final = ("name", "rest", "menge", "behaelter", "warnung")
 
+#: Abschnitte je Einstellungsseite: Steuerung (was geschaltet wird), Sensoren (was gelesen wird),
+#: Konfiguration (wie gearbeitet wird). Reihenfolge = Reihenfolge im Formular.
+ABSCHNITT_NAMEN: Final = ("steuerung", "sensoren", "konfiguration")
+ABSCHNITTE: Final[dict[str, dict[str, tuple[str, ...]]]] = {
+    "temperatur": {
+        "sensoren": (CONF_TEMPERATUR, CONF_TEMPERATUR_2, CONF_RAUMTEMPERATUR),
+        "konfiguration": (
+            CONF_LITER, CONF_SPERRZEIT, CONF_ALARM_ABSTAND, CONF_PLAUSIBEL_MIN, CONF_PLAUSIBEL_MAX,
+            CONF_MAX_SPRUNG, CONF_AUSFALL_NACH, CONF_VERALTET_NACH, CONF_MAX_ABWEICHUNG, CONF_RAUM_ABWEICHUNG,
+        ),
+    },
+    "heizen": {
+        "steuerung": (HEIZSTAB,),
+        "sensoren": (conf_zaehler(HEIZSTAB),),
+        "konfiguration": (conf_watt(HEIZSTAB),),
+    },
+    "kuehlen": {
+        "steuerung": (KUEHLUNG,),
+        "sensoren": (conf_zaehler(KUEHLUNG),),
+        "konfiguration": (conf_watt(KUEHLUNG),),
+    },
+    "beleuchtung": {
+        "steuerung": (LICHT, CONF_LICHT_DIMMBAR),
+        "sensoren": (conf_zaehler(LICHT), CONF_WERKTAG_SENSOR),
+        "konfiguration": (
+            conf_watt(LICHT), CONF_LICHT_ZEITQUELLE, CONF_LICHT_VERSATZ_AN, CONF_LICHT_VERSATZ_AUS, CONF_LICHT_WIEDERHOLEN,
+        ),
+    },
+    "co2": {
+        "steuerung": (CO2,),
+        "sensoren": (conf_zaehler(CO2), CONF_PH_SENSOR),
+        "konfiguration": (conf_watt(CO2), CONF_CO2_MODUS),
+    },
+    "filterpumpe": {
+        "steuerung": (PUMPE, CONF_PUMPE_STUFE),
+        "sensoren": (conf_zaehler(PUMPE), CONF_PUMPE_STOERUNGEN),
+        "konfiguration": (CONF_FILTERART, conf_watt(PUMPE), CONF_PUMPE_WARNUNG_NACH, CONF_PUMPE_WIEDER_AN),
+    },
+    "wartung": {
+        "konfiguration": (CONF_FILTER_MATTEN, CONF_WARTUNG_PUMPE_AUS, CONF_ERINNERUNG_UHRZEIT, CONF_VORWARNUNG_TAGE),
+    },
+    "nachfuellen": {
+        "steuerung": (CONF_NF_PUMPE,),
+        "sensoren": (CONF_NF_SENSOR, CONF_NF_NIEDRIG_BEI, CONF_NF_SENSOR_HOCH, CONF_NF_HOCH_BEI),
+        "konfiguration": (
+            CONF_NF_FOERDERMENGE, CONF_NF_MENGE, CONF_NF_MAX_LAUFZEIT, CONF_NF_VERZOEGERUNG, CONF_NF_NACHLAUF,
+            CONF_NF_PAUSE, CONF_NF_MAX_LAEUFE, CONF_NF_MAX_LITER, CONF_NF_VORRAT,
+        ),
+    },
+    "leckage": {
+        "sensoren": (CONF_LECK_SENSOREN,),
+        "konfiguration": (CONF_LECK_AUSSCHALTEN,),
+    },
+    "system": {
+        "sensoren": (CONF_GESAMT_ZAEHLER, CONF_STROMPREIS_ENTITAET),
+        "konfiguration": (CONF_BENACHRICHTIGEN, CONF_ERREICHBAR_MELDEN),
+    },
+}
+
 #: Felder je Einstellungsseite (Reihenfolge = Reihenfolge im Formular).
 SEITEN: Final[dict[str, tuple[str, ...]]] = {
-    "temperatur": (CONF_TEMPERATUR, CONF_TEMPERATUR_2, CONF_RAUMTEMPERATUR, CONF_LITER),
-    "heizen_kuehlen": (
-        HEIZSTAB, conf_zaehler(HEIZSTAB), conf_watt(HEIZSTAB),
-        KUEHLUNG, conf_zaehler(KUEHLUNG), conf_watt(KUEHLUNG),
-    ),
-    "beleuchtung": (
-        LICHT, conf_zaehler(LICHT), conf_watt(LICHT), CONF_LICHT_DIMMBAR,
-        CONF_LICHT_ZEITQUELLE, CONF_LICHT_VERSATZ_AN, CONF_LICHT_VERSATZ_AUS, CONF_WERKTAG_SENSOR,
-    ),
-    "co2": (CO2, conf_zaehler(CO2), conf_watt(CO2), CONF_CO2_MODUS, CONF_PH_SENSOR),
-    "filterpumpe": (
-        CONF_FILTERART, CONF_FILTER_MATTEN,
-        PUMPE, conf_zaehler(PUMPE), conf_watt(PUMPE), CONF_PUMPE_STUFE, CONF_PUMPE_STOERUNGEN,
-        CONF_PUMPE_WARNUNG_NACH, CONF_PUMPE_WIEDER_AN, CONF_WARTUNG_PUMPE_AUS,
-    ),
-    "nachfuellen": (
-        CONF_NF_PUMPE, CONF_NF_SENSOR, CONF_NF_NIEDRIG_BEI, CONF_NF_SENSOR_HOCH, CONF_NF_HOCH_BEI,
-        CONF_NF_FOERDERMENGE, CONF_NF_MENGE, CONF_NF_MAX_LAUFZEIT, CONF_NF_VERZOEGERUNG,
-        CONF_NF_NACHLAUF, CONF_NF_PAUSE, CONF_NF_MAX_LAEUFE, CONF_NF_MAX_LITER, CONF_NF_VORRAT,
-    ),
-    "leckage": (CONF_LECK_SENSOREN, CONF_LECK_AUSSCHALTEN),
+    **{seite: tuple(f for teil in abschnitte.values() for f in teil) for seite, abschnitte in ABSCHNITTE.items()},
     "duenger": tuple(conf_duenger(k, f) for k in DUENGER_KANAELE for f in DUENGER_FELDER),
-    "sicherheit": (
-        CONF_PLAUSIBEL_MIN, CONF_PLAUSIBEL_MAX, CONF_MAX_SPRUNG, CONF_AUSFALL_NACH,
-        CONF_VERALTET_NACH, CONF_MAX_ABWEICHUNG, CONF_RAUM_ABWEICHUNG, CONF_SPERRZEIT,
-        CONF_ALARM_ABSTAND, CONF_ERREICHBAR_MELDEN,
-    ),
-    "benachrichtigung": (
-        CONF_STROMPREIS_ENTITAET, CONF_GESAMT_ZAEHLER, CONF_BENACHRICHTIGEN, CONF_ERINNERUNG_UHRZEIT,
-        CONF_VORWARNUNG_TAGE,
-    ),
 }
 
 STANDARDWERTE: Final[dict[str, Any]] = {
@@ -174,6 +206,7 @@ STANDARDWERTE: Final[dict[str, Any]] = {
     CONF_LICHT_ZEITQUELLE: ZEITQUELLE_UHRZEIT,
     CONF_LICHT_VERSATZ_AN: 0.0,
     CONF_LICHT_VERSATZ_AUS: 0.0,
+    CONF_LICHT_WIEDERHOLEN: 0.0,
     CONF_CO2_MODUS: CO2_MODUS_LICHT,
     CONF_FILTERART: FILTER_AUSSEN,
     CONF_FILTER_MATTEN: 1.0,
