@@ -6,6 +6,7 @@ import asyncio
 from collections import defaultdict
 from collections.abc import Callable, Coroutine
 from datetime import date, datetime, time, timedelta
+import inspect
 import json
 import logging
 from pathlib import Path
@@ -72,6 +73,18 @@ type AquariumConfigEntry = ConfigEntry[AquariumSteuerung]
 
 NICHT_DA = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
+#: Seit Home Assistant 2026.11 verweisen Untergeräte über die Geräte-ID (``via_device_id``) auf ihr Hauptgerät.
+VIA_DEVICE_ID = "via_device_id" in getattr(DeviceInfo, "__annotations__", {}) or (
+    "via_device_id" in inspect.signature(dr.DeviceRegistry.async_get_or_create).parameters
+)
+
+
+def geraet_suchen(registry: dr.DeviceRegistry, kennung: tuple[str, str], entry_id: str) -> dr.DeviceEntry | None:
+    """Gerät zu einer Kennung – ab Home Assistant 2026.10 auf den eigenen Eintrag beschränkt."""
+    if hasattr(registry, "async_get_device_by_identifier"):
+        return registry.async_get_device_by_identifier(kennung, entry_id)
+    return registry.async_get_device(identifiers={kennung})
+
 
 class Baustein:
     """Gemeinsame Schnittstelle der Bausteine."""
@@ -131,7 +144,9 @@ class AquariumSteuerung:
             model=MODELL,
             sw_version=VERSION,
         )
-        haupt = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        haupt = geraet_suchen(dr.async_get(hass), (DOMAIN, entry.entry_id), entry.entry_id)
+        #: Geräte-ID des Aquariums (Hauptgerät) – darauf verweisen die Untergeräte
+        self.hauptgeraet_id: str | None = haupt.id if haupt is not None else None
         #: Name des Hauptgeräts, wie er in Home Assistant steht (auch umbenannt) – Basis der Untergeräte
         self.geraetename: str = (haupt.name_by_user or haupt.name) if haupt is not None else entry.title
         #: Untergeräte, die schon Raum und Labels des Hauptgeräts bekommen haben
@@ -210,19 +225,23 @@ class AquariumSteuerung:
         if bereich == SYSTEM:
             return self.device_info
         name = bereich_name(bereich, self.sprache)
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.entry.entry_id}_{bereich}")},
-            name=f"{self.geraetename} {name}",
-            manufacturer=HERSTELLER,
-            model=f"{MODELL} – {name}",
-            sw_version=VERSION,
-            via_device=(DOMAIN, self.entry.entry_id),
-        )
+        daten: dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{self.entry.entry_id}_{bereich}")},
+            "name": f"{self.geraetename} {name}",
+            "manufacturer": HERSTELLER,
+            "model": f"{MODELL} – {name}",
+            "sw_version": VERSION,
+        }
+        if VIA_DEVICE_ID and self.hauptgeraet_id:
+            daten["via_device_id"] = self.hauptgeraet_id
+        else:
+            daten["via_device"] = (DOMAIN, self.entry.entry_id)
+        return DeviceInfo(**daten)
 
     @callback
     def hauptgeraet_anlegen(self) -> None:
         """Das Aquarium als Gerät anlegen, bevor die Untergeräte darauf verweisen."""
-        dr.async_get(self.hass).async_get_or_create(
+        haupt = dr.async_get(self.hass).async_get_or_create(
             config_entry_id=self.entry.entry_id,
             identifiers={(DOMAIN, self.entry.entry_id)},
             name=self.entry.title,
@@ -230,19 +249,20 @@ class AquariumSteuerung:
             model=MODELL,
             sw_version=VERSION,
         )
+        self.hauptgeraet_id = haupt.id
 
     @callback
     def untergeraete_einrichten(self) -> None:
         """Neue Untergeräte einmalig in den Raum des Aquariums legen und seine Labels übernehmen."""
         registry = dr.async_get(self.hass)
-        haupt = registry.async_get_device(identifiers={(DOMAIN, self.entry.entry_id)})
+        haupt = geraet_suchen(registry, (DOMAIN, self.entry.entry_id), self.entry.entry_id)
         if haupt is None:
             return
         neu = False
         for bereich in BEREICHE:
             if bereich in self.untergeraete:
                 continue
-            geraet = registry.async_get_device(identifiers={(DOMAIN, f"{self.entry.entry_id}_{bereich}")})
+            geraet = geraet_suchen(registry, (DOMAIN, f"{self.entry.entry_id}_{bereich}"), self.entry.entry_id)
             if geraet is None:
                 continue
             aenderungen: dict[str, Any] = {}
@@ -546,6 +566,11 @@ class AquariumSteuerung:
         self.entry.async_create_background_task(self.hass, coro, name=f"{DOMAIN} {name}")
 
     @callback
+    def hintergrund(self, coro: Coroutine[Any, Any, Any], name: str) -> None:
+        """Aufgabe im Hintergrund starten (endet mit der Integration)."""
+        self._hintergrund(coro, name)
+
+    @callback
     def schalten(
         self,
         entity_id: str | None,
@@ -613,6 +638,36 @@ class AquariumSteuerung:
         self._hintergrund(
             self._async_dienst_aufrufen("light", "turn_on", daten, entity_id), f"licht {entity_id}"
         )
+
+    @callback
+    def licht_setzen_gruppe(self, befehle: list[tuple[str, float]], *, uebergang: float | None = None) -> None:
+        """Mehrere dimmbare Lampen nacheinander setzen (0 = aus) – manche Steuerungen (Sunriser) vertragen
+        nur eine Verbindung gleichzeitig."""
+        if not self.bereit:
+            return
+        aufrufe: list[tuple[str, str, dict[str, Any], str]] = []
+        jetzt = self.utc()
+        for entity_id, prozent in befehle:
+            if not self.verfuegbar(entity_id):
+                continue
+            if prozent <= 0:
+                self._befehle[entity_id] = (False, jetzt)
+                aufrufe.append(("homeassistant", "turn_off", {"entity_id": entity_id}, entity_id))
+                continue
+            daten: dict[str, Any] = {"entity_id": entity_id, "brightness_pct": round(prozent)}
+            zustand = self.zustand(entity_id)
+            unterstuetzt = int((zustand.attributes.get("supported_features") or 0) if zustand else 0)
+            if uebergang and unterstuetzt & 32:  # LightEntityFeature.TRANSITION
+                daten["transition"] = uebergang
+            self._befehle[entity_id] = (round(prozent), jetzt)
+            aufrufe.append(("light", "turn_on", daten, entity_id))
+        if aufrufe:
+            self._hintergrund(self._async_lampen_nacheinander(aufrufe), "licht")
+
+    async def _async_lampen_nacheinander(self, aufrufe: list[tuple[str, str, dict[str, Any], str]]) -> None:
+        async with self._sperren["lampen"]:
+            for domain, dienst, daten, entity_id in aufrufe:
+                await self._async_dienst_aufrufen(domain, dienst, daten, entity_id)
 
     @callback
     def dienst(self, domain: str, dienst: str, daten: dict[str, Any]) -> None:

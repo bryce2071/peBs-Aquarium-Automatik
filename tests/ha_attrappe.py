@@ -102,6 +102,7 @@ class Abschnitt:
 
 
 def callback(funktion: Callable[..., Any]) -> Callable[..., Any]:
+    funktion._hass_callback = True  # type: ignore[attr-defined] – wie Home Assistant: läuft in der Ereignisschleife
     return funktion
 
 
@@ -174,17 +175,24 @@ class Dienste:
         self.fehler: dict[tuple[str, str, str | None], Exception] = {}
         self.notify = ["mobile_app_handy", "persistent_notification", "send_message"]
         self.reagieren = True
+        #: Antworten von Diensten (domain, dienst) → Funktion(daten) → Antwort
+        self.antworten: dict[tuple[str, str], Callable[[dict[str, Any]], Any]] = {}
 
     async def async_call(self, domain: str, dienst: str, daten: dict[str, Any],
-                         blocking: bool = False, **_: Any) -> None:
+                         blocking: bool = False, return_response: bool = False, **_: Any) -> Any:
         await asyncio.sleep(0)
         self.aufrufe.append((domain, dienst, copy.deepcopy(daten)))
         eid = daten.get("entity_id")
         if (fehler := self.fehler.get((domain, dienst, eid if isinstance(eid, str) else None))) is not None:
             raise fehler
+        if (antwort := self.antworten.get((domain, dienst))) is not None:
+            return antwort(copy.deepcopy(daten))
         if not self.reagieren:
-            return
-        if domain == "homeassistant" and dienst in ("turn_on", "turn_off"):
+            return None
+        if domain == "select" and dienst == "select_option":
+            zustand = self._hass.states.get(eid)
+            self._hass.states.setzen(eid, daten["option"], dict(zustand.attributes) if zustand else {})
+        elif domain == "homeassistant" and dienst in ("turn_on", "turn_off"):
             self._hass.states.setzen(eid, "on" if dienst == "turn_on" else "off")
         elif domain == "light" and dienst == "turn_on":
             zustand = self._hass.states.get(eid)
@@ -251,7 +259,7 @@ class Eintraege:
                 if info is not None:  # wie Home Assistant: Gerät der Entität anlegen
                     DeviceRegistry(hass).async_get_or_create(
                         config_entry_id=entry.entry_id, identifiers=info.identifiers, name=info.name,
-                        via_device=info.via_device,
+                        via_device=info.via_device, via_device_id=info.via_device_id,
                     )
 
     async def async_unload_platforms(self, entry: ConfigEntry, plattformen: list[str]) -> bool:
@@ -594,6 +602,7 @@ class DeviceInfo:
     model: str | None = None
     sw_version: str | None = None
     via_device: tuple[str, str] | None = None
+    via_device_id: str | None = None
 
 
 @dataclass
@@ -663,9 +672,15 @@ class DeviceRegistry:
                 return geraet
         return None
 
+    def async_get_device_by_identifier(self, kennung: tuple[str, str], config_entry_id: str) -> Geraet | None:
+        for geraet in self._hass.geraete.values():
+            if kennung in geraet.identifiers and geraet.config_entry_id in (config_entry_id, None):
+                return geraet
+        return None
+
     def async_get_or_create(
         self, *, config_entry_id: str, identifiers: set[tuple[str, str]], name: str | None = None,
-        via_device: tuple[str, str] | None = None, **_weitere: Any,
+        via_device: tuple[str, str] | None = None, via_device_id: str | None = None, **_weitere: Any,
     ) -> Geraet:
         geraet = self.async_get_device(identifiers=identifiers)
         if geraet is None:
@@ -677,6 +692,8 @@ class DeviceRegistry:
         if via_device:
             oben = self.async_get_device(identifiers={via_device})
             geraet.via_device_id = oben.id if oben else None
+        if via_device_id:
+            geraet.via_device_id = via_device_id
         return geraet
 
     def async_update_device(self, device_id: str, **aenderungen: Any) -> Geraet:
@@ -765,7 +782,8 @@ def installieren() -> None:
         async_entries_for_config_entry=async_entries_for_config_entry,
         async_entries_for_device=async_entries_for_device,
     )
-    _modul("homeassistant.helpers.device_registry", DeviceInfo=DeviceInfo, async_get=dr_async_get)
+    _modul("homeassistant.helpers.device_registry", DeviceInfo=DeviceInfo, async_get=dr_async_get,
+           DeviceRegistry=DeviceRegistry, DeviceEntry=Geraet)
     _modul(
         "homeassistant.helpers.event",
         async_track_state_change_event=async_track_state_change_event,

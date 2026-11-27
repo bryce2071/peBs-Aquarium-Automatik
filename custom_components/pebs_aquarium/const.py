@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.3.0"
+VERSION: Final = "1.4.0"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -61,6 +61,8 @@ CONF_LICHT_VERSATZ_AUS: Final = "licht_versatz_aus"
 CONF_WERKTAG_SENSOR: Final = "werktag_sensor"
 #: Helligkeitsbefehl regelmäßig wiederholen (Sekunden, 0 = aus) – für Lampen, die ihn nur kurz übernehmen (Sunriser)
 CONF_LICHT_WIEDERHOLEN: Final = "licht_wiederholen"
+#: Sunriser: Lichtkurve in den Tagesplaner schreiben, damit der Sunriser selbst dimmt
+CONF_LICHT_UEBERTRAGEN: Final = "licht_uebertragen"
 ZEITQUELLE_UHRZEIT: Final = "uhrzeit"
 ZEITQUELLE_SONNE: Final = "sonne"
 
@@ -160,7 +162,8 @@ ABSCHNITTE: Final[dict[str, dict[str, tuple[str, ...]]]] = {
         "steuerung": (LICHT, CONF_LICHT_DIMMBAR),
         "sensoren": (conf_zaehler(LICHT), CONF_WERKTAG_SENSOR),
         "konfiguration": (
-            conf_watt(LICHT), CONF_LICHT_ZEITQUELLE, CONF_LICHT_VERSATZ_AN, CONF_LICHT_VERSATZ_AUS, CONF_LICHT_WIEDERHOLEN,
+            conf_watt(LICHT), CONF_LICHT_ZEITQUELLE, CONF_LICHT_VERSATZ_AN, CONF_LICHT_VERSATZ_AUS,
+            CONF_LICHT_UEBERTRAGEN, CONF_LICHT_WIEDERHOLEN,
         ),
     },
     "co2": {
@@ -207,6 +210,7 @@ STANDARDWERTE: Final[dict[str, Any]] = {
     CONF_LICHT_VERSATZ_AN: 0.0,
     CONF_LICHT_VERSATZ_AUS: 0.0,
     CONF_LICHT_WIEDERHOLEN: 0.0,
+    CONF_LICHT_UEBERTRAGEN: False,
     CONF_CO2_MODUS: CO2_MODUS_LICHT,
     CONF_FILTERART: FILTER_AUSSEN,
     CONF_FILTER_MATTEN: 1.0,
@@ -360,6 +364,12 @@ SCHALT_WIEDERHOLUNG: Final = timedelta(seconds=30)
 SCHALT_WIEDERHOLUNG_NF: Final = timedelta(seconds=5)
 #: Takt für Energiezählung, Zeitabläufe und Erinnerungen (Sekunden).
 TAKT_S: Final = 60.0
+#: Sunriser: Eine Helligkeit aus Home Assistant hält er nur ca. 60 s – bei Abweichungen vom Plan so oft neu senden.
+HALTEN_SUNRISER: Final = timedelta(seconds=30)
+#: Sunriser: Kurve und Betriebsart spätestens so oft mit dem Gerät abgleichen (auch ohne Änderung).
+SUNRISER_ABGLEICH: Final = timedelta(minutes=10)
+#: Sunriser: nach einem Fehler frühestens so spät erneut versuchen.
+SUNRISER_NEUER_VERSUCH: Final = timedelta(minutes=5)
 #: Ein Ausfall zählt erst ab dieser Dauer (kurze Aussetzer werden ignoriert).
 AUSFALL_ZAEHLT_AB: Final = timedelta(seconds=30)
 #: Mindestlaufzeit des Heizstabs, bevor seine Wirkung beurteilt wird.

@@ -418,11 +418,20 @@ PLAN_HILFE = (
     "bei Pausen dazwischen mit der Dimmzeit.</small>"
 )
 
-#: Hinweis, wer das Licht schaltet (Sunriser-Programm oder Automatik)
+#: Hinweis, wer das Licht schaltet (Sunriser mit übertragenem Plan, Automatik oder eigenes Programm der Lampe)
 LICHT_HINWEIS = (
-    f"{{% if is_state('{LICHT_AUTOMATIK}', 'on') %}}"
-    "⚠️ **Lichtautomatik an:** Schalte das eigene Programm der Lampe (z. B. im Sunriser) aus – sonst "
-    "überschreibt es die Helligkeit, die die Automatik vorgibt."
+    f"{{% if state_attr('{LICHT_PLAN}', 'sunriser_uebertragung') %}}"
+    "✅ **Der Sunriser fährt den Lichtplan selbst** (Tagesplaner) – auch wenn Home Assistant einmal nicht läuft. "
+    "Änderungen an Plan, Helligkeit und Dimmzeiten werden sofort übertragen; Licht von Hand geht weiterhin."
+    f"{{% if state_attr('{LICHT_PLAN}', 'sunriser_kurve') %}}<br><small>Kurve heute: "
+    f"{{{{ state_attr('{LICHT_PLAN}', 'sunriser_kurve') }}}}</small>{{% endif %}}"
+    f"{{% if state_attr('{LICHT_PLAN}', 'sunriser_fehler') %}}<br>⚠️ Übertragung fehlgeschlagen: "
+    f"{{{{ state_attr('{LICHT_PLAN}', 'sunriser_fehler') }}}} – die Integration versucht es in ein paar Minuten "
+    "erneut.{% endif %}"
+    f"{{% elif is_state('{LICHT_AUTOMATIK}', 'on') %}}"
+    "⚠️ **Lichtautomatik an:** Schalte das eigene Programm der Lampe aus – sonst überschreibt es die Helligkeit, "
+    "die die Automatik vorgibt. Beim Sunriser geht das von selbst mit „Lichtplan in den Sunriser übertragen“ "
+    "(Einstellungen → Beleuchtung)."
     "{% else %}"
     "ℹ️ **Lichtautomatik aus:** Die Lampe schaltet mit ihrem eigenen Programm. Trag den Lichtplan trotzdem so ein, "
     "wie sie schaltet"

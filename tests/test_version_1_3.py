@@ -162,7 +162,8 @@ async def test_untergeraete_mit_raum_und_label_des_aquariums() -> None:
     entry = await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [LAMPE], "co2": CO2, "filterpumpe": PUMPE})
     licht = entitaet(hass, "switch.aquarium_beleuchtung")
     assert licht._attr_device_info.identifiers == {(DOMAIN, "eintrag1_beleuchtung")}
-    assert licht._attr_device_info.via_device == (DOMAIN, "eintrag1")
+    assert licht._attr_device_info.via_device_id == haupt.id  # ab HA 2026.11 über die Geräte-ID
+    assert licht._attr_device_info.via_device is None
     assert licht._attr_device_info.name == "Pits Aquarium Beleuchtung"
     assert licht._attr_name is None  # stellt das Untergerät selbst dar
     assert ("switch", "beleuchtung") in HAUPTENTITAETEN

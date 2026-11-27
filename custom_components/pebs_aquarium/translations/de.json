@@ -163,6 +163,7 @@
               "licht_zeitquelle": "Lichtzeiten",
               "licht_versatz_an": "Versatz Sonnenaufgang",
               "licht_versatz_aus": "Versatz Sonnenuntergang",
+              "licht_uebertragen": "Lichtplan in den Sunriser übertragen",
               "licht_wiederholen": "Befehl wiederholen alle"
             },
             "data_description": {
@@ -170,7 +171,8 @@
               "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
               "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
               "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
-              "licht_wiederholen": "Manche Lampensteuerungen (z. B. Sunriser) übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen."
+              "licht_uebertragen": "Nur für Sunriser-Lampen (Integration „SunRiser“): Die Integration schreibt die Lichtkurve des Tages – Plan, Helligkeit und Dimmzeiten – in den Tagesplaner jedes Kanals und stellt ihn auf „Tagesplaner“. Der Sunriser dimmt dann selbst, auch wenn Home Assistant einmal nicht läuft. Änderungen am Plan werden sofort übertragen, Licht von Hand geht weiterhin. Mit der Lichtautomatik aus fährt der Sunriser wieder sein eigenes Programm.",
+              "licht_wiederholen": "Manche Lampensteuerungen übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen. Für Sunriser-Lampen besser „Lichtplan in den Sunriser übertragen“ nutzen."
             }
           }
         }
@@ -656,6 +658,7 @@
               "licht_zeitquelle": "Lichtzeiten",
               "licht_versatz_an": "Versatz Sonnenaufgang",
               "licht_versatz_aus": "Versatz Sonnenuntergang",
+              "licht_uebertragen": "Lichtplan in den Sunriser übertragen",
               "licht_wiederholen": "Befehl wiederholen alle"
             },
             "data_description": {
@@ -663,7 +666,8 @@
               "licht_zeitquelle": "Vorschlag für den Lichtplan: feste Uhrzeiten oder echter Sonnenstand („SA–SU“). Im Plan selbst gehen beide, z. B. „SA–13:00, 15:00–SU“.",
               "licht_versatz_an": "Minuten nach (+) bzw. vor (−) Sonnenaufgang – gilt für „SA“ im Plan.",
               "licht_versatz_aus": "Minuten nach (+) bzw. vor (−) Sonnenuntergang – gilt für „SU“ im Plan.",
-              "licht_wiederholen": "Manche Lampensteuerungen (z. B. Sunriser) übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen."
+              "licht_uebertragen": "Nur für Sunriser-Lampen (Integration „SunRiser“): Die Integration schreibt die Lichtkurve des Tages – Plan, Helligkeit und Dimmzeiten – in den Tagesplaner jedes Kanals und stellt ihn auf „Tagesplaner“. Der Sunriser dimmt dann selbst, auch wenn Home Assistant einmal nicht läuft. Änderungen am Plan werden sofort übertragen, Licht von Hand geht weiterhin. Mit der Lichtautomatik aus fährt der Sunriser wieder sein eigenes Programm.",
+              "licht_wiederholen": "Manche Lampensteuerungen übernehmen eine Helligkeit aus Home Assistant nur kurz und kehren dann zu ihrem eigenen Programm zurück. Dann hier z. B. 30 Sekunden eintragen: Die Lichtautomatik schickt die Helligkeit neu, solange das Licht an sein soll. 0 = nicht wiederholen. Für Sunriser-Lampen besser „Lichtplan in den Sunriser übertragen“ nutzen."
             }
           }
         }

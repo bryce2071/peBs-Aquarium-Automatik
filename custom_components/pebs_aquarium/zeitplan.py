@@ -196,6 +196,53 @@ def helligkeit(
     return 0.0
 
 
+def tageskurve(
+    plan: Tagesplan,
+    tag: date,
+    maximum: float,
+    rampe_auf: timedelta,
+    rampe_ab: timedelta,
+    rampe_zwischen: timedelta | None = None,
+) -> list[tuple[int, int]]:
+    """Die Helligkeit eines Tages als Stützpunkte (Minute 0–1440, Prozent) – derselbe Verlauf wie :func:`helligkeit`.
+
+    Für Lampen, die den Tag selbst fahren und zwischen den Punkten gleichmäßig dimmen (Sunriser-Tagesplaner).
+    Minuten sind Uhrzeit (auch an Tagen mit Zeitumstellung), jede Rampe dauert mindestens eine Minute,
+    Abschnitte unter zwei Minuten entfallen. Ein Tag ohne Licht ergibt ``[(0, 0)]``.
+    """
+    zwischen = rampe_auf if rampe_zwischen is None else rampe_zwischen
+    hoch = int(min(100, max(1, round(maximum))))
+    abschnitte = plan.abschnitte()
+
+    def minute(zeitpunkt: datetime) -> float:
+        if zeitpunkt.date() < tag:
+            return 0.0
+        if zeitpunkt.date() > tag:
+            return 1440.0
+        return zeitpunkt.hour * 60 + zeitpunkt.minute + zeitpunkt.second / 60
+
+    punkte: list[tuple[int, int]] = []
+    for i, (von, bis) in enumerate(abschnitte):
+        auf = rampe_auf if i == 0 else zwischen
+        ab = rampe_ab if i == len(abschnitte) - 1 else zwischen
+        summe, dauer = auf + ab, bis - von
+        if summe > dauer and summe > timedelta(0):
+            faktor = dauer / summe
+            auf, ab = auf * faktor, ab * faktor
+        anfang, ende = round(minute(von)), round(minute(bis))
+        if ende - anfang < 2:
+            continue
+        oben_ab = max(anfang + 1, round(minute(von + auf)))
+        oben_bis = min(ende - 1, round(minute(bis - ab)))
+        if oben_ab > oben_bis:
+            oben_ab = oben_bis = (anfang + ende) // 2
+        for punkt in ((anfang, 0), (oben_ab, hoch), (oben_bis, hoch), (ende, 0)):
+            if punkte and punkte[-1][0] == punkt[0]:
+                continue  # gleiche Minute (Rundung) – gleicher Wert
+            punkte.append(punkt)
+    return punkte or [(0, 0)]
+
+
 def ueberblenden(von: float, nach: float, start: datetime, jetzt: datetime, dauer: timedelta) -> float:
     """Sanft von ``von`` nach ``nach`` über ``dauer`` (z. B. Licht von Hand an/aus)."""
     if dauer <= timedelta(0) or jetzt >= start + dauer:

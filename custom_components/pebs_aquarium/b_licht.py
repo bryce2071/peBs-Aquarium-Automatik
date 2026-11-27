@@ -1,14 +1,20 @@
-"""Baustein Licht und CO2: Pläne mit beliebig vielen Zeiten, immer gedimmt, Handbetrieb, CO2 nach Licht oder eigenem Plan, pH."""
+"""Baustein Licht und CO2: Pläne mit beliebig vielen Zeiten, immer gedimmt, Handbetrieb, CO2 nach Licht oder eigenem Plan, pH.
+
+Mit „Lichtplan in den Sunriser übertragen“ fährt der Sunriser die Lichtkurve selbst (Tagesplaner); die
+Integration schreibt sie hinein und sendet nur noch bei Abweichungen vom Plan (von Hand, Übergang, Leck).
+"""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import State
+from homeassistant.core import State, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 
 from .const import (
@@ -16,6 +22,7 @@ from .const import (
     CO2_MODUS_LICHT,
     CONF_CO2_MODUS,
     CONF_LICHT_DIMMBAR,
+    CONF_LICHT_UEBERTRAGEN,
     CONF_LICHT_VERSATZ_AN,
     CONF_LICHT_VERSATZ_AUS,
     CONF_LICHT_WIEDERHOLEN,
@@ -33,6 +40,7 @@ from .const import (
     E_PH_ALARM,
     E_PH_HYSTERESE,
     E_PH_ZIEL,
+    HALTEN_SUNRISER,
     LICHT,
     P_CO2_WERKTAG,
     P_CO2_WOCHENENDE,
@@ -41,11 +49,14 @@ from .const import (
     S_CO2_AUTOMATIK,
     S_LICHTAUTOMATIK,
     SCHALT_WIEDERHOLUNG,
+    SUNRISER_ABGLEICH,
+    SUNRISER_NEUER_VERSUCH,
     ZEITQUELLE_SONNE,
 )
 from .dauer import Dauerzaehler
 from .hilfen import zahl_text
 from .steuerung import NICHT_DA, Baustein
+from .sunriser import SUNRISER, TAGESPLANER, Kanal, kanaele, kurve_text, markierungen
 from .zeitplan import (
     Tagesplan,
     braucht_sonne,
@@ -54,6 +65,7 @@ from .zeitplan import (
     ist_werktag,
     naechste_grenze,
     plan_lesen_sicher,
+    tageskurve,
     tagesplan,
     ueberblenden,
 )
@@ -65,6 +77,8 @@ if TYPE_CHECKING:
 HELLIGKEIT_SCHRITT = 1.0
 #: Während Dimmrampen wird öfter nachgestellt als im Minutentakt (sanfter ohne Übergangsfunktion).
 FEINTAKT_S = 20.0
+#: Pause zwischen zwei Schreibvorgängen beim Sunriser (er bedient nur eine Verbindung gleichzeitig).
+SUNRISER_PAUSE_S = 0.5
 
 
 @dataclass(slots=True)
@@ -120,6 +134,20 @@ class LichtBaustein(Baustein):
         self.lichtzeit = Dauerzaehler()
         self._an_seit: datetime | None = None
 
+        #: Sunriser-Kanäle, in deren Tagesplaner die Lichtkurve geschrieben wird (leer = Übertragung aus)
+        self.kanaele: list[Kanal] = kanaele(st.hass, self.dimmbar) if o.get(CONF_LICHT_UEBERTRAGEN) else []
+        sunriser_lampen = {k.lampe for k in self.kanaele}
+        #: Lampen, die weiterhin direkt gesteuert werden (keine Sunriser-Kanäle)
+        self._direkt: list[str] = [eid for eid in self.dimmbar if eid not in sunriser_lampen]
+        #: Betriebsart der Sunriser-Kanäle vor der Übernahme (Auswahl-Entität → Option) – zum Zurückstellen
+        self.sunriser_vorher: dict[str, str] = {}
+        self.sunriser_kurve: list[tuple[int, int]] | None = None
+        self.sunriser_fehler: str | None = None
+        self.sunriser_abgeglichen: datetime | None = None
+        self._abgleich_laeuft = False
+        self._abgleich_signatur: tuple[Any, ...] | None = None
+        self._abgleich_versuch: tuple[datetime, tuple[Any, ...]] | None = None
+
     # ------------------------------------------------------------------ Baustein
 
     @property
@@ -157,6 +185,9 @@ class LichtBaustein(Baustein):
         elif daten.get("an_heute_tag"):
             # Version 1.2 kannte nur die Licht-an-Zeit von heute – damit beginnen die Summen.
             self.lichtzeit = Dauerzaehler.aus_tageswert(daten["an_heute_tag"], float(daten.get("an_heute_s") or 0))
+        vorher = daten.get("sunriser_vorher")
+        if isinstance(vorher, dict):
+            self.sunriser_vorher = {str(k): str(v) for k, v in vorher.items() if isinstance(v, str)}
 
     def speichern(self) -> dict[str, Any]:
         """Lichtzustand vor einem Leckalarm, Handbetrieb, Beleuchtungsdauer."""
@@ -173,15 +204,17 @@ class LichtBaustein(Baustein):
             "licht_vor_leck": self.licht_vor_leck,
             "hand": hand,
             "lichtzeit": self.lichtzeit.als_dict(),
+            "sunriser_vorher": dict(self.sunriser_vorher),
         }
 
     def starten(self, jetzt: datetime) -> None:
-        """Nach dem Start sanft auf den Plan gehen."""
+        """Nach dem Start sanft auf den Plan gehen (der Sunriser fährt seine Kurve ohnehin weiter)."""
         self._licht_befohlen = None
-        if self.dimmbar and self.st.schalter[S_LICHTAUTOMATIK] and self.hand is None:
+        if self.dimmbar and self.st.schalter[S_LICHTAUTOMATIK] and self.hand is None and not self.kanaele:
             self.uebergang = (jetzt, self._ist_helligkeit())
         self._an_seit = jetzt if self.licht_an else None
         self.pruefen(jetzt)
+        self._sunriser_pruefen(jetzt, sofort=True)
 
     def stoppen(self) -> None:
         """Feintakt beenden."""
@@ -197,13 +230,16 @@ class LichtBaustein(Baustein):
                 # Lampe wieder erreichbar: Ein Befehl in der Zwischenzeit ging verloren – erneut senden.
                 self._licht_befohlen = None
                 self._befohlen_um = None
+                if any(k.lampe == entity_id for k in self.kanaele):
+                    self._sunriser_pruefen(jetzt, sofort=True)
         if entity_id in (self.ph_sensor, self.werktag_sensor, self.co2, self.steckdose) or entity_id in self.dimmbar:
             self.pruefen(jetzt)
 
     def takt(self, jetzt: datetime) -> None:
-        """Rampen, Pläne, Licht-an-Zeit."""
+        """Rampen, Pläne, Licht-an-Zeit, Abgleich mit dem Sunriser."""
         self._an_zaehlen(jetzt)
         self.pruefen(jetzt)
+        self._sunriser_pruefen(jetzt)
 
     # ------------------------------------------------------------------ Pläne
 
@@ -294,11 +330,20 @@ class LichtBaustein(Baustein):
             if self.licht_vor_leck is None:
                 self.licht_vor_leck = bool(st.ist_an(self.steckdose)) if self.steckdose else True
                 st.speichern_spaeter()
+            self.hand = None
+            self.uebergang = None
+            if self.kanaele:
+                # Der Sunriser kehrt sonst nach etwa einer Minute zu seiner Kurve zurück: Aus regelmäßig halten.
+                if self.steckdose:
+                    st.schalten(self.steckdose, False)
+                self.licht_soll = 0.0
+                self._befehlen(0.0)
+                self._feintakt_planen(0.0, self._maximum)
+                return
             for eid in [self.steckdose, *self.dimmbar]:
                 if eid:
                     st.schalten(eid, False)
             self._licht_befohlen = None
-            self.hand = None
             return
         if self.licht_vor_leck is not None:
             if not st.schalter[S_LICHTAUTOMATIK] and self.steckdose and self.licht_vor_leck:
@@ -310,7 +355,7 @@ class LichtBaustein(Baustein):
         automatik = st.schalter[S_LICHTAUTOMATIK]
         dimmzeit = self._dimmzeit
         maximum = self._maximum
-        if automatik and self._automatik_vorher is False and self.hand is None and self.dimmbar:
+        if automatik and self._automatik_vorher is False and self.hand is None and self.dimmbar and not self.kanaele:
             # Automatik eben eingeschaltet: sanft vom jetzigen Licht auf den Plan
             self.uebergang = (jetzt, self._ist_helligkeit())
         self._automatik_vorher = automatik
@@ -359,35 +404,65 @@ class LichtBaustein(Baustein):
             st.speichern_spaeter()
         self._feintakt_planen(soll, maximum)
 
-    def _wiederholen_faellig(self, soll: float) -> bool:
-        """Soll die Helligkeit jetzt erneut gesendet werden (Einstellung „Befehl wiederholen“)?"""
-        if self.wiederholen <= timedelta(0) or soll <= 0 or not self.dimmbar or self._befohlen_um is None:
-            return False
-        return self.st.utc() - self._befohlen_um >= self.wiederholen - timedelta(seconds=1)
+    @property
+    def sunriser_aktiv(self) -> bool:
+        """Fährt der Sunriser die Lichtkurve gerade selbst (Übertragung eingerichtet und Lichtautomatik an)?"""
+        return bool(self.kanaele) and self.st.schalter[S_LICHTAUTOMATIK]
 
-    def _weicht_ab(self, soll: float) -> bool:
+    @property
+    def _abweichung(self) -> bool:
+        """Weicht das Licht gerade vom Plan ab (von Hand, sanfter Übergang, Leckalarm)?"""
+        return self.hand is not None or self.uebergang is not None or self.st.leck_schaltet_aus(LICHT)
+
+    def _befehl_lampen(self) -> list[str]:
+        """Lampen, die jetzt Befehle bekommen – Sunriser-Kanäle mit Übertragung nur bei Abweichungen vom Plan."""
+        if self.sunriser_aktiv and not self._abweichung:
+            return self._direkt
+        return self.dimmbar
+
+    def _halten_alle(self) -> timedelta:
+        """Wie oft die Helligkeit neu gesendet wird – Sunriser-Kanäle bei Abweichungen vom Plan spätestens alle 30 s."""
+        if self.kanaele and self._abweichung:
+            return min(self.wiederholen, HALTEN_SUNRISER) if self.wiederholen > timedelta(0) else HALTEN_SUNRISER
+        return self.wiederholen
+
+    def _wiederholen_faellig(self, soll: float) -> bool:
+        """Soll die Helligkeit jetzt erneut gesendet werden (Einstellung „Befehl wiederholen“, Sunriser-Übertragung)?"""
+        halten = self._halten_alle()
+        if halten <= timedelta(0) or not self.dimmbar or self._befohlen_um is None:
+            return False
+        if soll <= 0 and not (self.kanaele and self._abweichung):
+            return False
+        return self.st.utc() - self._befohlen_um >= halten - timedelta(seconds=1)
+
+    def _weicht_ab(self, soll: float, lampen: list[str]) -> bool:
         """Passt An/Aus der Lampen nicht zum letzten Befehl (verloren gegangen, Programm der Lampe)?"""
         jetzt = self.st.utc()
         if self._befohlen_um is not None and jetzt - self._befohlen_um < SCHALT_WIEDERHOLUNG:
             return False
         an = soll > 0
-        lampen = self.dimmbar or ([self.steckdose] if self.steckdose else [])
-        return any((ist := self.st.ist_an(eid)) is not None and ist != an for eid in lampen)
+        geprueft = lampen or ([self.steckdose] if self.steckdose else [])
+        return any((ist := self.st.ist_an(eid)) is not None and ist != an for eid in geprueft)
 
     def _befehlen(self, soll: float) -> None:
         st = self.st
+        lampen = self._befehl_lampen()
+        if self.dimmbar and not lampen:
+            # Nur Sunriser-Kanäle, die dem Plan folgen: Der Sunriser fährt die Kurve selbst.
+            self._licht_befohlen = None
+            self._befohlen_um = None
+            return
         befohlen = self._licht_befohlen
         gleich = befohlen is not None and abs(soll - befohlen) < HELLIGKEIT_SCHRITT and (soll > 0) == (befohlen > 0)
         if gleich:
             if self._wiederholen_faellig(soll):
                 pass  # regelmäßig neu senden, damit die Lampe nicht zu ihrem eigenen Programm zurückkehrt
-            elif self._weicht_ab(soll):
+            elif self._weicht_ab(soll, lampen):
                 st.ereignis(st.t("licht_nachgeholt"), logbuch=False)
             else:
                 return
         if self.dimmbar:
-            for eid in self.dimmbar:
-                st.licht_setzen(eid, soll, uebergang=FEINTAKT_S - 1)
+            st.licht_setzen_gruppe([(eid, soll) for eid in lampen], uebergang=FEINTAKT_S - 1)
         elif self.steckdose:
             st.schalten(self.steckdose, soll > 0, erzwingen=befohlen is None or gleich or (soll > 0) != (befohlen > 0))
         if befohlen is None or (soll > 0) != (befohlen > 0):
@@ -399,25 +474,168 @@ class LichtBaustein(Baustein):
         self._befohlen_um = st.utc()
 
     def _feintakt_planen(self, soll: float, maximum: float) -> None:
-        """Während einer Rampe alle 20 s nachstellen – mit „Befehl wiederholen“ auch sonst, solange Licht an sein soll."""
+        """Während einer Rampe alle 20 s nachstellen – Helligkeit halten, wo die Lampe sonst ihr Programm fährt."""
         if not self.dimmbar or self._feintakt is not None:
             return
+        if not self._befehl_lampen():
+            return  # der Sunriser fährt die Kurve selbst
         in_rampe = (
             (self.hand is None and 0 < soll < maximum)
             or self.uebergang is not None
             or (self.hand is not None and soll != self.hand.ziel)
         )
-        halten = self.wiederholen > timedelta(0) and soll > 0
-        if not in_rampe and not halten:
+        halten = self._halten_alle()
+        dauerhaft = halten > timedelta(0) and (soll > 0 or (bool(self.kanaele) and self._abweichung))
+        if not in_rampe and not dauerhaft:
             return
-        verzoegerung = FEINTAKT_S if in_rampe else self.wiederholen.total_seconds()
+        verzoegerung = FEINTAKT_S if in_rampe else halten.total_seconds()
 
+        @callback
         def weiter(_jetzt: datetime) -> None:
+            # Als Callback in der Ereignisschleife – ohne @callback liefe das in einem Hilfsthread.
             self._feintakt = None
             if self.st.bereit:
                 self.pruefen(self.st.utc())
 
         self._feintakt = async_call_later(self.st.hass, verzoegerung, weiter)
+
+    # ------------------------------------------------------------------ Sunriser
+
+    def _tageskurve(self, tag: date) -> list[tuple[int, int]]:
+        """Lichtkurve eines Tages als Stützpunkte für den Tagesplaner."""
+        e = self.st.einstellungen
+        return tageskurve(
+            self.licht_fenster(tag), tag, self._maximum,
+            timedelta(minutes=e[E_LICHT_AUFGANG]), timedelta(minutes=e[E_LICHT_UNTERGANG]), self._dimmzeit,
+        )
+
+    def _signatur(self, aktiv: bool, kurve: list[tuple[int, int]] | None) -> tuple[Any, ...]:
+        """Alles, wovon der Abgleich abhängt – ändert sich etwas davon, wird sofort abgeglichen."""
+        st = self.st
+        return (
+            aktiv,
+            tuple(kurve or ()),
+            tuple(
+                (k.lampe, st.verfuegbar(k.lampe), getattr(st.zustand(k.manager), "state", None))
+                for k in self.kanaele
+            ),
+            tuple(sorted(self.sunriser_vorher.items())),
+        )
+
+    def _sunriser_pruefen(self, jetzt: datetime, *, sofort: bool = False) -> None:
+        """Lichtkurve und Betriebsart der Sunriser-Kanäle im Hintergrund abgleichen, wenn nötig."""
+        st = self.st
+        if (not self.kanaele and not self.sunriser_vorher) or self._abgleich_laeuft or not st.bereit:
+            return
+        aktiv = self.sunriser_aktiv
+        kurve = self._tageskurve(st.lokal(jetzt).date()) if aktiv else None
+        signatur = self._signatur(aktiv, kurve)
+        if not sofort:
+            if (
+                signatur == self._abgleich_signatur
+                and self.sunriser_abgeglichen is not None
+                and jetzt - self.sunriser_abgeglichen < SUNRISER_ABGLEICH
+            ):
+                return
+            if self._abgleich_versuch is not None:
+                zuletzt, alte = self._abgleich_versuch
+                if alte == signatur and jetzt - zuletzt < SUNRISER_NEUER_VERSUCH:
+                    return
+        self._abgleich_laeuft = True
+        self._abgleich_versuch = (jetzt, signatur)
+        st.hintergrund(self._async_abgleichen(aktiv, kurve), "sunriser")
+
+    async def _async_dienst(self, domain: str, dienst: str, daten: dict[str, Any], *, antwort: bool = False) -> Any:
+        async with asyncio.timeout(30):
+            return await self.st.hass.services.async_call(domain, dienst, daten, blocking=True, return_response=antwort)
+
+    async def _async_abgleichen(self, aktiv: bool, kurve: list[tuple[int, int]] | None) -> None:
+        """Kurve schreiben und Kanäle auf „Tagesplaner“ stellen – oder die frühere Betriebsart zurückstellen."""
+        st = self.st
+        geschrieben = 0
+        umgestellt = 0
+        offen = False
+        try:
+            if aktiv and kurve is not None:
+                soll = markierungen(kurve)
+                for kanal in self.kanaele:
+                    if not st.verfuegbar(kanal.lampe):
+                        offen = True
+                        continue
+                    geschrieben += await self._async_kurve_schreiben(kanal, soll)
+                    umgestellt += await self._async_tagesplaner(kanal)
+            else:
+                umgestellt, offen = await self._async_zurueckstellen()
+        except Exception as err:  # noqa: BLE001 – der Sunriser darf die Integration nicht anhalten
+            meldung = str(err) or type(err).__name__
+            if meldung != self.sunriser_fehler:
+                st.ereignis(st.t("sunriser_fehler", fehler=meldung), stufe=logging.WARNING)
+            self.sunriser_fehler = meldung
+        else:
+            if not offen:
+                self.sunriser_abgeglichen = st.utc()
+                self._abgleich_signatur = self._signatur(aktiv, kurve)
+            self.sunriser_fehler = None
+            self.sunriser_kurve = kurve if aktiv else None
+            if geschrieben and kurve is not None:
+                st.ereignis(st.t("sunriser_uebertragen", anzahl=geschrieben, kurve=kurve_text(kurve)))
+            if umgestellt:
+                st.ereignis(st.t("sunriser_uebernommen" if aktiv else "sunriser_zurueck", anzahl=umgestellt))
+        finally:
+            self._abgleich_laeuft = False
+            st.speichern_spaeter()
+            st.aktualisieren("licht")
+
+    async def _async_kurve_schreiben(self, kanal: Kanal, soll: list[dict[str, Any]]) -> int:
+        """Tagesplaner eines Kanals schreiben, wenn er nicht schon so ist (1 = geschrieben)."""
+        antwort = await self._async_dienst(SUNRISER, "get_dayplanner_schedule", kanal.dienstdaten(), antwort=True)
+        if isinstance(antwort, dict) and antwort.get("markers") == soll:
+            return 0
+        await self._async_dienst(SUNRISER, "set_dayplanner_schedule", {**kanal.dienstdaten(), "markers": soll})
+        await asyncio.sleep(SUNRISER_PAUSE_S)
+        return 1
+
+    async def _async_tagesplaner(self, kanal: Kanal) -> int:
+        """Kanal auf „Tagesplaner“ stellen und seine bisherige Betriebsart merken (1 = umgestellt)."""
+        if kanal.manager is None:
+            raise HomeAssistantError(self.st.t("sunriser_ohne_betriebsart", kanal=kanal.pwm))
+        zustand = self.st.zustand(kanal.manager)
+        if zustand is None or zustand.state in NICHT_DA:
+            raise HomeAssistantError(self.st.t("sunriser_ohne_betriebsart", kanal=kanal.pwm))
+        if zustand.state == TAGESPLANER:
+            return 0
+        self.sunriser_vorher.setdefault(kanal.manager, zustand.state)
+        await self._async_dienst("select", "select_option", {"entity_id": kanal.manager, "option": TAGESPLANER})
+        await asyncio.sleep(SUNRISER_PAUSE_S)
+        return 1
+
+    async def _async_zurueckstellen(self) -> tuple[int, bool]:
+        """Kanäle wieder auf ihre frühere Betriebsart stellen (z. B. Wochenplaner) – ``(umgestellt, offen)``."""
+        umgestellt = 0
+        offen = False
+        for manager, vorher in list(self.sunriser_vorher.items()):
+            zustand = self.st.zustand(manager)
+            if zustand is not None and zustand.state in NICHT_DA:
+                offen = True
+                continue
+            if zustand is not None and zustand.state == TAGESPLANER and vorher != TAGESPLANER:
+                await self._async_dienst("select", "select_option", {"entity_id": manager, "option": vorher})
+                umgestellt += 1
+                await asyncio.sleep(SUNRISER_PAUSE_S)
+            self.sunriser_vorher.pop(manager, None)
+        return umgestellt, offen
+
+    def sunriser_attribute(self) -> dict[str, Any]:
+        """Stand der Übertragung in den Sunriser (nur wenn eingerichtet)."""
+        if not self.kanaele and not self.sunriser_vorher:
+            return {}
+        return {
+            "sunriser_uebertragung": self.sunriser_aktiv,
+            "sunriser_kanaele": [k.pwm for k in self.kanaele],
+            "sunriser_kurve": kurve_text(self._tageskurve(self.st.heute())) if self.sunriser_aktiv else None,
+            "sunriser_abgeglichen": self.sunriser_abgeglichen.isoformat() if self.sunriser_abgeglichen else None,
+            "sunriser_fehler": self.sunriser_fehler,
+        }
 
     def _an_zaehlen(self, jetzt: datetime) -> None:
         """Licht-an-Zeit in Tag, Woche, Monat und Jahr buchen – eine Spanne über Mitternacht wird geteilt."""
@@ -525,7 +743,7 @@ class LichtBaustein(Baustein):
         return attribute
 
     def licht_attribute(self) -> dict[str, Any]:
-        """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit, Handbetrieb."""
+        """Plan von heute und morgen, nächste Schaltung, Soll-Helligkeit, Handbetrieb, Sunriser-Übertragung."""
         heute = self.st.heute()
         f_heute = self.licht_fenster(heute)
         f_morgen = self.licht_fenster(heute + timedelta(days=1))
@@ -539,6 +757,7 @@ class LichtBaustein(Baustein):
             "automatik": self.st.schalter[S_LICHTAUTOMATIK],
             "handbetrieb": None if self.hand is None else ("an" if self.hand.an else "aus"),
             "handbetrieb_bis": self.hand.bis.isoformat() if self.hand and self.hand.bis else None,
+            **self.sunriser_attribute(),
         }
 
     def co2_attribute(self) -> dict[str, Any]:

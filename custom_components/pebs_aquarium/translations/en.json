@@ -163,6 +163,7 @@
               "licht_zeitquelle": "Light times",
               "licht_versatz_an": "Sunrise offset",
               "licht_versatz_aus": "Sunset offset",
+              "licht_uebertragen": "Transfer light schedule to the SunRiser",
               "licht_wiederholen": "Repeat command every"
             },
             "data_description": {
@@ -170,7 +171,8 @@
               "licht_zeitquelle": "Default for the light schedule: fixed times or the real sun (“SA–SU”). The schedule itself accepts both, e.g. “SA–13:00, 15:00–SU”.",
               "licht_versatz_an": "Minutes after (+) or before (−) sunrise – applies to “SA” in the schedule.",
               "licht_versatz_aus": "Minutes after (+) or before (−) sunset – applies to “SU” in the schedule.",
-              "licht_wiederholen": "Some lamp controllers (e.g. SunRiser) accept a brightness from Home Assistant only briefly and then return to their own program. Enter e.g. 30 seconds here: the light automation resends the brightness as long as the light should be on. 0 = do not repeat."
+              "licht_uebertragen": "Only for SunRiser lamps (SunRiser integration): the integration writes the light curve of the day – schedule, brightness and dimming times – into the day planner of each channel and sets it to “day planner”. The SunRiser then dims by itself, even when Home Assistant is not running. Changes to the schedule are transferred immediately; manual light still works. With the light automation off, the SunRiser runs its own program again.",
+              "licht_wiederholen": "Some lamp controllers accept a brightness from Home Assistant only briefly and then return to their own program. Enter e.g. 30 seconds here: the light automation resends the brightness as long as the light should be on. 0 = do not repeat. For SunRiser lamps, better use “Transfer light schedule to the SunRiser”."
             }
           }
         }
@@ -656,6 +658,7 @@
               "licht_zeitquelle": "Light times",
               "licht_versatz_an": "Sunrise offset",
               "licht_versatz_aus": "Sunset offset",
+              "licht_uebertragen": "Transfer light schedule to the SunRiser",
               "licht_wiederholen": "Repeat command every"
             },
             "data_description": {
@@ -663,7 +666,8 @@
               "licht_zeitquelle": "Default for the light schedule: fixed times or the real sun (“SA–SU”). The schedule itself accepts both, e.g. “SA–13:00, 15:00–SU”.",
               "licht_versatz_an": "Minutes after (+) or before (−) sunrise – applies to “SA” in the schedule.",
               "licht_versatz_aus": "Minutes after (+) or before (−) sunset – applies to “SU” in the schedule.",
-              "licht_wiederholen": "Some lamp controllers (e.g. SunRiser) accept a brightness from Home Assistant only briefly and then return to their own program. Enter e.g. 30 seconds here: the light automation resends the brightness as long as the light should be on. 0 = do not repeat."
+              "licht_uebertragen": "Only for SunRiser lamps (SunRiser integration): the integration writes the light curve of the day – schedule, brightness and dimming times – into the day planner of each channel and sets it to “day planner”. The SunRiser then dims by itself, even when Home Assistant is not running. Changes to the schedule are transferred immediately; manual light still works. With the light automation off, the SunRiser runs its own program again.",
+              "licht_wiederholen": "Some lamp controllers accept a brightness from Home Assistant only briefly and then return to their own program. Enter e.g. 30 seconds here: the light automation resends the brightness as long as the light should be on. 0 = do not repeat. For SunRiser lamps, better use “Transfer light schedule to the SunRiser”."
             }
           }
         }
