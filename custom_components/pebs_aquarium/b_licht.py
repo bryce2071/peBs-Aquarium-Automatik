@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
@@ -542,21 +543,31 @@ class LichtBaustein(Baustein):
                 if alte == signatur and jetzt - zuletzt < SUNRISER_NEUER_VERSUCH:
                     return
         self._abgleich_laeuft = True
-        self._abgleich_versuch = (jetzt, signatur)
-        st.hintergrund(self._async_abgleichen(aktiv, kurve), "sunriser")
+        st.hintergrund(self._async_abgleichen(aktiv, kurve, signatur), "sunriser")
+
+    def _sunriser_geladen(self) -> bool:
+        """Ist die Sunriser-Integration fertig geladen? Beim Start von Home Assistant kommt sie manchmal später."""
+        return any(
+            eintrag.domain == SUNRISER and eintrag.state is ConfigEntryState.LOADED
+            for eintrag in self.st.hass.config_entries.async_entries(SUNRISER)
+        )
 
     async def _async_dienst(self, domain: str, dienst: str, daten: dict[str, Any], *, antwort: bool = False) -> Any:
         async with asyncio.timeout(30):
             return await self.st.hass.services.async_call(domain, dienst, daten, blocking=True, return_response=antwort)
 
-    async def _async_abgleichen(self, aktiv: bool, kurve: list[tuple[int, int]] | None) -> None:
+    async def _async_abgleichen(
+        self, aktiv: bool, kurve: list[tuple[int, int]] | None, signatur: tuple[Any, ...]
+    ) -> None:
         """Kurve schreiben und Kanäle auf „Tagesplaner“ stellen – oder die frühere Betriebsart zurückstellen."""
         st = self.st
         geschrieben = 0
         umgestellt = 0
         offen = False
         try:
-            if aktiv and kurve is not None:
+            if not self._sunriser_geladen():
+                offen = True  # beim nächsten Takt erneut
+            elif aktiv and kurve is not None:
                 soll = markierungen(kurve)
                 for kanal in self.kanaele:
                     if not st.verfuegbar(kanal.lampe):
@@ -571,7 +582,9 @@ class LichtBaustein(Baustein):
             if meldung != self.sunriser_fehler:
                 st.ereignis(st.t("sunriser_fehler", fehler=meldung), stufe=logging.WARNING)
             self.sunriser_fehler = meldung
+            self._abgleich_versuch = (st.utc(), signatur)  # nicht im Minutentakt wiederholen
         else:
+            self._abgleich_versuch = None
             if not offen:
                 self.sunriser_abgeglichen = st.utc()
                 self._abgleich_signatur = self._signatur(aktiv, kurve)

@@ -48,7 +48,7 @@ def kanaele(hass: HomeAssistant, lampen: Sequence[str]) -> list[Kanal]:
     Das Gerät wird den Diensten nur genannt, wenn es mehrere Sunriser gibt (sonst ist es eindeutig).
     """
     registry = er.async_get(hass)
-    mehrere = len(hass.config_entries.async_entries(SUNRISER)) > 1
+    mehrere = len([e for e in hass.config_entries.async_entries(SUNRISER) if e.domain == SUNRISER]) > 1
     ergebnis: list[Kanal] = []
     for lampe in lampen:
         eintrag = registry.async_get(lampe)

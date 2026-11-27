@@ -236,8 +236,8 @@ class Eintraege:
     def __init__(self) -> None:
         self.liste: list[ConfigEntry] = []
 
-    def async_entries(self, domain: str) -> list[ConfigEntry]:
-        return list(self.liste)
+    def async_entries(self, domain: str | None = None) -> list[ConfigEntry]:
+        return [e for e in self.liste if domain is None or e.domain == domain]
 
     def async_get_entry(self, entry_id: str) -> Any:
         return self._fremde.get(entry_id) if hasattr(self, "_fremde") else None
@@ -365,6 +365,7 @@ class Store:
 
 class ConfigEntryState(Enum):
     LOADED = "loaded"
+    SETUP_IN_PROGRESS = "setup_in_progress"
     SETUP_RETRY = "setup_retry"
 
 
@@ -754,6 +755,7 @@ def installieren() -> None:
     _modul(
         "homeassistant.config_entries",
         ConfigEntry=ConfigEntry,
+        ConfigEntryState=ConfigEntryState,
         ConfigFlow=ConfigFlow,
         ConfigFlowResult=dict,
         OptionsFlow=OptionsFlow,

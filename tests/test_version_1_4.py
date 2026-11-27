@@ -64,6 +64,8 @@ class Sunriser:
 
     def __init__(self, hass: ha_attrappe.FakeHass) -> None:
         self.hass = hass
+        self.eintrag = ha_attrappe.ConfigEntry(hass, {}, entry_id="SR1", title="Aqua Sunriser", domain="sunriser")
+        hass.config_entries.liste.append(self.eintrag)
         self.tagesplaner: dict[int, list[dict[str, Any]]] = {1: [{"time": "12:00", "percent": 75}], 2: []}
         self.schreiben = 0
         for pwm, lampe, manager in ((1, KANAL_1, MANAGER_1), (2, KANAL_2, MANAGER_2)):
@@ -98,6 +100,11 @@ async def _sunriser_aquarium(**optionen: Any) -> tuple[ha_attrappe.FakeHass, Sun
     sunriser = Sunriser(hass)
     await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [KANAL_1, KANAL_2], "licht_uebertragen": True, **optionen})
     return hass, sunriser
+
+
+def _steuerung(hass: ha_attrappe.FakeHass) -> Any:
+    [eintrag] = hass.config_entries.async_entries("pebs_aquarium")
+    return eintrag.runtime_data
 
 
 def _lichtbefehle(hass: ha_attrappe.FakeHass) -> list[tuple[str, str, dict[str, Any]]]:
@@ -159,7 +166,7 @@ async def test_fruehere_betriebsart_bleibt_ueber_einen_neustart_gemerkt() -> Non
     hass, sunriser = await _sunriser_aquarium()
     await entitaet(hass, "switch.aquarium_lichtautomatik").async_turn_on()
     await laufen_lassen()
-    await hass.config_entries.liste[0].runtime_data.async_stoppen()
+    await _steuerung(hass).async_stoppen()
     gespeichert = ha_attrappe.Store.daten["pebs_aquarium.eintrag1"]["LichtBaustein"]["sunriser_vorher"]
     assert gespeichert == {MANAGER_1: "weekplanner", MANAGER_2: "weekplanner"}
     # Übertragung in den Einstellungen abgeschaltet: nach dem Neustart wird zurückgestellt
@@ -169,7 +176,7 @@ async def test_fruehere_betriebsart_bleibt_ueber_einen_neustart_gemerkt() -> Non
         neu.states.setzen(manager, "dayplanner")
     await einrichten(neu, {**GRUND_OPTIONEN, "licht_dimmbar": [KANAL_1, KANAL_2]})
     assert sunriser_neu.betriebsarten() == ["weekplanner", "weekplanner"]
-    assert neu.config_entries.liste[0].runtime_data.licht.sunriser_vorher == {}
+    assert _steuerung(neu).licht.sunriser_vorher == {}
 
 
 async def test_von_hand_wird_gehalten_und_endet_wieder_beim_sunriser() -> None:
@@ -221,11 +228,25 @@ async def test_fehler_beim_schreiben_wird_gemeldet_und_spaeter_nachgeholt() -> N
     assert entitaet(hass, "sensor.aquarium_licht_plan").extra_state_attributes["sunriser_fehler"] is None
 
 
+async def test_wartet_bis_die_sunriser_integration_geladen_ist() -> None:
+    ha_attrappe.UHR.stellen(ortszeit(26, 14))
+    hass = aquarium()
+    sunriser = Sunriser(hass)
+    sunriser.eintrag.state = ha_attrappe.ConfigEntryState.SETUP_IN_PROGRESS  # Home Assistant startet noch
+    await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [KANAL_1, KANAL_2], "licht_uebertragen": True})
+    await entitaet(hass, "switch.aquarium_lichtautomatik").async_turn_on()
+    await warten(hass, minutes=2)
+    assert not hass.services.gefiltert("sunriser") and _steuerung(hass).licht.sunriser_fehler is None
+    sunriser.eintrag.state = ha_attrappe.ConfigEntryState.LOADED
+    await warten(hass, minutes=1)  # beim nächsten Takt – nicht erst nach der Pause für Fehler
+    assert sunriser.tagesplaner[1] == WERKTAG and sunriser.betriebsarten() == ["dayplanner", "dayplanner"]
+
+
 async def test_ohne_sunriser_kanaele_bleibt_alles_wie_bisher() -> None:
     ha_attrappe.UHR.stellen(ortszeit(26, 14))
     hass = aquarium()
     await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": ["light.aqua_sunriser"], "licht_uebertragen": True})
-    licht = hass.config_entries.liste[0].runtime_data.licht
+    licht = _steuerung(hass).licht
     assert licht.kanaele == [] and licht.sunriser_attribute() == {}
     await entitaet(hass, "switch.aquarium_lichtautomatik").async_turn_on()
     await warten(hass, minutes=12)
@@ -236,8 +257,7 @@ async def test_ohne_sunriser_kanaele_bleibt_alles_wie_bisher() -> None:
 async def test_mit_mehreren_sunrisern_wird_das_geraet_genannt() -> None:
     hass = aquarium()
     Sunriser(hass)
-    hass.config_entries._fremde = {"SR1": object(), "SR2": object()}
-    hass.config_entries.async_entries = lambda domain: ["SR1", "SR2"] if domain == "sunriser" else []  # type: ignore[method-assign]
+    hass.config_entries.liste.append(ha_attrappe.ConfigEntry(hass, {}, entry_id="SR2", domain="sunriser"))
     from custom_components.pebs_aquarium.sunriser import kanaele  # noqa: PLC0415
 
     gefunden = kanaele(hass, [KANAL_1, KANAL_2, "light.andere_lampe"])
