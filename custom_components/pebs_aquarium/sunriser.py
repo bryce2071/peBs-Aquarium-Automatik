@@ -43,8 +43,12 @@ class Kanal:
 
 
 def kanaele(hass: HomeAssistant, lampen: Sequence[str]) -> list[Kanal]:
-    """Sunriser-Kanäle unter den gewählten Lampen – andere Lampen werden übergangen."""
+    """Sunriser-Kanäle unter den gewählten Lampen – andere Lampen werden übergangen.
+
+    Das Gerät wird den Diensten nur genannt, wenn es mehrere Sunriser gibt (sonst ist es eindeutig).
+    """
     registry = er.async_get(hass)
+    mehrere = len(hass.config_entries.async_entries(SUNRISER)) > 1
     ergebnis: list[Kanal] = []
     for lampe in lampen:
         eintrag = registry.async_get(lampe)
@@ -55,7 +59,7 @@ def kanaele(hass: HomeAssistant, lampen: Sequence[str]) -> list[Kanal]:
             continue
         pwm = int(treffer["pwm"])
         manager = registry.async_get_entity_id("select", SUNRISER, f"{treffer['eintrag']}_pwm_{pwm}_manager")
-        ergebnis.append(Kanal(lampe, pwm, eintrag.device_id, manager))
+        ergebnis.append(Kanal(lampe, pwm, eintrag.device_id if mehrere else None, manager))
     return ergebnis
 
 

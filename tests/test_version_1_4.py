@@ -80,7 +80,7 @@ class Sunriser:
         return {"pwm": daten["pwm"], "markers": list(self.tagesplaner.get(daten["pwm"], []))}
 
     def _schreiben(self, daten: dict[str, Any]) -> None:
-        assert daten["device_id"] == "sunriser1"
+        assert "device_id" not in daten  # nur ein Sunriser: Gerät nicht nötig
         self.tagesplaner[daten["pwm"]] = daten["markers"]
         self.schreiben += 1
 
@@ -231,6 +231,18 @@ async def test_ohne_sunriser_kanaele_bleibt_alles_wie_bisher() -> None:
     await warten(hass, minutes=12)
     assert hass.services.gefiltert("light", "turn_on")
     assert not hass.services.gefiltert("sunriser")
+
+
+async def test_mit_mehreren_sunrisern_wird_das_geraet_genannt() -> None:
+    hass = aquarium()
+    Sunriser(hass)
+    hass.config_entries._fremde = {"SR1": object(), "SR2": object()}
+    hass.config_entries.async_entries = lambda domain: ["SR1", "SR2"] if domain == "sunriser" else []  # type: ignore[method-assign]
+    from custom_components.pebs_aquarium.sunriser import kanaele  # noqa: PLC0415
+
+    gefunden = kanaele(hass, [KANAL_1, KANAL_2, "light.andere_lampe"])
+    assert [(k.pwm, k.geraet, k.manager) for k in gefunden] == [(1, "sunriser1", MANAGER_1), (2, "sunriser1", MANAGER_2)]
+    assert gefunden[0].dienstdaten() == {"pwm": 1, "device_id": "sunriser1"}
 
 
 # ---------------------------------------------------------------- Ereignisschleife und Geräte
