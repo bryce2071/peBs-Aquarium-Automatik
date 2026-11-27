@@ -90,7 +90,7 @@ def test_entitaeten_uebersetzt_und_mit_symbol() -> None:
         "binary_sensor": binary_sensor.alle_schluessel(),
         "button": button.alle_schluessel(),
         "switch": {b.key for b in switch.BESCHREIBUNGEN},
-        "number": {b.key for b in number.BESCHREIBUNGEN},
+        "number": {b.key for b in number.BESCHREIBUNGEN} | {number.LAMPEN_SCHLUESSEL},
         "select": {"heizstab_modus", "kuehlung_modus", "wasserwechsel_eintrag"},
         "date": {"filter_zuletzt_gereinigt", "filtermatte_gereinigt", "wasserwechsel_datum"},
         "text": set(PLAENE_STANDARD),

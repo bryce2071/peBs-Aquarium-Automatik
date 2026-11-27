@@ -48,6 +48,7 @@ from .const import (
     P_LICHT_WERKTAG,
     P_LICHT_WOCHENENDE,
     S_CO2_AUTOMATIK,
+    S_LICHT_GLEICH,
     S_LICHTAUTOMATIK,
     SCHALT_WIEDERHOLUNG,
     SUNRISER_ABGLEICH,
@@ -57,7 +58,7 @@ from .const import (
 from .dauer import Dauerzaehler
 from .hilfen import zahl_text
 from .steuerung import NICHT_DA, Baustein
-from .sunriser import SUNRISER, TAGESPLANER, Kanal, kanaele, kurve_text, markierungen
+from .sunriser import SUNRISER, TAGESPLANER, Kanal, kanaele, kurven_text, markierungen
 from .zeitplan import (
     Tagesplan,
     braucht_sonne,
@@ -121,6 +122,8 @@ class LichtBaustein(Baustein):
 
         self.licht_soll: float | None = None
         self._licht_befohlen: float | None = None
+        #: Zuletzt gesendete Helligkeit je Lampe (mit eigener Helligkeit je Lampe verschieden)
+        self._befohlen_werte: dict[str, float] = {}
         #: Wann zuletzt ein Lichtbefehl rausging (danach eine Weile kein Nachholen, bis die Lampen gemeldet haben)
         self._befohlen_um: datetime | None = None
         self.licht_vor_leck: bool | None = None
@@ -135,6 +138,9 @@ class LichtBaustein(Baustein):
         self.lichtzeit = Dauerzaehler()
         self._an_seit: datetime | None = None
 
+        #: Eigene Helligkeit je Lampe (höchste Helligkeit im Plan, %) – gilt, wenn „Alle Lampen gleich hell“ aus ist
+        self.lampen_helligkeit: dict[str, float] = {}
+
         #: Sunriser-Kanäle, in deren Tagesplaner die Lichtkurve geschrieben wird (leer = Übertragung aus)
         self.kanaele: list[Kanal] = kanaele(st.hass, self.dimmbar) if o.get(CONF_LICHT_UEBERTRAGEN) else []
         sunriser_lampen = {k.lampe for k in self.kanaele}
@@ -142,7 +148,7 @@ class LichtBaustein(Baustein):
         self._direkt: list[str] = [eid for eid in self.dimmbar if eid not in sunriser_lampen]
         #: Betriebsart der Sunriser-Kanäle vor der Übernahme (Auswahl-Entität → Option) – zum Zurückstellen
         self.sunriser_vorher: dict[str, str] = {}
-        self.sunriser_kurve: list[tuple[int, int]] | None = None
+        self.sunriser_kurven: dict[str, list[tuple[int, int]]] | None = None
         self.sunriser_fehler: str | None = None
         self.sunriser_abgeglichen: datetime | None = None
         self._abgleich_laeuft = False
@@ -189,6 +195,11 @@ class LichtBaustein(Baustein):
         vorher = daten.get("sunriser_vorher")
         if isinstance(vorher, dict):
             self.sunriser_vorher = {str(k): str(v) for k, v in vorher.items() if isinstance(v, str)}
+        je_lampe = daten.get("lampen_helligkeit")
+        if isinstance(je_lampe, dict):
+            self.lampen_helligkeit = {
+                str(k): min(100.0, max(1.0, float(v))) for k, v in je_lampe.items() if isinstance(v, (int, float))
+            }
 
     def speichern(self) -> dict[str, Any]:
         """Lichtzustand vor einem Leckalarm, Handbetrieb, Beleuchtungsdauer."""
@@ -206,6 +217,7 @@ class LichtBaustein(Baustein):
             "hand": hand,
             "lichtzeit": self.lichtzeit.als_dict(),
             "sunriser_vorher": dict(self.sunriser_vorher),
+            "lampen_helligkeit": dict(self.lampen_helligkeit),
         }
 
     def starten(self, jetzt: datetime) -> None:
@@ -301,8 +313,44 @@ class LichtBaustein(Baustein):
         self.st.aktualisieren("licht")
 
     @property
+    def einzeln(self) -> bool:
+        """Hat jede Lampe ihre eigene Helligkeit (mehrere Lampen, „Alle Lampen gleich hell“ aus)?"""
+        return len(self.dimmbar) > 1 and not self.st.schalter[S_LICHT_GLEICH]
+
+    def lampe_helligkeit(self, entity_id: str) -> float:
+        """Höchste Helligkeit einer Lampe im Plan – eigene oder die gemeinsame „Helligkeit“."""
+        gemeinsam = float(self.st.einstellungen[E_LICHT_HELLIGKEIT])
+        if not self.einzeln:
+            return gemeinsam
+        return self.lampen_helligkeit.get(entity_id, gemeinsam)
+
+    def lampe_helligkeit_anzeige(self, entity_id: str) -> float:
+        """Eigene Helligkeit einer Lampe, wie sie eingestellt ist (auch während alle gleich hell sind)."""
+        return self.lampen_helligkeit.get(entity_id, float(self.st.einstellungen[E_LICHT_HELLIGKEIT]))
+
+    async def async_lampe_helligkeit_setzen(self, entity_id: str, wert: float) -> None:
+        """Eigene Helligkeit einer Lampe ändern."""
+        self.lampen_helligkeit[entity_id] = min(100.0, max(1.0, float(wert)))
+        self.st.speichern_spaeter()
+        self.st.neu_bewerten()
+
+    @property
     def _maximum(self) -> float:
-        return float(self.st.einstellungen[E_LICHT_HELLIGKEIT]) if self.dimmbar else 100.0
+        """Höchste Helligkeit im Plan – bei eigener Helligkeit je Lampe die der hellsten Lampe."""
+        if not self.dimmbar:
+            return 100.0
+        if self.einzeln:
+            return max(self.lampe_helligkeit(eid) for eid in self.dimmbar)
+        return float(self.st.einstellungen[E_LICHT_HELLIGKEIT])
+
+    def _lampen_wert(self, entity_id: str, soll: float) -> float:
+        """Helligkeit einer Lampe zum Soll der hellsten Lampe (alle im selben Verhältnis gedimmt)."""
+        if soll <= 0 or not self.einzeln:
+            return soll
+        bezug = self._maximum
+        if bezug <= 0:
+            return soll
+        return max(1.0, round(soll * self.lampe_helligkeit(entity_id) / bezug, 1))
 
     def _hand_ziel(self) -> float:
         """Helligkeit beim Einschalten von Hand (ohne dimmbare Lampen: an = 100 %)."""
@@ -454,7 +502,12 @@ class LichtBaustein(Baustein):
             self._befohlen_um = None
             return
         befohlen = self._licht_befohlen
-        gleich = befohlen is not None and abs(soll - befohlen) < HELLIGKEIT_SCHRITT and (soll > 0) == (befohlen > 0)
+        werte = [(eid, self._lampen_wert(eid, soll)) for eid in lampen]
+        gleich = befohlen is not None and (soll > 0) == (befohlen > 0) and (
+            all(abs(wert - self._befohlen_werte.get(eid, -100.0)) < HELLIGKEIT_SCHRITT for eid, wert in werte)
+            if self.dimmbar
+            else abs(soll - befohlen) < HELLIGKEIT_SCHRITT
+        )
         if gleich:
             if self._wiederholen_faellig(soll):
                 pass  # regelmäßig neu senden, damit die Lampe nicht zu ihrem eigenen Programm zurückkehrt
@@ -463,7 +516,8 @@ class LichtBaustein(Baustein):
             else:
                 return
         if self.dimmbar:
-            st.licht_setzen_gruppe([(eid, soll) for eid in lampen], uebergang=FEINTAKT_S - 1)
+            st.licht_setzen_gruppe(werte, uebergang=FEINTAKT_S - 1)
+            self._befohlen_werte = dict(werte)
         elif self.steckdose:
             st.schalten(self.steckdose, soll > 0, erzwingen=befohlen is None or gleich or (soll > 0) != (befohlen > 0))
         if befohlen is None or (soll > 0) != (befohlen > 0):
@@ -502,20 +556,25 @@ class LichtBaustein(Baustein):
 
     # ------------------------------------------------------------------ Sunriser
 
-    def _tageskurve(self, tag: date) -> list[tuple[int, int]]:
-        """Lichtkurve eines Tages als Stützpunkte für den Tagesplaner."""
+    def _tageskurven(self, tag: date) -> dict[str, list[tuple[int, int]]]:
+        """Lichtkurve eines Tages je Sunriser-Kanal (Lampe → Stützpunkte) – mit der Helligkeit der Lampe."""
         e = self.st.einstellungen
-        return tageskurve(
-            self.licht_fenster(tag), tag, self._maximum,
-            timedelta(minutes=e[E_LICHT_AUFGANG]), timedelta(minutes=e[E_LICHT_UNTERGANG]), self._dimmzeit,
-        )
+        plan = self.licht_fenster(tag)
+        auf, ab = timedelta(minutes=e[E_LICHT_AUFGANG]), timedelta(minutes=e[E_LICHT_UNTERGANG])
+        return {
+            k.lampe: tageskurve(plan, tag, self.lampe_helligkeit(k.lampe), auf, ab, self._dimmzeit)
+            for k in self.kanaele
+        }
 
-    def _signatur(self, aktiv: bool, kurve: list[tuple[int, int]] | None) -> tuple[Any, ...]:
+    def _kurven_text(self, kurven: dict[str, list[tuple[int, int]]]) -> str:
+        return kurven_text({k.pwm: kurven[k.lampe] for k in self.kanaele if k.lampe in kurven})
+
+    def _signatur(self, aktiv: bool, kurven: dict[str, list[tuple[int, int]]] | None) -> tuple[Any, ...]:
         """Alles, wovon der Abgleich abhängt – ändert sich etwas davon, wird sofort abgeglichen."""
         st = self.st
         return (
             aktiv,
-            tuple(kurve or ()),
+            tuple(sorted((lampe, tuple(kurve)) for lampe, kurve in (kurven or {}).items())),
             tuple(
                 (k.lampe, st.verfuegbar(k.lampe), getattr(st.zustand(k.manager), "state", None))
                 for k in self.kanaele
@@ -529,8 +588,8 @@ class LichtBaustein(Baustein):
         if (not self.kanaele and not self.sunriser_vorher) or self._abgleich_laeuft or not st.bereit:
             return
         aktiv = self.sunriser_aktiv
-        kurve = self._tageskurve(st.lokal(jetzt).date()) if aktiv else None
-        signatur = self._signatur(aktiv, kurve)
+        kurven = self._tageskurven(st.lokal(jetzt).date()) if aktiv else None
+        signatur = self._signatur(aktiv, kurven)
         if not sofort:
             if (
                 signatur == self._abgleich_signatur
@@ -543,7 +602,7 @@ class LichtBaustein(Baustein):
                 if alte == signatur and jetzt - zuletzt < SUNRISER_NEUER_VERSUCH:
                     return
         self._abgleich_laeuft = True
-        st.hintergrund(self._async_abgleichen(aktiv, kurve, signatur), "sunriser")
+        st.hintergrund(self._async_abgleichen(aktiv, kurven, signatur), "sunriser")
 
     def _sunriser_geladen(self) -> bool:
         """Ist die Sunriser-Integration fertig geladen? Beim Start von Home Assistant kommt sie manchmal später."""
@@ -557,7 +616,7 @@ class LichtBaustein(Baustein):
             return await self.st.hass.services.async_call(domain, dienst, daten, blocking=True, return_response=antwort)
 
     async def _async_abgleichen(
-        self, aktiv: bool, kurve: list[tuple[int, int]] | None, signatur: tuple[Any, ...]
+        self, aktiv: bool, kurven: dict[str, list[tuple[int, int]]] | None, signatur: tuple[Any, ...]
     ) -> None:
         """Kurve schreiben und Kanäle auf „Tagesplaner“ stellen – oder die frühere Betriebsart zurückstellen."""
         st = self.st
@@ -567,13 +626,12 @@ class LichtBaustein(Baustein):
         try:
             if not self._sunriser_geladen():
                 offen = True  # beim nächsten Takt erneut
-            elif aktiv and kurve is not None:
-                soll = markierungen(kurve)
+            elif aktiv and kurven is not None:
                 for kanal in self.kanaele:
                     if not st.verfuegbar(kanal.lampe):
                         offen = True
                         continue
-                    geschrieben += await self._async_kurve_schreiben(kanal, soll)
+                    geschrieben += await self._async_kurve_schreiben(kanal, markierungen(kurven[kanal.lampe]))
                     umgestellt += await self._async_tagesplaner(kanal)
             else:
                 umgestellt, offen = await self._async_zurueckstellen()
@@ -587,11 +645,11 @@ class LichtBaustein(Baustein):
             self._abgleich_versuch = None
             if not offen:
                 self.sunriser_abgeglichen = st.utc()
-                self._abgleich_signatur = self._signatur(aktiv, kurve)
+                self._abgleich_signatur = self._signatur(aktiv, kurven)
             self.sunriser_fehler = None
-            self.sunriser_kurve = kurve if aktiv else None
-            if geschrieben and kurve is not None:
-                st.ereignis(st.t("sunriser_uebertragen", anzahl=geschrieben, kurve=kurve_text(kurve)))
+            self.sunriser_kurven = kurven if aktiv else None
+            if geschrieben and kurven is not None:
+                st.ereignis(st.t("sunriser_uebertragen", anzahl=geschrieben, kurve=self._kurven_text(kurven)))
             if umgestellt:
                 st.ereignis(st.t("sunriser_uebernommen" if aktiv else "sunriser_zurueck", anzahl=umgestellt))
         finally:
@@ -638,6 +696,18 @@ class LichtBaustein(Baustein):
             self.sunriser_vorher.pop(manager, None)
         return umgestellt, offen
 
+    def helligkeit_attribute(self) -> dict[str, Any]:
+        """Eigene Helligkeit je Lampe (nur mit mehreren dimmbaren Lampen)."""
+        if len(self.dimmbar) < 2:
+            return {}
+        soll = self.licht_soll
+        return {
+            "alle_gleich": not self.einzeln,
+            "helligkeit_je_lampe": {
+                eid: (self._lampen_wert(eid, soll) if soll is not None else None) for eid in self.dimmbar
+            },
+        }
+
     def sunriser_attribute(self) -> dict[str, Any]:
         """Stand der Übertragung in den Sunriser (nur wenn eingerichtet)."""
         if not self.kanaele and not self.sunriser_vorher:
@@ -645,7 +715,7 @@ class LichtBaustein(Baustein):
         return {
             "sunriser_uebertragung": self.sunriser_aktiv,
             "sunriser_kanaele": [k.pwm for k in self.kanaele],
-            "sunriser_kurve": kurve_text(self._tageskurve(self.st.heute())) if self.sunriser_aktiv else None,
+            "sunriser_kurve": self._kurven_text(self._tageskurven(self.st.heute())) if self.sunriser_aktiv else None,
             "sunriser_abgeglichen": self.sunriser_abgeglichen.isoformat() if self.sunriser_abgeglichen else None,
             "sunriser_fehler": self.sunriser_fehler,
         }
@@ -770,6 +840,7 @@ class LichtBaustein(Baustein):
             "automatik": self.st.schalter[S_LICHTAUTOMATIK],
             "handbetrieb": None if self.hand is None else ("an" if self.hand.an else "aus"),
             "handbetrieb_bis": self.hand.bis.isoformat() if self.hand and self.hand.bis else None,
+            **self.helligkeit_attribute(),
             **self.sunriser_attribute(),
         }
 

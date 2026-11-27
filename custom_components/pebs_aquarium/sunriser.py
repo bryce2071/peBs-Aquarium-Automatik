@@ -63,6 +63,36 @@ def kanaele(hass: HomeAssistant, lampen: Sequence[str]) -> list[Kanal]:
     return ergebnis
 
 
+def kanal_nummer(hass: HomeAssistant, lampe: str) -> int | None:
+    """Kanalnummer einer Sunriser-Lampe (sonst ``None``)."""
+    eintrag = er.async_get(hass).async_get(lampe)
+    if eintrag is None or eintrag.platform != SUNRISER:
+        return None
+    treffer = _KANAL.match(eintrag.unique_id or "")
+    return int(treffer["pwm"]) if treffer else None
+
+
+def kanaele_text(nummern: Sequence[int]) -> str:
+    """„1–4“, „1, 3, 4“ oder „2“ – aufeinanderfolgende Kanäle zusammengefasst."""
+    gruppen: list[list[int]] = []
+    for nummer in sorted(nummern):
+        if gruppen and nummer == gruppen[-1][-1] + 1:
+            gruppen[-1].append(nummer)
+        else:
+            gruppen.append([nummer])
+    return ", ".join(f"{g[0]}–{g[-1]}" if len(g) > 2 else ", ".join(map(str, g)) for g in gruppen)
+
+
+def kurven_text(kurven: dict[int, Sequence[tuple[int, int]]]) -> str:
+    """Kurven je Kanal; gleiche Kurven zusammengefasst: „Kanal 1–4: … | Kanal 5–8: …“."""
+    gruppen: dict[str, list[int]] = {}
+    for pwm, kurve in sorted(kurven.items()):
+        gruppen.setdefault(kurve_text(kurve), []).append(pwm)
+    if len(gruppen) == 1:
+        return next(iter(gruppen))
+    return " | ".join(f"Kanal {kanaele_text(nummern)}: {text}" for text, nummern in gruppen.items())
+
+
 def markierungen(kurve: Sequence[tuple[int, int]]) -> list[dict[str, Any]]:
     """Stützpunkte im Format von ``sunriser.set_dayplanner_schedule`` (Minute 1440 = „24:00“)."""
     return [{"time": f"{minute // 60:02d}:{minute % 60:02d}", "percent": int(prozent)} for minute, prozent in kurve]

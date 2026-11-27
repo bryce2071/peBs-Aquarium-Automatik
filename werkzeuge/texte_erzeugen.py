@@ -188,6 +188,7 @@ ZAHLEN = {
     "wasserwechsel_prozent": ("Wasserwechsel Menge", "Water change amount", "mdi:water-percent"),
     "wasserwechsel_intervall": ("Wasserwechsel Erinnerung alle", "Water change reminder every", "mdi:calendar-sync"),
     "licht_helligkeit": ("Helligkeit", "Brightness", "mdi:brightness-6"),
+    "licht_helligkeit_lampe": ("Helligkeit {lampe}", "Brightness {lampe}", "mdi:brightness-percent"),
     "licht_sonnenaufgang": ("Sonnenaufgang Dauer", "Sunrise duration", "mdi:weather-sunset-up"),
     "licht_sonnenuntergang": ("Sonnenuntergang Dauer", "Sunset duration", "mdi:weather-sunset-down"),
     "licht_dimmzeit": ("Dimmzeit bei Pausen", "Dimming time for breaks", "mdi:transition"),
@@ -207,6 +208,7 @@ SCHALTER = {
     "beleuchtung": ("Beleuchtung", "Lighting", "mdi:lightbulb-on-outline", "mdi:lightbulb-off-outline"),
     "co2": ("CO2", "CO2", "mdi:molecule-co2", "mdi:molecule-co2"),
     "lichtautomatik": ("Lichtautomatik", "Light automation", "mdi:lightbulb-auto", "mdi:lightbulb-auto-outline"),
+    "licht_alle_gleich": ("Alle Lampen gleich hell", "All lamps equally bright", "mdi:lightbulb-group", "mdi:lightbulb-group-outline"),
     "co2_automatik": ("CO2-Automatik", "CO2 automation", "mdi:robot-outline", "mdi:robot-off-outline"),
     "nachfuellautomatik": ("Nachfüllautomatik", "Auto top-off", "mdi:water-sync", "mdi:water-off-outline"),
 }

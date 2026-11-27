@@ -33,14 +33,20 @@ from .const import (
     E_WW_INTERVALL,
     E_WW_PROZENT,
 )
+from homeassistant.helpers import entity_registry as er
+
 from .entity import AquariumEntitaet
 from .steuerung import AquariumConfigEntry, AquariumSteuerung
+from .sunriser import kanal_nummer
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 PARALLEL_UPDATES = 0
+
+#: Übersetzung der eigenen Helligkeit je Lampe („Helligkeit {lampe}“)
+LAMPEN_SCHLUESSEL = "licht_helligkeit_lampe"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -172,7 +178,20 @@ async def async_setup_entry(
 ) -> None:
     """Zahlen anlegen."""
     st = entry.runtime_data
-    async_add_entities([AquariumZahl(st, b) for b in BESCHREIBUNGEN if b.vorhanden(st)])
+    entitaeten: list[NumberEntity] = [AquariumZahl(st, b) for b in BESCHREIBUNGEN if b.vorhanden(st)]
+    if len(st.licht.dimmbar) > 1:
+        entitaeten.extend(LampenHelligkeit(st, lampe) for lampe in st.licht.dimmbar)
+    async_add_entities(entitaeten)
+
+
+def lampen_bezeichnung(st: AquariumSteuerung, lampe: str) -> tuple[str, str]:
+    """Schlüssel-Endung und Name einer Lampe: Sunriser-Kanäle als „Kanal 3“, sonst ihr Name."""
+    pwm = kanal_nummer(st.hass, lampe)
+    if pwm is not None:
+        return f"kanal_{pwm}", st.t("kanal", nummer=pwm)
+    eintrag = er.async_get(st.hass).async_get(lampe)
+    name = (eintrag.name or eintrag.original_name) if eintrag is not None else None
+    return lampe.split(".", 1)[-1], str(name or st.name(lampe))
 
 
 class AquariumZahl(AquariumEntitaet, NumberEntity):
@@ -194,3 +213,37 @@ class AquariumZahl(AquariumEntitaet, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Wert setzen (Grenzen werden geprüft)."""
         await self._st.async_einstellung_setzen(self.entity_description.key, value)
+
+
+class LampenHelligkeit(AquariumEntitaet, NumberEntity):
+    """Eigene Helligkeit einer Lampe im Plan – gilt, wenn „Alle Lampen gleich hell“ aus ist."""
+
+    _attr_native_min_value = 1
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = "%"
+    _attr_mode = NumberMode.SLIDER
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, st: AquariumSteuerung, lampe: str) -> None:
+        """Zahl für eine Lampe anlegen."""
+        endung, name = lampen_bezeichnung(st, lampe)
+        super().__init__(
+            st, "number", f"licht_helligkeit_{endung}", gruppe="einstellungen",
+            uebersetzung=LAMPEN_SCHLUESSEL, platzhalter={"lampe": name},
+        )
+        self._lampe = lampe
+
+    @property
+    def native_value(self) -> float:
+        """Eingestellte Helligkeit der Lampe."""
+        return self._st.licht.lampe_helligkeit_anzeige(self._lampe)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str]:
+        """Welche Lampe."""
+        return {"lampe": self._lampe}
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Helligkeit der Lampe ändern."""
+        await self._st.licht.async_lampe_helligkeit_setzen(self._lampe, value)

@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 DOMAIN: Final = "pebs_aquarium"
-VERSION: Final = "1.4.2"
+VERSION: Final = "1.5.0"
 DEFAULT_NAME: Final = "Aquarium"
 HERSTELLER: Final = "peBs"
 MODELL: Final = "Aquarium-Automatik"
@@ -343,10 +343,13 @@ PLAN_SONNE: Final = "SA–SU"
 S_LICHTAUTOMATIK: Final = "lichtautomatik"
 S_CO2_AUTOMATIK: Final = "co2_automatik"
 S_NACHFUELLAUTOMATIK: Final = "nachfuellautomatik"
+#: Alle dimmbaren Lampen mit derselben Helligkeit (aus = eigene Helligkeit je Lampe)
+S_LICHT_GLEICH: Final = "licht_alle_gleich"
 SCHALTER_STANDARD: Final[dict[str, bool]] = {
     S_LICHTAUTOMATIK: False,
     S_CO2_AUTOMATIK: False,
     S_NACHFUELLAUTOMATIK: False,
+    S_LICHT_GLEICH: True,
 }
 
 # ----------------------------------------------------------------------

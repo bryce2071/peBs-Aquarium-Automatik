@@ -34,6 +34,10 @@ def an(entity: str) -> dict[str, Any]:
     return {"condition": "state", "entity": entity, "state": "on"}
 
 
+def aus(entity: str) -> dict[str, Any]:
+    return {"condition": "state", "entity": entity, "state": "off"}
+
+
 def irgendeins(*entities: str) -> dict[str, Any]:
     return {"condition": "or", "conditions": [da(x) for x in entities]}
 
@@ -189,6 +193,7 @@ LICHT = e("switch", "beleuchtung")
 LICHT_AUTOMATIK = e("switch", "lichtautomatik")
 CO2_AUTOMATIK = e("switch", "co2_automatik")
 LICHT_PLAN = e("sensor", "licht_plan")
+LICHT_GLEICH = e("switch", "licht_alle_gleich")
 CO2_PLAN = e("sensor", "co2_plan")
 WW_LETZTER = e("sensor", "wasserwechsel_letzter")
 WW_TAGE = e("sensor", "wasserwechsel_tage_seit")
@@ -771,7 +776,18 @@ def ansicht_licht_co2() -> dict[str, Any]:
         kachel(e("sensor", "beleuchtungsdauer_tag"), "Heute an", 6, icon="mdi:lightbulb-on-outline",
                sichtbar=[da(e("sensor", "beleuchtungsdauer_tag"))]),
         kachel(e("sensor", "licht_helligkeit_soll"), "Helligkeit soll", "full", sichtbar=[an(licht_da)]),
-        n("licht_helligkeit", "Helligkeit laut Plan", "slider"),
+        # Gemeinsame Helligkeit – solange alle Lampen gleich hell sind (oder es nur eine Lampe gibt)
+        zahl(e("number", "licht_helligkeit"), "Helligkeit laut Plan", 12, "slider", sichtbar=[
+            da(e("number", "licht_helligkeit")),
+            {"condition": "or", "conditions": [an(LICHT_GLEICH), fehlt(LICHT_GLEICH)]},
+        ]),
+        kachel(LICHT_GLEICH, "Alle Lampen gleich hell", "full", icon="mdi:lightbulb-group", sichtbar=[da(LICHT_GLEICH)]),
+        # Eigene Helligkeit je Sunriser-Kanal, wenn nicht alle gleich hell sind
+        *[
+            zahl(e("number", f"licht_helligkeit_kanal_{k}"), f"Kanal {k}", 6, "slider",
+                 sichtbar=[da(e("number", f"licht_helligkeit_kanal_{k}")), aus(LICHT_GLEICH)])
+            for k in range(1, 11)
+        ],
         n("licht_hand_helligkeit", "Helligkeit von Hand", "slider"),
         n("licht_hand_dauer", "Von Hand: zurück zum Plan nach"),
         n("licht_sonnenaufgang", "Sonnenaufgang (Dauer)"),

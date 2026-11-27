@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.const import EntityCategory
 
-from .const import S_CO2_AUTOMATIK, S_LICHTAUTOMATIK, S_NACHFUELLAUTOMATIK
+from .const import S_CO2_AUTOMATIK, S_LICHT_GLEICH, S_LICHTAUTOMATIK, S_NACHFUELLAUTOMATIK
 from .entity import AquariumEntitaet
 from .steuerung import AquariumConfigEntry, AquariumSteuerung
 
@@ -76,6 +77,15 @@ BESCHREIBUNGEN: tuple[AquariumSchalterBeschreibung, ...] = (
         wert=lambda st: st.schalter[S_LICHTAUTOMATIK],
         setzen=lambda st, an: st.async_schalter_setzen(S_LICHTAUTOMATIK, an),
         vorhanden=lambda st: st.licht.licht_vorhanden,
+    ),
+    AquariumSchalterBeschreibung(
+        # An: alle dimmbaren Lampen mit der gemeinsamen „Helligkeit“; aus: eigene Helligkeit je Lampe
+        key=S_LICHT_GLEICH,
+        gruppe="licht",
+        entity_category=EntityCategory.CONFIG,
+        wert=lambda st: st.schalter[S_LICHT_GLEICH],
+        setzen=lambda st, an: st.async_schalter_setzen(S_LICHT_GLEICH, an),
+        vorhanden=lambda st: len(st.licht.dimmbar) > 1,
     ),
     AquariumSchalterBeschreibung(
         key=S_CO2_AUTOMATIK,

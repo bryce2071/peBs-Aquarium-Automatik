@@ -506,6 +506,9 @@
       "licht_helligkeit": {
         "default": "mdi:brightness-6"
       },
+      "licht_helligkeit_lampe": {
+        "default": "mdi:brightness-percent"
+      },
       "licht_sonnenaufgang": {
         "default": "mdi:weather-sunset-up"
       },
@@ -572,6 +575,12 @@
         "default": "mdi:lightbulb-auto",
         "state": {
           "off": "mdi:lightbulb-auto-outline"
+        }
+      },
+      "licht_alle_gleich": {
+        "default": "mdi:lightbulb-group",
+        "state": {
+          "off": "mdi:lightbulb-group-outline"
         }
       },
       "co2_automatik": {

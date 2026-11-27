@@ -1556,6 +1556,9 @@
       "licht_helligkeit": {
         "name": "Helligkeit"
       },
+      "licht_helligkeit_lampe": {
+        "name": "Helligkeit {lampe}"
+      },
       "licht_sonnenaufgang": {
         "name": "Sonnenaufgang Dauer"
       },
@@ -1605,6 +1608,9 @@
       },
       "lichtautomatik": {
         "name": "Lichtautomatik"
+      },
+      "licht_alle_gleich": {
+        "name": "Alle Lampen gleich hell"
       },
       "co2_automatik": {
         "name": "CO2-Automatik"
