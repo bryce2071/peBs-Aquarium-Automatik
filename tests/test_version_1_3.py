@@ -102,10 +102,10 @@ def test_datumsformat_nach_sprache_und_profil() -> None:
 async def test_datumsformat_aus_dem_profil_des_besitzers(tmp_path: Path) -> None:
     hass = aquarium()
     hass.config.config_dir = str(tmp_path)
-    hass.auth.besitzer = types.SimpleNamespace(id="pit")
+    hass.auth.besitzer = types.SimpleNamespace(id="pia")
     (tmp_path / ".storage").mkdir()
-    (tmp_path / ".storage" / "frontend.user_data_pit").write_text(json.dumps(
-        {"version": 1, "key": "frontend.user_data_pit", "data": {"language": {"language": "en", "date_format": "DMY"}}}
+    (tmp_path / ".storage" / "frontend.user_data_pia").write_text(json.dumps(
+        {"version": 1, "key": "frontend.user_data_pia", "data": {"language": {"language": "en", "date_format": "DMY"}}}
     ))
     entry = await einrichten(hass, {**GRUND_OPTIONEN})
     st = entry.runtime_data
@@ -158,18 +158,18 @@ async def test_untergeraete_mit_raum_und_label_des_aquariums() -> None:
     hass = aquarium()
     registry = ha_attrappe.DeviceRegistry(hass)
     haupt = registry.async_get_or_create(config_entry_id="eintrag1", identifiers={(DOMAIN, "eintrag1")}, name="Aquarium")
-    registry.async_update_device(haupt.id, name_by_user="Pits Aquarium", area_id="dg_pit", labels={"aquarium"})
+    registry.async_update_device(haupt.id, name_by_user="Pias Aquarium", area_id="dg_pia", labels={"aquarium"})
     entry = await einrichten(hass, {**GRUND_OPTIONEN, "licht_dimmbar": [LAMPE], "co2": CO2, "filterpumpe": PUMPE})
     licht = entitaet(hass, "switch.aquarium_beleuchtung")
     assert licht._attr_device_info.identifiers == {(DOMAIN, "eintrag1_beleuchtung")}
     assert licht._attr_device_info.via_device_id == haupt.id  # ab HA 2026.11 über die Geräte-ID
     assert licht._attr_device_info.via_device is None
-    assert licht._attr_device_info.name == "Pits Aquarium Beleuchtung"
+    assert licht._attr_device_info.name == "Pias Aquarium Beleuchtung"
     assert licht._attr_name is None  # stellt das Untergerät selbst dar
     assert ("switch", "beleuchtung") in HAUPTENTITAETEN
     assert entitaet(hass, "sensor.aquarium_ausfaelle_heute")._attr_device_info.identifiers == {(DOMAIN, "eintrag1")}
     unter = registry.async_get_device(identifiers={(DOMAIN, "eintrag1_beleuchtung")})
-    assert unter is not None and unter.area_id == "dg_pit" and unter.labels == {"aquarium"}
+    assert unter is not None and unter.area_id == "dg_pia" and unter.labels == {"aquarium"}
     assert unter.via_device_id == haupt.id
     # Später woanders hingelegt: bleibt so (nur neue Untergeräte bekommen den Raum)
     registry.async_update_device(unter.id, area_id="wohnzimmer")
