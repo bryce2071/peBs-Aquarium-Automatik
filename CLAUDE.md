@@ -1,5 +1,46 @@
 # Hinweise für Claude
 
+## Überblick
+
+Domain `pebs_aquarium`. Keine eigene Karte: Das Dashboard besteht aus Standardkarten und wird mit
+`werkzeuge/dashboard_erzeugen.py` erzeugt.
+
+- Heizstab und Kühlung regeln, Messwerte prüfen, bei Sensorausfall sicher abschalten.
+- Licht und CO2 nach Plan (auch über den Tagesplaner eines Sunriser), Strom und Kosten je Gerät.
+- Filterpumpe, Fütterungspause, Filterpflege, Wasserwechsel, Dünger, Nachfüllautomatik, Leckage, Geräteausfälle.
+
+Aufbau: Je Aufgabe ein Baustein `b_*.py` (Home-Assistant-Teil), die Rechenlogik dazu ohne Home Assistant in einem
+eigenen Modul. `steuerung.py` verbindet alle Bausteine.
+
+## Thema → Datei
+
+Zuerst hier nachsehen und nur die genannten Dateien öffnen. Pfade unter `custom_components/pebs_aquarium/`. „Einstieg“ sind Klassen und Funktionen
+zum Suchen mit `grep`. Kommt eine Funktion dazu oder zieht sie um, Überblick und Tabelle mitpflegen.
+
+| Thema | Dateien | Einstieg |
+| --- | --- | --- |
+| Zentrale, Laden, Speichern, Takt | `steuerung.py` | `AquariumSteuerung`, `Baustein`, `async_laden` |
+| Temperatur, Heizstab, Kühlung | `b_temperatur.py`, `temperatur.py` | `TemperaturBaustein`, `Temperaturfilter`, `entscheiden` |
+| Licht, CO2, pH | `b_licht.py`, `zeitplan.py` | `LichtBaustein`, `plan_lesen`, `helligkeit`, `co2_nach_ph` |
+| Sunriser-Lampen | `sunriser.py` | `kanaele`, `kurven_text` |
+| Beleuchtungsdauer | `dauer.py` | `Dauerzaehler` |
+| Strom und Kosten | `b_energie.py`, `energie.py` | `EnergieBaustein`, `Zaehlwerk`, `Integrator` |
+| Filterpumpe, Fütterungspause, Filterreinigung | `b_pumpe.py`, `pflege.py` | `PumpenBaustein`, `naechste_reinigung` |
+| Nachfüllautomatik, Leckage | `b_nachfuellen.py`, `nachfuellen.py` | `NachfuellBaustein`, `Nachfuellautomatik` |
+| Dünger | `b_duenger.py`, `pflege.py` | `DuengerBaustein`, `reichweite_tage` |
+| Wasserwechsel | `b_wasserwechsel.py` | `WasserwechselBaustein` |
+| Geräteausfälle und Ursache | `b_erreichbarkeit.py`, `erreichbarkeit.py` | `ErreichbarkeitsBaustein`, `diagnose_saetze` |
+| Entitäten | `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py`, `number.py`, `select.py`, `date.py`, `text.py` | `AquariumSensor`, `AquariumSchalter`, `PlanText` |
+| Zuordnung der Entitäten zu Untergeräten | `bereiche.py` | `bereich_fuer` |
+| Meldungen und Protokolltexte | `texte.py` | `text` |
+| Einrichtung | `config_flow.py` | `schema_temperatur`, `schema_beleuchtung`, `pruefen` |
+| Namen, Übersetzungen, Symbole | `werkzeuge/texte_erzeugen.py` | `_entitaeten`, `uebersetzung` |
+| Dashboard | `werkzeuge/dashboard_erzeugen.py` | `alle_ansichten` |
+
+`translations/*.json` und `icons.json` nicht von Hand ändern, sondern `werkzeuge/texte_erzeugen.py` anpassen und `python werkzeuge/texte_erzeugen.py` ausführen – die Tests prüfen das.
+
+Tests: `python -m pytest -q tests`.
+
 ## Versionsnummern und Releases
 
 - Jede Änderung an `custom_components/` bekommt eine neue Versionsnummer `x.y.z`: Fehlerbehebung → z, neue Funktion → y, große Umstellung → x.
