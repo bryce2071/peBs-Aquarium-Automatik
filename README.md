@@ -1,6 +1,6 @@
 # peBs Aquarium-Automatik
 
-[![Prüfen](https://github.com/bryce2071/peBs-Aquarium-Automatik/actions/workflows/validate.yml/badge.svg)](https://github.com/bryce2071/peBs-Aquarium-Automatik/actions/workflows/validate.yml)
+[![Prüfen](https://github.com/bryce2071/peBs-ha-aquarium-automation/actions/workflows/validate.yml/badge.svg)](https://github.com/bryce2071/peBs-ha-aquarium-automation/actions/workflows/validate.yml)
 
 Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, ohne dass sie sich in die Quere kommen, prüft die Wassertemperatur auf Plausibilität, schaltet bei einem **Sensorausfall sicher ab**, zählt **Strom und Kosten** je Gerät, plant **Licht und CO2**, überwacht **Filterpumpe, Filterreinigung, Dünger, Nachfüllung, Leckagen** und die **Erreichbarkeit** aller beteiligten Geräte.
 
@@ -57,7 +57,7 @@ Home-Assistant-Integration für das Aquarium: regelt **Heizstab und Kühlung**, 
 
 ### Über den Marketplace (ab Home Assistant 2026.11) bzw. HACS
 
-1. **Marketplace → Über Link hinzufügen** (bei HACS: ⋮ → Benutzerdefinierte Repositories) und `https://github.com/bryce2071/peBs-Aquarium-Automatik` mit dem Typ **Integration** eintragen.
+1. **Marketplace → Über Link hinzufügen** (bei HACS: ⋮ → Benutzerdefinierte Repositories) und `https://github.com/bryce2071/peBs-ha-aquarium-automation` mit dem Typ **Integration** eintragen.
 2. „peBs Aquarium-Automatik“ installieren und Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → peBs Aquarium-Automatik**.
 
