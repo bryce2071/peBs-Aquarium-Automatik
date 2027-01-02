@@ -9,6 +9,10 @@ Domain `pebs_aquarium`. Keine eigene Karte: Das Dashboard besteht aus Standardka
 - Licht und CO2 nach Plan (auch über den Tagesplaner eines Sunriser), Strom und Kosten je Gerät.
 - Filterpumpe, Fütterungspause, Filterpflege, Wasserwechsel, Dünger, Nachfüllautomatik, Leckage, Geräteausfälle.
 
+- Achtung: Beim Nutzer sind die Textkarten mit Vorlagen seit dem 2.1.2027 durch eigene Karten mit Feldern ersetzt
+  (`custom:pebs-aqua-…`, `www/peBs-aquarium-karten/` in Home Assistant, README dort). `dashboard_erzeugen.py` erzeugt noch die alten
+  Karten – sein Dashboard nicht damit überschreiben. Ändern sich Attribute der Sensoren, die Karten mitziehen.
+
 Aufbau: Je Aufgabe ein Baustein `b_*.py` (Home-Assistant-Teil), die Rechenlogik dazu ohne Home Assistant in einem
 eigenen Modul. `steuerung.py` verbindet alle Bausteine.
 
